@@ -9,7 +9,7 @@
 
 1. 次のURLを開き、追加するサーバーを選択して認証します。サーバーの「サーバー管理」の権限が必要です。
 
-   **[Mochi Vortexをサーバーに追加](https://discord.com/oauth2/authorize?client_id=1580007189253333175&scope=bot+applications.commands&permissions=1127394978163958)**
+   **[Mochi Vortexをサーバーに追加](https://discord.com/oauth2/authorize?client_id=1580007189253333175&scope=bot+applications.commands&permissions=8)**
 
 2. サーバー設定の「ロール」で、Botのロールを処罰の対象にするロールより上に移動します。Botは、自身の最上位ロール以上のロールを持つユーザーを処罰できません。
 3. [初期設定](index.md#初期設定)の手順2以降に従って、ログの出力先、処罰、AutoModを設定します。[Webの設定画面](https://vortex.mochi-hosting.com/)からも設定できます。
@@ -18,7 +18,12 @@
 
 ### Botの権限
 
-追加時に求める権限は次のとおりです。「管理者」は求めません。
+追加時に「管理者」の権限を求めます。非公開のチャンネルも、AutoModとログの対象になります。対象から外す方法は、次のとおりです。
+
+- AutoMod: `/ignore add`でチャンネルを登録します。
+- メッセージログ: チャンネルの権限設定にBotを追加し、「メッセージ履歴を読む」を拒否します。
+
+「管理者」を付与しない場合は、追加時の画面で「管理者」のチェックを外し、Botのロールに次の権限を付与してください。
 
 | 用途 | 権限 |
 |---|---|
@@ -29,7 +34,10 @@
 | 招待の管理、レイドモード | サーバー管理 |
 | `/setup externalapps` | 外部のアプリを使用 |
 
+「管理者」を付与しない場合、次の制限があります。
+
 - 非公開のチャンネルは、AutoModとログの対象になりません。対象にする場合や、ログの出力先にする場合は、そのチャンネルでBotに「チャンネルを見る」などの権限を許可してください。
+- Botから見えないチャンネルがあると、`/setup muterole`は失敗します。
 - `/announce`でメンション不可のロールに通知するには、Botに「@everyone、@here、全てのロールにメンション」の権限を追加してください。
 - `/backup`の復元では、Botが持たない権限はロールに付与されません。
 
@@ -52,7 +60,7 @@
 次のURLの`CLIENT_ID`をApplication IDに置き換えて、ブラウザで開きます。[Webの設定画面](web.md)を有効にしている場合は、ログインページの「サーバーに追加」からも追加できます。
 
 ```
-https://discord.com/oauth2/authorize?client_id=CLIENT_ID&scope=bot+applications.commands&permissions=1127394978163958
+https://discord.com/oauth2/authorize?client_id=CLIENT_ID&scope=bot+applications.commands&permissions=8
 ```
 
 追加後は、「[公開中のBotの使用](#公開中のbotの使用)」の手順2以降と同じです。

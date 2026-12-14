@@ -6,7 +6,7 @@
 
 公開中のBotは、次のURLからサーバーに追加できます。追加後の設定は[導入](docs/setup.md)を参照してください。
 
-**[Mochi Vortexをサーバーに追加](https://discord.com/oauth2/authorize?client_id=1580007189253333175&scope=bot+applications.commands&permissions=1127394978163958)**
+**[Mochi Vortexをサーバーに追加](https://discord.com/oauth2/authorize?client_id=1580007189253333175&scope=bot+applications.commands&permissions=8)**
 
 自分の環境で動かす場合は、「必要なもの」以降の手順に従ってください。保存するデータの説明は、[データの取り扱い](docs/privacy.md)にあります。
 
@@ -92,7 +92,7 @@ BotのHTTPサーバーは8080番で待ち受けます。HTTPSの終端は、手�
 起動したBotは、次のURLからサーバーに追加します。`CLIENT_ID`はアプリケーションIDに置き換えてください。
 
 ```
-https://discord.com/oauth2/authorize?client_id=CLIENT_ID&scope=bot+applications.commands&permissions=1127394978163958
+https://discord.com/oauth2/authorize?client_id=CLIENT_ID&scope=bot+applications.commands&permissions=8
 ```
 
 ## コマンド
