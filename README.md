@@ -31,7 +31,7 @@ DISCORD_BOT_TOKEN=Botのトークン
 docker compose up -d
 ```
 
-データベース、ログ、アバターの控えはDockerのボリュームに保存されます。
+データベース、ログ、アバターの画像はDockerのボリュームに保存されます。
 
 ### サーバーに置く
 
@@ -95,11 +95,11 @@ Discordで`/`を入力すると一覧が出ます。引数の説明は[コマン
 - チャンネルの管理: `/clean` `/slowmode` `/lockdown` `/raidmode` `/voicemove` `/voicekick` `/announce`
 - 設定: `/settings` `/language` `/log` `/timezone` `/modrole` `/muterole` `/punishment` `/setup`
 - AutoMod: `/automod` `/filter` `/ignore` `/invitewhitelist`
-- 守りの設定: `/joingate` `/honeypot` `/nukealert` `/botgate` `/verification`
+- 荒らし対策: `/joingate` `/honeypot` `/nukealert` `/botgate` `/verification`
 - ツール: `/audit` `/lookup` `/backup` `/dehoist` `/export` `/inviteprune` `/reload`
 - 情報: `/about` `/ping` `/serverinfo` `/userinfo` `/roleinfo`
 
-設定のコマンドは「サーバー管理」の権限を持つ人が使えます。処罰のコマンドは、対応する権限（BANなら「メンバーをBAN」）を持つ人か、`/modrole`で設定したモデレーターロールの人が使えます。モデレーターロールの人にコマンドを表示するには、サーバー設定の「連携サービス」で、そのロールにコマンドを許可してください。
+設定のコマンドは、「サーバー管理」の権限を持つメンバーが使用できます。モデレーションのコマンドは、対応する権限（`/ban`の場合は「メンバーをBAN」）または`/modrole`で設定したモデレーターロールを持つメンバーが使用できます。モデレーターロールのメンバーにコマンドを表示するには、サーバー設定の「連携サービス」で、そのロールにコマンドを許可してください。
 
 AutoModは、`/punishment`で処罰を1つ以上設定してから`/setup automod`を実行すると、推奨の設定で有効になります。
 
