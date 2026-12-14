@@ -118,7 +118,7 @@ export const ja = {
     title: '基本設定',
     lead: 'モデレーション用のロール、タイムゾーン、Botの言語を設定します。',
     moderatorRole: 'モデレーターロール',
-    moderatorRoleHint: 'このロールのメンバーは、Discordの権限がなくても処罰コマンドを使用できます。',
+    moderatorRoleHint: 'このロールのメンバーは、Discordの権限がなくてもモデレーションのコマンドを使用できます。',
     moderatorRoleNotSet: '未設定',
     mutedRole: 'ミュートロール',
     mutedRoleHint: 'ミュート時に付与するロールです。未設定の場合は「Muted」という名前のロール、なければDiscordのタイムアウトを使用します。',

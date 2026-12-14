@@ -54,7 +54,7 @@ public class FilterCommand extends AdminCommand
                     .addOptions(new OptionData(OptionType.STRING, NAME_OPTION, "Name of the filter", true).setMaxLength(Filter.MAX_NAME_LENGTH))
                     .addOptions(new OptionData(OptionType.INTEGER, STRIKES_OPTION, "Strikes for a message that matches", true)
                             .setRequiredRange(0, AutomodManager.MAX_STRIKES))
-                    .addOption(OptionType.STRING, WORDS_OPTION, "Words to filter; \"quotes\" for exact text, `backticks` for a regex, * as a wildcard", true),
+                    .addOption(OptionType.STRING, WORDS_OPTION, "Words to filter; \"quotes\" for phrases with spaces, `backticks` for a regex, * as a wildcard", true),
             new SubcommandData("remove", "Removes a filter")
                     .addOption(OptionType.STRING, NAME_OPTION, "Name of the filter", true),
             new SubcommandData("list", "Shows the current filters")
