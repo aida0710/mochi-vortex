@@ -737,6 +737,17 @@ td {
   color: var(--muted-foreground);
 }
 
+.login-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.guild-list-actions {
+  margin-top: 20px;
+}
+
 .guild-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

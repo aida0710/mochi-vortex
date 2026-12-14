@@ -30,12 +30,14 @@ export const ja = {
     save: '保存',
     saving: '保存中…',
   },
+  addToServer: 'サーバーに追加',
+  dataHandling: 'データの取り扱い',
   verify: {
     title: (guildName: string) => `${guildName}の認証`,
     lead: 'Discordで認証すると、このサーバーのロールが付与されます。',
     button: 'Discordで認証',
     privacy: (days: number) =>
-      `DiscordからはユーザーID・ユーザー名・アイコンのみを取得します。サブアカウント検知のため、IPアドレスとブラウザの識別子をハッシュ化して${days}日間保存します。IPアドレス自体は保存しません。`,
+      `DiscordからはユーザーID・ユーザー名・アイコンのみを取得します。サブアカウント検知のため、IPアドレスとブラウザの識別子をハッシュ化して${days}日間保存します。この記録に、IPアドレスそのものは含まれません。`,
     notFound: '認証ページが見つかりません。サーバーが認証を受け付けていないか、リンクが正しくない可能性があります。',
     outcomes: {
       verified: '認証が完了しました。Discordに戻ってください。',
@@ -63,7 +65,7 @@ export const ja = {
     title: 'サーバーを選択',
     lead: 'Mochi Vortexを導入済みで、「サーバー管理」権限を持つサーバーの一覧です。',
     loadFailed: (detail: string) => `サーバーの一覧を取得できませんでした: ${detail}`,
-    empty: '設定できるサーバーがありません。Mochi Vortexをサーバーに招待し、「サーバー管理」権限を持つアカウントでログインしてください。',
+    empty: '設定できるサーバーがありません。Mochi Vortexをサーバーに追加し、「サーバー管理」権限を持つアカウントでログインしてください。',
     members: (count: number) => `${count.toLocaleString('ja-JP')}人`,
   },
   nav: {

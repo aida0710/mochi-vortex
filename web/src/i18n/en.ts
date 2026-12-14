@@ -30,12 +30,14 @@ export const en: Catalog = {
     save: 'Save',
     saving: 'Saving…',
   },
+  addToServer: 'Add to a server',
+  dataHandling: 'How we handle data (in Japanese)',
   verify: {
     title: (guildName: string) => `Verification for ${guildName}`,
     lead: 'Log in with Discord to receive the role on this server.',
     button: 'Log in with Discord to verify',
     privacy: (days: number) =>
-      `We only receive your user ID, username and avatar from Discord. To detect alternate accounts, hashes of your IP address and a browser identifier are kept for ${days} days. The IP address itself is not stored.`,
+      `We only receive your user ID, username and avatar from Discord. To detect alternate accounts, hashes of your IP address and a browser identifier are kept for ${days} days. These records do not contain the IP address itself.`,
     notFound: 'The verification page of this server was not found. The server may not be accepting verification, or the link may be wrong.',
     outcomes: {
       verified: 'You are verified. You can go back to Discord.',
@@ -63,7 +65,7 @@ export const en: Catalog = {
     title: 'Choose a server',
     lead: 'Servers that have Mochi Vortex and where you have the Manage Server permission.',
     loadFailed: (detail: string) => `Could not load the server list: ${detail}`,
-    empty: 'There are no servers you can configure. Invite Mochi Vortex to a server and log in with an account that has the Manage Server permission.',
+    empty: 'There are no servers you can configure. Add Mochi Vortex to a server and log in with an account that has the Manage Server permission.',
     members: (count: number) => `${count.toLocaleString('en-US')} members`,
   },
   nav: {

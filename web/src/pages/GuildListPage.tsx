@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { fetchGuilds } from '../api/client';
 import type { GuildSummary, User } from '../api/types';
+import { AddToServerLink } from '../ui/AddToServerLink';
 import { GuildIcon } from '../ui/GuildIcon';
 import { PageHeader } from '../ui/PageHeader';
 import { Credits } from '../ui/Credits';
@@ -38,6 +39,9 @@ export function GuildListPage({ user }: { user: User }) {
               </div>
             </Link>
           ))}
+        </div>
+        <div className="guild-list-actions">
+          <AddToServerLink />
         </div>
         <Credits />
       </div>
