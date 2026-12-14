@@ -6,7 +6,7 @@
 |---|---|
 | `src/main/java/com/jagrosh/vortex/` | Botの本体（Java 21、JDA 6） |
 | `…/commands/` | スラッシュコマンド。1コマンド1クラス |
-| `…/automod/` | AutoModの検査と、ストライクによる処罰 |
+| `…/automod/` | AutoModのルールと、ストライクによる処罰 |
 | `…/moderation/`、`…/config/` | 処罰と設定の処理。コマンドとWebの両方から呼ぶ |
 | `…/logging/` | モデレーションログと各種ログ |
 | `…/database/` | H2のデータベースの読み書き |
