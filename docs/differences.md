@@ -1,6 +1,6 @@
 # 本家との違い
 
-このリポジトリは、[jagrosh/Vortex](https://github.com/jagrosh/Vortex)をベースにしています。本家は2024年3月以降更新されておらず、現在のDiscordでは動作しない機能があります。このリポジトリでは、セルフホストを前提に作り直しています。
+このリポジトリは、[jagrosh/Vortex](https://github.com/jagrosh/Vortex)をベースにしています。本家は2024年3月以降更新されておらず、現在のDiscordでは動作しない機能があります。このリポジトリでは、現在のDiscordで動作するように作り直しています。
 
 ## 変更点
 
