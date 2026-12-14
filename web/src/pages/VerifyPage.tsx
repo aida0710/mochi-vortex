@@ -3,6 +3,7 @@ import { useParams, useSearchParams } from 'react-router-dom';
 import { fetchVerificationInfo } from '../api/client';
 import type { VerificationInfo } from '../api/types';
 import { Credits } from '../ui/Credits';
+import { PrivacyNote } from '../ui/PrivacyNote';
 import { SiteHeader } from '../ui/SiteHeader';
 import { useI18n } from '../i18n/I18nContext';
 
@@ -47,9 +48,7 @@ export function VerifyPage() {
                 <a className="button discord" href={`/auth/verify?guild=${guildId}`}>
                   {v.button}
                 </a>
-                <p className="privacy-note">
-                  {v.privacy(info.retentionDays)}
-                </p>
+                <PrivacyNote text={v.privacy(info.retentionDays)} />
               </>
             )}
           </>

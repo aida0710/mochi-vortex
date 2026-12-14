@@ -89,6 +89,7 @@ public class WebServer
             else
                 LOG.warn("The web page files were not found in '" + staticDirectory + "'; only the API will be served");
             
+            javalin.routes.get("/invite", context -> context.redirect(BotInvite.url(config.clientId())));
             javalin.routes.get("/auth/login", this::login);
             javalin.routes.get("/auth/callback", this::callback);
             javalin.routes.get("/auth/verify", context -> verification.start(context, STATE_COOKIE, STATE_LIFETIME_SECONDS));

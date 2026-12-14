@@ -2,6 +2,14 @@
 
 [jagrosh/Vortex](https://github.com/jagrosh/Vortex)をもとにした、Discordのモデレーション用Botです。本家は2024年から更新が止まっているため、現在のDiscordで動くように作り直しています。
 
+## サーバーに追加
+
+公開中のBotは、次のURLからサーバーに追加できます。追加後の設定は[導入](docs/setup.md)を参照してください。
+
+**[Mochi Vortexをサーバーに追加](https://discord.com/oauth2/authorize?client_id=1580007189253333175&scope=bot+applications.commands&permissions=8)**
+
+自分の環境で動かす場合は、「必要なもの」以降の手順に従ってください。保存するデータの説明は、[データの取り扱い](docs/privacy.md)にあります。
+
 ## 本家との違い
 
 - 上流の[JDA](https://github.com/discord-jda/JDA) 6系を使います（本家はJDA 4.4.1のフォーク）。
@@ -10,7 +18,7 @@
 - ミュートロールを設定していないサーバーでは、ミュートにDiscordのタイムアウトを使います。
 - Botが返す文と設定画面は、日本語と英語に対応しています。
 - ブラウザから設定を変更できる、Webの設定画面があります。
-- 自分のサーバーで動かす前提です。Vortex Pro（有料機能の判定）、複数Botの同時運用、小規模サーバーからの自動退出はありません。全機能を無条件で使えます。
+- Vortex Pro（有料機能の判定）、複数Botの同時運用、小規模サーバーからの自動退出はありません。すべての機能を制限なく使用できます。
 
 ## 必要なもの
 
@@ -79,9 +87,9 @@ BotのHTTPサーバーは8080番で待ち受けます。HTTPSの終端は、手�
 
 画面のソースは`web/`にあります（React + Vite + TypeScript）。Dockerを使わない場合は、`web/`で`npm ci && npm run build`を実行し、できた`web/dist`があるディレクトリでBotを起動します。開発中は`npm run dev`で、APIを`localhost:8080`のBotへ中継します。
 
-## 招待
+## 自分のBotの追加
 
-Botをサーバーに招待するURLは次の形です。`CLIENT_ID`はアプリケーションIDに置き換えてください。
+起動したBotは、次のURLからサーバーに追加します。`CLIENT_ID`はアプリケーションIDに置き換えてください。
 
 ```
 https://discord.com/oauth2/authorize?client_id=CLIENT_ID&scope=bot+applications.commands&permissions=8
@@ -114,6 +122,7 @@ Botが返す文（コマンドの応答、ログ、処罰の通知）は、日�
 - [ストライクと処罰、AutoMod](docs/automod.md)
 - [ログ](docs/logs.md)
 - [Webの設定画面](docs/web.md)
+- [データの取り扱い](docs/privacy.md)
 - [本家との違い](docs/differences.md)
 - [開発](docs/development.md)
 

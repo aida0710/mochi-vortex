@@ -1,9 +1,8 @@
+import { DOCS_PATH } from './docsPaths';
 import { useI18n } from '../i18n/I18nContext';
 
 const UPSTREAM_URL = 'https://github.com/jagrosh/Vortex';
 const IRASUTOYA_URL = 'https://www.irasutoya.com/';
-// Botのコンテナが、設定画面と同じ場所で配るドキュメントのサイト
-const DOCS_PATH = '/docs/';
 
 /** もとにしたソフトウェアと、アイコンの素材の権利表示 */
 export function Credits() {

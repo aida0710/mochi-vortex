@@ -32,6 +32,7 @@ export default defineConfig({
       {
         text: 'リファレンス',
         items: [
+          { text: 'データの取り扱い', link: '/privacy' },
           { text: '本家との違い', link: '/differences' },
           { text: '開発', link: '/development' },
         ],

@@ -32,7 +32,7 @@ import org.json.JSONObject;
  */
 public class DiscordOAuth
 {
-    private final static String AUTHORIZE_URL = "https://discord.com/oauth2/authorize";
+    final static String AUTHORIZE_URL = "https://discord.com/oauth2/authorize";
     private final static String API_BASE = "https://discord.com/api/v10";
     private final static String SCOPE = "identify";
     private final static Duration REQUEST_TIMEOUT = Duration.ofSeconds(10);

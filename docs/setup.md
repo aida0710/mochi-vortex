@@ -1,37 +1,71 @@
 # 導入
 
-## 必要なもの
+導入方法は2つあります。
+
+- [公開中のBotの使用](#公開中のbotの使用): URLを開き、Botをサーバーに追加します。
+- [セルフホスト](#セルフホスト): Botを作成し、自分の環境で動かします。
+
+## 公開中のBotの使用
+
+1. 次のURLを開き、追加するサーバーを選択して認証します。サーバーの「サーバー管理」の権限が必要です。
+
+   **[Mochi Vortexをサーバーに追加](https://discord.com/oauth2/authorize?client_id=1580007189253333175&scope=bot+applications.commands&permissions=8)**
+
+2. サーバー設定の「ロール」で、Botのロールを処罰の対象にするロールより上に移動します。Botは、自身の最上位ロール以上のロールを持つユーザーを処罰できません。
+3. [初期設定](index.md#初期設定)の手順2以降に従って、ログの出力先、処罰、AutoModを設定します。[Webの設定画面](https://vortex.mochi-hosting.com/)からも設定できます。
+
+保存するデータと期間は、[データの取り扱い](privacy.md)を参照してください。
+
+### Botの権限
+
+追加時に「管理者」の権限を求めます。非公開のチャンネルも、AutoModとログの対象になります。対象から外す方法は、次のとおりです。
+
+- AutoMod: `/ignore add`でチャンネルを登録します。
+- メッセージログ: チャンネルの権限設定にBotを追加し、「メッセージ履歴を読む」を拒否します。
+
+「管理者」を付与しない場合は、追加時の画面で「管理者」のチェックを外し、Botのロールに次の権限を付与してください。
+
+| 用途 | 権限 |
+|---|---|
+| 処罰 | メンバーをキック、メンバーをBAN、メンバーをタイムアウト、ロールの管理、ニックネームの管理 |
+| メッセージの削除とログ | チャンネルを見る、メッセージを送信、埋め込みリンク、ファイルを添付、メッセージ履歴を読む、メッセージの管理、スレッドの管理、監査ログを表示 |
+| 低速モード、ロックダウン、ミュートロール | チャンネルの管理、スレッドでメッセージを送信、公開スレッドの作成、プライベートスレッドの作成、リアクションの追加、接続、発言 |
+| ボイスチャンネルの操作 | メンバーを移動 |
+| 招待の管理、レイドモード | サーバー管理 |
+| `/setup externalapps` | 外部のアプリを使用 |
+
+「管理者」を付与しない場合、次の制限があります。
+
+- 非公開のチャンネルは、AutoModとログの対象になりません。対象にする場合や、ログの出力先にする場合は、そのチャンネルでBotに「チャンネルを見る」などの権限を許可してください。
+- Botから見えないチャンネルがあると、`/setup muterole`は失敗します。
+- `/announce`でメンション不可のロールに通知するには、Botに「@everyone、@here、全てのロールにメンション」の権限を追加してください。
+- `/backup`の復元では、Botが持たない権限はロールに付与されません。
+
+## セルフホスト
+
+### 必要なもの
 
 - Docker（Docker Compose）。使用しない場合は、Java 21とMaven。設定画面をビルドする場合は、さらにNode.js 24
 - DiscordのBot
 
-## Botの作成
+### Botの作成
 
 1. [Discord Developer Portal](https://discord.com/developers/applications)で「New Application」をクリックし、アプリケーションを作成します。
 2. 「Bot」ページで「Reset Token」をクリックし、トークンを控えます。トークンは第三者に公開しないでください。
 3. 同じページの「Privileged Gateway Intents」で、「Server Members Intent」と「Message Content Intent」を有効にします。無効の場合、Botは起動に失敗します。
 4. 「General Information」ページのApplication IDを控えます。
 
-## サーバーへの招待
+### サーバーへの追加
 
-次のURLの`CLIENT_ID`をApplication IDに置き換えて、ブラウザで開きます。
+次のURLの`CLIENT_ID`をApplication IDに置き換えて、ブラウザで開きます。[Webの設定画面](web.md)を有効にしている場合は、ログインページの「サーバーに追加」からも追加できます。
 
 ```
 https://discord.com/oauth2/authorize?client_id=CLIENT_ID&scope=bot+applications.commands&permissions=8
 ```
 
-`permissions=8`は「管理者」です。権限を限定する場合は、少なくとも次の権限を付与してください。
+追加後は、「[公開中のBotの使用](#公開中のbotの使用)」の手順2以降と同じです。
 
-- メンバーをキック、メンバーをBAN、メンバーをタイムアウト
-- ロールの管理、ニックネームの管理、チャンネルの管理、サーバーの管理
-- メッセージの管理、メッセージ履歴を読む、メッセージを送信、埋め込みリンク、ファイルを添付
-- 監査ログを表示
-- メンバーを移動（`/voicemove`と`/voicekick`を使う場合）
-- 権限の管理、公開スレッドの作成、非公開スレッドの作成、スレッドでメッセージを送信、リアクションの追加（`/lockdown`を使う場合）
-
-Botのロールは、処罰の対象にするロールより上に配置してください。Botは、自身の最上位ロールより上位のロールを持つユーザーを処罰できません。
-
-## Dockerでの起動
+### Dockerでの起動
 
 リポジトリを取得し、`.env`を作成します。
 
@@ -46,7 +80,7 @@ docker compose logs -f
 
 ログに`Registered 48 slash commands`のような行が出力されれば、起動は完了です。データベース、ログ、アバターの画像は、Dockerのボリューム（`vortex-data`、`vortex-logs`、`vortex-avatars`）に保存されます。
 
-## サーバーへのデプロイ
+### サーバーへのデプロイ
 
 リポジトリを取得せずにデプロイできます。必要なファイルは、`deploy/compose.yaml`と、設定を記載した`.env`の2つです。ソースは、ビルド時にGitHubから取得します。
 
@@ -72,7 +106,7 @@ HTTPSを終端するリバースプロキシが別のマシンにある場合は
 
 バージョンを固定するには、`.env`の`VORTEX_VERSION`にブランチ名またはタグ名を指定します。
 
-## Dockerを使用しない起動
+### Dockerを使用しない起動
 
 ```sh
 mvn package
@@ -85,7 +119,7 @@ java -jar target/Vortex-2.4-jar-with-dependencies.jar
 bot-token = "Botのトークン"
 ```
 
-## 設定項目
+### 設定項目
 
 | `application.conf`のキー | 環境変数 | 既定 | 内容 |
 |---|---|---|---|
@@ -102,7 +136,7 @@ bot-token = "Botのトークン"
 
 すべての設定項目は、[`reference.conf`](https://github.com/aida0710/mochi-vortex/blob/master/src/main/resources/reference.conf)を参照してください。
 
-## AutoModのリスト
+### AutoModのリスト
 
 `lists/`には、AutoModが使用するリストがあります。編集後、サーバーの管理者が`/reload`を実行すると反映されます。
 
@@ -112,7 +146,7 @@ bot-token = "Botのトークン"
 
 `referral_domains.txt`と`copypastas.txt`は本家から引き継いだもので、2021年頃の内容です。詐欺リンクの対策には、Discord標準のAutoModの併用を推奨します。
 
-## 更新
+### 更新
 
 ```sh
 git pull
@@ -121,7 +155,7 @@ docker compose up -d --build
 
 データベースに不足している列は、起動時に自動で追加されます。
 
-## バックアップ
+### バックアップ
 
 設定とストライクは、H2のデータベースファイル（`data/vortex-db.mv.db`）に保存されています。Botを停止してからコピーしてください。
 
