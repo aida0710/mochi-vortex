@@ -100,7 +100,7 @@ public class ToolCommands
         @Override
         public SlashCommandData data()
         {
-            return guildCommand("export", "Exports all data stored about this server as a JSON file");
+            return guildCommand("export", "Exports the settings, strikes and timed punishments of this server as a JSON file");
         }
 
         @Override
