@@ -1,4 +1,3 @@
-import { Link } from 'react-router-dom';
 import { LOG_TYPES } from '../../api/types';
 import { formatMinutes } from '../../config/duration';
 import { useGuildConfig } from '../../config/GuildConfigContext';
@@ -6,15 +5,16 @@ import { isTimedAction } from '../../config/punishmentAction';
 import { Card } from '../../ui/Card';
 import { PageHeader } from '../../ui/PageHeader';
 import { useI18n } from '../../i18n/I18nContext';
+import { NoPunishmentsCallout } from './NoPunishmentsCallout';
 
-// AutoModの検査の数（招待、リファラル、連投、行数、メンション、@everyone、コピペ、自動レイドモード、名前）
-const AUTOMOD_CHECK_COUNT = 9;
+// AutoModの基本ルールの数（招待、リファラル、連投、行数、メンション、@everyone、コピペ、自動レイドモード、名前）
+const BASIC_RULE_COUNT = 9;
 
 export function OverviewPage() {
   const { config } = useGuildConfig();
   const { t } = useI18n();
   const { automod, general } = config;
-  const enabledChecks = [
+  const enabledRules = [
     automod.inviteStrikes > 0,
     automod.referralStrikes > 0,
     automod.duplicateStrikes > 0,
@@ -29,21 +29,17 @@ export function OverviewPage() {
   return (
     <>
       <PageHeader title={t.overview.title} lead={t.overview.lead(config.guild.name)} />
-      {config.punishments.length === 0 && (
-        <div className="callout">
-          {t.overview.noPunishments} <Link to="punishments">{t.overview.setPunishments}</Link>
-        </div>
-      )}
+      <NoPunishmentsCallout />
       <div className="stat-grid">
         <Card>
           <div className="stat-number">
-            {enabledChecks} / {AUTOMOD_CHECK_COUNT}
+            {enabledRules} / {BASIC_RULE_COUNT}
           </div>
-          <div className="stat-title">{t.overview.enabledChecks}</div>
+          <div className="stat-title">{t.overview.enabledRules}</div>
         </Card>
         <Card>
           <div className="stat-number">{config.punishments.length}</div>
-          <div className="stat-title">{t.overview.punishmentStages}</div>
+          <div className="stat-title">{t.overview.punishmentCount}</div>
         </Card>
         <Card>
           <div className="stat-number">{config.filters.length}</div>
@@ -60,7 +56,7 @@ export function OverviewPage() {
             <tr>
               <th>{t.overview.logType}</th>
               <th>{t.overview.channel}</th>
-              <th />
+              <th>{t.overview.logStatus}</th>
             </tr>
           </thead>
           <tbody>
@@ -72,7 +68,7 @@ export function OverviewPage() {
                   <td>{channel ? `#${channel.name}` : '—'}</td>
                   <td>
                     {!channel ? (
-                      <span className="badge off">{t.common.off}</span>
+                      <span className="badge off">{t.overview.logNotSet}</span>
                     ) : channel.canHoldLog ? (
                       <span className="badge">{t.overview.logEnabled}</span>
                     ) : (

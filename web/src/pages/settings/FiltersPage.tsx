@@ -29,11 +29,11 @@ export function FiltersPage() {
       <Card description={t.filters.description}>
         {filters.length > 0 && (
           <div className="table-scroll">
-            <table>
+            <table className="edit-table filters">
               <thead>
                 <tr>
                   <th>{t.filters.name}</th>
-                  <th style={{ width: '50%' }}>{t.filters.words}</th>
+                  <th className="words">{t.filters.words}</th>
                   <th>{t.filters.strikes}</th>
                   <th />
                 </tr>
@@ -41,7 +41,7 @@ export function FiltersPage() {
               <tbody>
                 {filters.map((filter, index) => (
                   <tr key={index}>
-                    <td>
+                    <td data-label={t.filters.name}>
                       <input
                         type="text"
                         className="short"
@@ -51,7 +51,7 @@ export function FiltersPage() {
                         onChange={(event) => update(index, { name: event.target.value })}
                       />
                     </td>
-                    <td>
+                    <td className="words" data-label={t.filters.words}>
                       <input
                         type="text"
                         className="wide"
@@ -61,7 +61,7 @@ export function FiltersPage() {
                         onChange={(event) => update(index, { content: event.target.value })}
                       />
                     </td>
-                    <td>
+                    <td data-label={t.filters.strikes}>
                       <NumberField
                         label={t.filters.strikes}
                         value={filter.strikes}
@@ -70,7 +70,7 @@ export function FiltersPage() {
                         onChange={(strikes) => update(index, { strikes })}
                       />
                     </td>
-                    <td>
+                    <td className="row-actions">
                       <button type="button" className="button danger" onClick={() => draft.setValue(filters.filter((_, i) => i !== index))}>
                         {t.common.delete}
                       </button>
@@ -81,7 +81,7 @@ export function FiltersPage() {
             </table>
           </div>
         )}
-        <div style={{ marginTop: 12 }}>
+        <div className="card-actions">
           <button type="button" className="button" onClick={() => draft.setValue([...filters, { name: '', strikes: 1, content: '' }])}>
             {t.filters.add}
           </button>

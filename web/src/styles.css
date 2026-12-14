@@ -13,6 +13,7 @@
   --accent-foreground: #333a94;
   --destructive: #c92a2a;
   --border: #dfe2e8;
+  --switch-off: #a9afba;
   --warning-foreground: #8a5a00;
   --warning-subtle: #fff4d6;
   --success-foreground: #1d6b3a;
@@ -35,6 +36,7 @@
   --accent-foreground: #e0e3ff;
   --destructive: #f0646a;
   --border: #3f4147;
+  --switch-off: #6b6f78;
   --warning-foreground: #f5c96a;
   --warning-subtle: #3d3524;
   --success-foreground: #7ad79b;
@@ -57,6 +59,7 @@
     --accent-foreground: #e0e3ff;
     --destructive: #f0646a;
     --border: #3f4147;
+    --switch-off: #6b6f78;
     --warning-foreground: #f5c96a;
     --warning-subtle: #3d3524;
     --success-foreground: #7ad79b;
@@ -94,9 +97,26 @@ h2 {
   margin: 0 0 2px;
 }
 
+/* 日本語の文を、単語の途中や「す。」だけの行で折り返さない（対応していないブラウザでは通常の折り返し） */
+.lead,
+.privacy-note,
+.card-description,
+.setting-hint,
+.callout {
+  word-break: auto-phrase;
+  text-wrap: pretty;
+}
+
 .lead {
   color: var(--muted-foreground);
   margin: 0 0 20px;
+}
+
+/* ログインと認証のボタンの下に置く、取得する情報の説明 */
+.privacy-note {
+  color: var(--muted-foreground);
+  font-size: 13px;
+  margin: 22px 0 0;
 }
 
 /* ---- ヘッダー */
@@ -106,8 +126,8 @@ h2 {
   background: var(--card);
   display: flex;
   align-items: center;
+  justify-content: space-between;
   padding: 0 24px;
-  gap: 12px;
   position: sticky;
   top: 0;
   z-index: 10;
@@ -136,10 +156,24 @@ h2 {
 
 .credits a {
   color: inherit;
+  white-space: nowrap;
 }
 
-.spacer {
-  flex: 1;
+.header-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.session-user {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* 広い画面ではアイコンだけを出す（名前は title で見せる） */
+.header-controls .session-user-name {
+  display: none;
 }
 
 .avatar {
@@ -156,6 +190,11 @@ h2 {
   height: 24px;
   border-radius: 50%;
   background: var(--secondary);
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
   object-fit: cover;
   flex: none;
 }
@@ -164,6 +203,7 @@ h2 {
   width: 46px;
   height: 46px;
   border-radius: 14px;
+  font-size: 18px;
 }
 
 .guild-switch {
@@ -178,6 +218,107 @@ h2 {
   text-decoration: none;
 }
 
+/* ---- ハンバーガーメニュー（狭い画面だけ） */
+.icon-button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  padding: 0;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--foreground);
+  cursor: pointer;
+}
+
+.icon-button:hover {
+  background: var(--secondary);
+}
+
+.menu-button {
+  display: none;
+}
+
+.mobile-menu {
+  position: fixed;
+  inset: 0 0 0 auto;
+  width: min(320px, 86vw);
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: var(--card);
+  color: var(--foreground);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.mobile-menu::backdrop {
+  background: rgb(0 0 0 / 50%);
+}
+
+/* メニューを開いている間は、後ろのページを動かさない */
+html:has(.mobile-menu[open]) {
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mobile-menu[open] {
+    animation: slide-in 0.18s ease-out;
+  }
+}
+
+@keyframes slide-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+
+.mobile-menu-content {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 100%;
+  padding: 6px 14px 24px;
+}
+
+.mobile-menu-content > .icon-button {
+  align-self: flex-end;
+}
+
+.mobile-menu-controls {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+/* サーバーもページの一覧も無い画面（ログイン、サーバーの選択）では、区切る相手が無い */
+.icon-button + .mobile-menu-controls {
+  padding-top: 0;
+  border-top: none;
+}
+
+.mobile-menu-controls .button {
+  padding-inline: 12px;
+  text-align: left;
+}
+
+.mobile-menu-controls .session-user {
+  padding: 4px 12px;
+}
+
+.session-user-name,
+.guild-switch-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 
 /* ---- レイアウト */
 .page {
@@ -198,13 +339,13 @@ h2 {
   margin: 0 auto;
 }
 
-.side-nav {
-  width: 220px;
+.side-menu {
+  width: 232px;
   flex: none;
   padding: 28px 12px 28px 24px;
 }
 
-.side-nav a {
+.guild-navigation a {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -216,17 +357,17 @@ h2 {
   margin-bottom: 2px;
 }
 
-.side-nav a:hover {
+.guild-navigation a:hover {
   background: var(--secondary);
 }
 
-.side-nav a.active {
+.guild-navigation a.active {
   background: var(--accent);
   color: var(--accent-foreground);
   font-weight: 700;
 }
 
-.side-nav-group {
+.guild-navigation-group {
   font-size: 12px;
   color: var(--muted-foreground);
   padding: 14px 12px 4px;
@@ -234,7 +375,7 @@ h2 {
 
 .content {
   flex: 1;
-  padding: 28px 24px 0;
+  padding: 28px 24px 12px;
   min-width: 0;
 }
 
@@ -266,6 +407,16 @@ h2 {
   border-top: none;
 }
 
+.setting-row:last-child {
+  padding-bottom: 0;
+}
+
+/* 入力欄が多い行では、説明を細く潰さず、入力欄の方を折り返す */
+.setting-text {
+  flex: 1;
+  min-width: 240px;
+}
+
 .setting-label {
   font-weight: 500;
 }
@@ -276,11 +427,26 @@ h2 {
 }
 
 .setting-controls {
+  min-width: 0;
   display: flex;
-  gap: 10px;
+  gap: 8px 16px;
   align-items: center;
   flex-wrap: wrap;
   justify-content: flex-end;
+}
+
+.number-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted-foreground);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.joined-fields {
+  display: inline-flex;
+  gap: 8px;
 }
 
 /* ---- 入力 */
@@ -295,6 +461,8 @@ input[type='number'] {
   font-family: inherit;
   font-size: 14px;
   min-width: 210px;
+  /* 長いチャンネル名の選択肢があっても、行の外へ広げない */
+  max-width: 100%;
 }
 
 input[type='number'] {
@@ -312,6 +480,19 @@ input.wide {
   width: 100%;
 }
 
+select.language-select,
+select.symbol-select {
+  min-width: 0;
+}
+
+input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  flex: none;
+  accent-color: var(--primary);
+}
+
 select:focus-visible,
 input:focus-visible,
 button:focus-visible,
@@ -325,22 +506,36 @@ select:disabled {
   opacity: 0.5;
 }
 
+/* ボタンは押せる範囲で、見た目の溝（::before）とつまみ（::after）はその中央に描く */
 .switch {
   width: 42px;
   height: 24px;
-  border-radius: 999px;
-  background: var(--border);
+  background: none;
   position: relative;
   flex: none;
   border: none;
+  border-radius: 999px;
   padding: 0;
   cursor: pointer;
 }
 
+.switch::before,
 .switch::after {
   content: '';
   position: absolute;
-  top: 3px;
+  top: 50%;
+  translate: 0 -50%;
+}
+
+.switch::before {
+  left: 0;
+  width: 42px;
+  height: 24px;
+  border-radius: 999px;
+  background: var(--switch-off);
+}
+
+.switch::after {
   left: 3px;
   width: 18px;
   height: 18px;
@@ -349,7 +544,7 @@ select:disabled {
   transition: left 0.12s;
 }
 
-.switch[aria-checked='true'] {
+.switch[aria-checked='true']::before {
   background: var(--primary);
 }
 
@@ -403,11 +598,6 @@ select:disabled {
   color: var(--destructive);
 }
 
-/* スマホ幅でだけ出すメニューのボタン */
-.button.menu-button {
-  display: none;
-}
-
 .button.quiet {
   border-color: transparent;
   background: transparent;
@@ -444,6 +634,11 @@ select:disabled {
   margin-bottom: 16px;
 }
 
+.callout.success {
+  background: var(--success-subtle);
+  color: var(--success-foreground);
+}
+
 .callout.error {
   background: transparent;
   border: 1px solid var(--destructive);
@@ -475,8 +670,33 @@ tr:last-child td {
   border-bottom: none;
 }
 
+/* 両端の列（名前、状態、期間）は折り返さず、長いチャンネル名が入る中央の列だけを折り返す */
+th,
+td:first-child,
+td:last-child {
+  white-space: nowrap;
+}
+
+td {
+  overflow-wrap: anywhere;
+}
+
 .table-scroll {
   overflow-x: auto;
+}
+
+.edit-table .words,
+.edit-table .action {
+  width: 50%;
+}
+
+.edit-table select {
+  min-width: 0;
+  width: 100%;
+}
+
+.card-actions {
+  margin-top: 12px;
 }
 
 .stat-grid {
@@ -542,6 +762,16 @@ tr:last-child td {
   display: flex;
   align-items: center;
   gap: 8px;
+  overflow-wrap: anywhere;
+}
+
+/* ロールの色。文字に付けると薄い色が読めないので、名前の前の丸で示す */
+.role-color {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--muted-foreground);
+  flex: none;
 }
 
 .tag-list {
@@ -565,7 +795,10 @@ tr:last-child td {
 .inline-form {
   display: flex;
   gap: 10px;
-  flex-wrap: wrap;
+}
+
+.inline-form input {
+  flex: 0 1 260px;
 }
 
 /* ---- 保存バー */
@@ -575,7 +808,7 @@ tr:last-child td {
   background: var(--card);
   border-top: 1px solid var(--border);
   padding: 12px 24px;
-  margin: 24px -24px 0;
+  margin: 24px -24px -12px;
   display: flex;
   justify-content: flex-end;
   gap: 10px;
@@ -596,7 +829,75 @@ tr:last-child td {
   color: var(--success-foreground);
 }
 
-@media (max-width: 760px) {
+/* ---- タブレット以下: 左のメニューを置くと本文が狭くなるので、ハンバーガーメニューに移す */
+@media (max-width: 900px) {
+  .menu-button {
+    display: grid;
+    /* アイコンの線の端を、本文の右端に合わせる */
+    margin-right: -10px;
+  }
+
+  .header-controls,
+  .side-menu {
+    display: none;
+  }
+
+  .guild-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* ---- 指で操作する端末（タブレットを含む）と狭い画面: 押せる大きさ（44px）を確保する */
+@media (max-width: 640px), (pointer: coarse) {
+  .brand,
+  .guild-navigation a,
+  .guild-switch,
+  .check-list label,
+  .button {
+    min-height: 44px;
+  }
+
+  .button.quiet {
+    min-width: 44px;
+  }
+
+  a.button {
+    display: inline-grid;
+    place-items: center;
+  }
+
+  .switch {
+    height: 44px;
+  }
+
+  /* 16px より小さい入力欄は、iOSのSafariが選んだときに画面を拡大する */
+  select,
+  input[type='text'],
+  input[type='number'] {
+    min-height: 44px;
+    font-size: 16px;
+  }
+}
+
+/* ---- スマホ: 横に並べていたものを縦に積む */
+@media (max-width: 640px) {
+  .site-header {
+    padding: 0 14px;
+  }
+
+  .page,
+  .content {
+    padding: 18px 14px 12px;
+  }
+
+  .page.narrow {
+    padding-top: 56px;
+  }
+
+  .card {
+    padding: 16px;
+  }
+
   .guild-grid {
     grid-template-columns: 1fr;
   }
@@ -605,76 +906,110 @@ tr:last-child td {
     grid-template-columns: 1fr 1fr;
   }
 
+  select,
+  input[type='text'] {
+    min-width: 0;
+    width: 100%;
+  }
+
+  select.symbol-select {
+    width: 90px;
+  }
+
+  /* 名前とスイッチを1段目に、入力欄を2段目に置く */
   .setting-row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 8px 16px;
+  }
+
+  .setting-text {
+    min-width: 0;
+  }
+
+  .joined-fields {
     flex-wrap: wrap;
   }
 
   .setting-controls {
+    grid-row: 2;
+    grid-column: 1 / -1;
     justify-content: flex-start;
   }
 
-  select,
-  input[type='text'] {
-    min-width: 0;
-    max-width: 100%;
+  .check-list {
+    grid-template-columns: 1fr;
+    gap: 0;
   }
 
-  .button.menu-button {
-    display: inline-block;
+  .inline-form input {
+    flex: 1;
   }
 
-  /* 幅が足りないので、ロゴの文字・色の切り替え・利用者のアイコンは出さない（色はOSの設定に従う） */
-  .brand-name,
-  .theme-toggle,
-  .site-header .avatar {
-    display: none;
-  }
-
-  .site-header {
-    gap: 6px;
-  }
-
-  td select {
-    min-width: 0;
-  }
-
-  .layout {
+  /* 処罰とフィルターの表は、1行を1つのまとまりにして、見出しを入力欄の上に出す */
+  .edit-table,
+  .edit-table tbody {
     display: block;
   }
 
-  .side-nav {
+  .edit-table thead {
     display: none;
-    width: auto;
-    padding: 12px 14px;
+  }
+
+  .edit-table tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    /* 短い入力欄2つを1段目に並べ、間にある長い入力欄を2段目に置く */
+    grid-auto-flow: row dense;
+    gap: 10px 12px;
+    padding: 14px 0;
     border-bottom: 1px solid var(--border);
-    background: var(--card);
   }
 
-  .side-nav.open {
+  .edit-table tr:first-child {
+    padding-top: 0;
+  }
+
+  .edit-table td {
     display: block;
+    padding: 0;
+    border-bottom: none;
   }
 
-  .page,
-  .content {
-    padding: 18px 14px 0;
+  .edit-table td::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--muted-foreground);
+    font-size: 13px;
+  }
+
+  .edit-table .number-field,
+  .edit-table input {
+    width: 100%;
+  }
+
+  .edit-table .words,
+  .edit-table .action {
+    grid-column: 1 / -1;
+    width: auto;
+  }
+
+  .edit-table .row-actions {
+    grid-column: 1 / -1;
+    justify-self: end;
   }
 
   .save-bar {
-    margin: 18px -14px 0;
+    flex-wrap: wrap;
+    margin: 18px -14px -12px;
     padding: 10px 14px;
   }
 
-  .site-header {
-    padding: 0 14px;
+  .save-bar-note {
+    width: 100%;
   }
 
-  .guild-switch-name {
-    display: none;
+  .save-bar .button {
+    flex: 1;
   }
-}
-
-/* ヘッダーの言語の切り替え */
-select.language-select {
-  min-width: 0;
-  padding: 5px 8px;
 }

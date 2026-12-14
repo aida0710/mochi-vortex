@@ -24,7 +24,7 @@ export function PunishmentsPage() {
     draft.setValue(punishments.map((punishment, i) => (i === index ? { ...punishment, ...change } : punishment)));
   };
 
-  const addStage = () => {
+  const addPunishment = () => {
     const highest = Math.max(0, ...punishments.map((punishment) => punishment.strikes));
     draft.setValue([...punishments, { strikes: Math.min(MAX_STRIKES, highest + 1), action: 'MUTE', minutes: 0 }]);
   };
@@ -32,16 +32,16 @@ export function PunishmentsPage() {
   return (
     <>
       <PageHeader title={t.punishments.title} lead={t.punishments.lead} />
-      <Card>
+      <Card description={t.punishments.durationNote}>
         {punishments.length === 0 ? (
-          <p className="card-description">{t.punishments.empty}</p>
+          <div className="callout">{t.punishments.empty}</div>
         ) : (
           <div className="table-scroll">
-            <table>
+            <table className="edit-table punishments">
               <thead>
                 <tr>
                   <th>{t.punishments.strikes}</th>
-                  <th>{t.punishments.action}</th>
+                  <th className="action">{t.punishments.action}</th>
                   <th>{t.punishments.duration}</th>
                   <th />
                 </tr>
@@ -49,7 +49,7 @@ export function PunishmentsPage() {
               <tbody>
                 {punishments.map((punishment, index) => (
                   <tr key={index}>
-                    <td>
+                    <td data-label={t.punishments.strikes}>
                       <NumberField
                         label={t.punishments.strikeCount}
                         value={punishment.strikes}
@@ -58,7 +58,7 @@ export function PunishmentsPage() {
                         onChange={(strikes) => update(index, { strikes })}
                       />
                     </td>
-                    <td>
+                    <td className="action" data-label={t.punishments.action}>
                       <select
                         aria-label={t.punishments.action}
                         value={punishment.action}
@@ -74,7 +74,7 @@ export function PunishmentsPage() {
                         ))}
                       </select>
                     </td>
-                    <td>
+                    <td data-label={t.punishments.duration}>
                       <DurationInput
                         label={t.punishments.duration}
                         permanentLabel={t.punishments.permanent}
@@ -83,7 +83,7 @@ export function PunishmentsPage() {
                         onChange={(minutes) => update(index, { minutes })}
                       />
                     </td>
-                    <td>
+                    <td className="row-actions">
                       <button
                         type="button"
                         className="button danger"
@@ -98,13 +98,12 @@ export function PunishmentsPage() {
             </table>
           </div>
         )}
-        <div style={{ marginTop: 12 }}>
-          <button type="button" className="button" onClick={addStage} disabled={punishments.length >= MAX_PUNISHMENTS}>
-            {t.punishments.addStage}
+        <div className="card-actions">
+          <button type="button" className="button" onClick={addPunishment} disabled={punishments.length >= MAX_PUNISHMENTS}>
+            {t.punishments.add}
           </button>
         </div>
       </Card>
-      <p className="lead">{t.punishments.durationNote}</p>
       <SaveBar draft={draft} />
     </>
   );

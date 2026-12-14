@@ -1,20 +1,25 @@
-import type { ReactNode } from 'react';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { logout } from '../api/client';
-import type { User } from '../api/types';
-import { applyTheme, currentTheme } from './theme';
+import type { GuildSummary, User } from '../api/types';
 import { LANGUAGES, useI18n, type Language } from '../i18n/I18nContext';
+import { GuildIcon } from './GuildIcon';
+import { MobileMenu } from './MobileMenu';
+import { applyTheme, currentTheme } from './theme';
 
 type SiteHeaderProps = {
   user?: User;
-  /** ロゴの右に置くもの（スマホ幅のメニューのボタンなど） */
-  leading?: ReactNode;
-  /** 利用者のアイコンの左に置くもの（サーバーの切り替えなど） */
-  trailing?: ReactNode;
+  /** 設定を開いているサーバー */
+  guild?: GuildSummary;
+  /** 狭い画面で、ハンバーガーメニューの中に出すページの一覧 */
+  navigation?: ReactNode;
 };
 
-export function SiteHeader({ user, leading, trailing }: SiteHeaderProps) {
+function logoutAndReload(): void {
+  void logout().finally(() => window.location.assign('/'));
+}
+
+export function SiteHeader({ user, guild, navigation }: SiteHeaderProps) {
   const { t, language, setLanguage } = useI18n();
   const [theme, setTheme] = useState(currentTheme);
 
@@ -24,22 +29,18 @@ export function SiteHeader({ user, leading, trailing }: SiteHeaderProps) {
     setTheme(next);
   };
 
-  const logoutAndReload = () => {
-    void logout().finally(() => window.location.assign('/'));
-  };
-
-  return (
-    <header className="site-header">
-      <Link to="/" className="brand">
-        <img className="brand-mark" src="/icon.png" alt="" />
-        <span className="brand-name">Mochi Vortex</span>
-      </Link>
-      {leading}
-      <span className="spacer" />
-      {trailing}
+  // 広い画面ではヘッダーに、狭い画面ではハンバーガーメニューの中に、同じものを出す
+  const guildSwitch = guild && (
+    <Link to="/" className="guild-switch" title={t.common.switchGuild}>
+      <GuildIcon guild={guild} />
+      <span className="guild-switch-name">{guild.name}</span>
+    </Link>
+  );
+  const controls = (
+    <>
       <select
         className="language-select"
-        aria-label="Language"
+        aria-label={t.common.displayLanguage}
         value={language}
         onChange={(event) => setLanguage(event.target.value as Language)}
       >
@@ -49,17 +50,38 @@ export function SiteHeader({ user, leading, trailing }: SiteHeaderProps) {
           </option>
         ))}
       </select>
-      <button type="button" className="button quiet theme-toggle" onClick={toggleTheme}>
+      <button type="button" className="button quiet" onClick={toggleTheme}>
         {theme === 'dark' ? t.common.themeLight : t.common.themeDark}
       </button>
       {user && (
         <>
-          <img className="avatar" src={user.avatarUrl} alt={user.name} title={user.name} />
+          <span className="session-user" title={user.name}>
+            <img className="avatar" src={user.avatarUrl} alt="" />
+            <span className="session-user-name">{user.name}</span>
+          </span>
           <button type="button" className="button quiet" onClick={logoutAndReload}>
             {t.common.logout}
           </button>
         </>
       )}
+    </>
+  );
+
+  return (
+    <header className="site-header">
+      <Link to="/" className="brand">
+        <img className="brand-mark" src="/icon.png" alt="" />
+        Mochi Vortex
+      </Link>
+      <div className="header-controls">
+        {guildSwitch}
+        {controls}
+      </div>
+      <MobileMenu>
+        {guildSwitch}
+        {navigation}
+        <div className="mobile-menu-controls">{controls}</div>
+      </MobileMenu>
     </header>
   );
 }

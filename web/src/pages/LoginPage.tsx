@@ -15,7 +15,7 @@ export function LoginPage() {
         <a className="button discord" href="/auth/login">
           {t.login.button}
         </a>
-        <p className="lead" style={{ marginTop: 22, fontSize: 13 }}>
+        <p className="privacy-note">
           {t.login.scopeNote}
         </p>
         <Credits />

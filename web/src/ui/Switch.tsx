@@ -3,10 +3,9 @@ type SwitchProps = {
   onChange: (checked: boolean) => void;
   /** 読み上げ用の名前（何のスイッチか） */
   label: string;
-  disabled?: boolean;
 };
 
-export function Switch({ checked, onChange, label, disabled }: SwitchProps) {
+export function Switch({ checked, onChange, label }: SwitchProps) {
   return (
     <button
       type="button"
@@ -14,7 +13,6 @@ export function Switch({ checked, onChange, label, disabled }: SwitchProps) {
       className="switch"
       aria-checked={checked}
       aria-label={label}
-      disabled={disabled}
       onClick={() => onChange(!checked)}
     />
   );

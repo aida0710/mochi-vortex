@@ -40,14 +40,14 @@ export function VerifyPage() {
         {info && (
           <>
             <h1>{v.title(info.guildName)}</h1>
-            {outcome && <div className={outcome === 'verified' ? 'callout' : 'callout error'}>{v.outcomes[outcome]}</div>}
+            {outcome && <div className={outcome === 'verified' ? 'callout success' : 'callout error'}>{v.outcomes[outcome]}</div>}
             {outcome !== 'verified' && (
               <>
                 <p className="lead">{v.lead}</p>
                 <a className="button discord" href={`/auth/verify?guild=${guildId}`}>
                   {v.button}
                 </a>
-                <p className="lead" style={{ marginTop: 22, fontSize: 13 }}>
+                <p className="privacy-note">
                   {v.privacy(info.retentionDays)}
                 </p>
               </>
