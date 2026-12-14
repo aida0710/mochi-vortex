@@ -37,7 +37,7 @@ export function PunishmentsPage() {
           <div className="callout">{t.punishments.empty}</div>
         ) : (
           <div className="table-scroll">
-            <table className="edit-table punishments">
+            <table className="edit-table">
               <thead>
                 <tr>
                   <th>{t.punishments.strikes}</th>

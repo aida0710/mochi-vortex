@@ -29,7 +29,7 @@ export function FiltersPage() {
       <Card description={t.filters.description}>
         {filters.length > 0 && (
           <div className="table-scroll">
-            <table className="edit-table filters">
+            <table className="edit-table">
               <thead>
                 <tr>
                   <th>{t.filters.name}</th>

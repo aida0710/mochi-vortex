@@ -465,6 +465,20 @@ input[type='number'] {
   max-width: 100%;
 }
 
+/* ブラウザ標準の見た目（Safariでは灰色になる）を使わず、下向きの矢印を2つの三角で描く */
+select {
+  appearance: none;
+  padding-right: 32px;
+  background-image: linear-gradient(45deg, transparent 50%, var(--muted-foreground) 50%),
+    linear-gradient(135deg, var(--muted-foreground) 50%, transparent 50%);
+  background-position:
+    right 17px center,
+    right 12px center;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+  text-overflow: ellipsis;
+}
+
 input[type='number'] {
   min-width: 0;
   width: 78px;
