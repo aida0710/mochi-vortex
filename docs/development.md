@@ -41,12 +41,12 @@ npm run build    # docs/.vitepress/dist に作る
 
 Botのコンテナは、このサイトを設定画面と同じ場所の`/docs/`で配ります（`Dockerfile`が`web/dist/docs`へ写します）。
 
-## コマンドを足す
+## コマンドの追加
 
-1. `commands/`の下に、`ModeratorCommand`（処罰の権限かモデレーターロールが要る）、`AdminCommand`（「サーバー管理」が要る）、`PublicCommand`（誰でも）のどれかを継承したクラスを作ります。
+1. `commands/`の下に、`ModeratorCommand`（対応する権限またはモデレーターロールが必要）、`AdminCommand`（「サーバー管理」が必要）、`PublicCommand`（全員が使用可能）のいずれかを継承したクラスを作成します。
 2. `data()`でコマンドの名前と引数を、`execute()`で処理を書きます。
-3. `Vortex.commands()`に足します。
-4. 応答の文を`messages_en.properties`と`messages_ja.properties`に、説明の日本語訳を`command_descriptions_ja.properties`に足します。
+3. `Vortex.commands()`に追加します。
+4. 応答の文を`messages_en.properties`と`messages_ja.properties`に、説明の日本語訳を`command_descriptions_ja.properties`に追加します。`docs/commands.md`にも同じ説明を記載します。
 
 コマンドの定義は、Botの起動時にDiscordへ登録されます。
 
@@ -62,9 +62,9 @@ event.reply(Replies.success(t.text("timezone.set", zone.getId()))).queue();
 - `{0}`、`{1}`が、渡した値に置き換わります。
 - 値の先頭に空白が要るときは、` `と書きます（プロパティファイルは、値の先頭の空白を捨てるためです）。
 - モデレーションログの行頭の時刻とケース番号、`[ Reason ]`の見出し、監査ログに書く理由は、Botが読み戻すので訳しません。
-- 言語を足すときは、`Language`に値を足し、`messages_<コード>.properties`を作ります。
+- 言語を追加するときは、`Language`に値を追加し、`messages_<コード>.properties`を作成します。
 
-`MessagesTest`が、言語の間でキーと`{0}`の数がそろっていること、コードが使うキーが全部の言語にあること、全部のコマンドに説明の日本語訳があることを確かめます。
+`MessagesTest`は、キーと`{0}`などの差し込み位置が言語間で一致すること、コードが使用するキーがすべての言語にあること、すべてのコマンドに説明の日本語訳があることを検証します。
 
 設定画面の文言は`web/src/i18n/ja.ts`と`en.ts`にあります。
 
