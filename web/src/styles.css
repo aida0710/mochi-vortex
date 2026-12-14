@@ -476,6 +476,8 @@ select {
     right 12px center;
   background-size: 5px 5px;
   background-repeat: no-repeat;
+  /* Safariでは、隠さないと長い選択肢の文字の分だけページの幅が広がる */
+  overflow: hidden;
   text-overflow: ellipsis;
 }
 
