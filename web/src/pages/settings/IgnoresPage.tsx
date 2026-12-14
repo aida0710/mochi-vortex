@@ -33,7 +33,8 @@ export function IgnoresPage() {
                 checked={ignores.roleIds.includes(role.id)}
                 onChange={(event) => draft.setValue({ ...ignores, roleIds: toggled(ignores.roleIds, role.id, event.target.checked) })}
               />
-              <span style={{ color: role.color ?? undefined }}>{role.name}</span>
+              <span className="role-color" style={{ background: role.color ?? undefined }} />
+              {role.name}
             </label>
           ))}
         </div>

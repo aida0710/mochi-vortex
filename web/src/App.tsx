@@ -7,11 +7,11 @@ import { SpamRulesPage } from './pages/settings/SpamRulesPage';
 import { VerifyPage } from './pages/VerifyPage';
 import { FiltersPage } from './pages/settings/FiltersPage';
 import { IgnoresPage } from './pages/settings/IgnoresPage';
+import { GeneralPage } from './pages/settings/GeneralPage';
 import { InviteWhitelistPage } from './pages/settings/InviteWhitelistPage';
 import { LogsPage } from './pages/settings/LogsPage';
 import { OverviewPage } from './pages/settings/OverviewPage';
 import { PunishmentsPage } from './pages/settings/PunishmentsPage';
-import { RolesPage } from './pages/settings/RolesPage';
 import { useSessionUser } from './session/useSessionUser';
 import { SiteHeader } from './ui/SiteHeader';
 import { useI18n } from './i18n/I18nContext';
@@ -48,8 +48,8 @@ function SettingsApp() {
       <Route path="/" element={<GuildListPage user={session.user} />} />
       <Route path="/guilds/:guildId" element={<GuildLayout user={session.user} />}>
         <Route index element={<OverviewPage />} />
+        <Route path="general" element={<GeneralPage />} />
         <Route path="logs" element={<LogsPage />} />
-        <Route path="roles" element={<RolesPage />} />
         <Route path="punishments" element={<PunishmentsPage />} />
         <Route path="automod" element={<AutomodPage />} />
         <Route path="spam-rules" element={<SpamRulesPage />} />

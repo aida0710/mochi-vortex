@@ -19,7 +19,7 @@ export default defineConfig({
     ],
     sidebar: [
       {
-        text: '使う',
+        text: 'ガイド',
         items: [
           { text: 'はじめに', link: '/' },
           { text: '導入', link: '/setup' },
@@ -30,7 +30,7 @@ export default defineConfig({
         ],
       },
       {
-        text: '詳しく',
+        text: 'リファレンス',
         items: [
           { text: '本家との違い', link: '/differences' },
           { text: '開発', link: '/development' },
@@ -40,19 +40,19 @@ export default defineConfig({
     socialLinks: [{ icon: 'github', link: REPOSITORY_URL }],
     outline: { label: 'このページの内容', level: [2, 3] },
     docFooter: { prev: '前のページ', next: '次のページ' },
-    darkModeSwitchLabel: '表示の色',
-    lightModeSwitchTitle: 'ライトに切り替える',
-    darkModeSwitchTitle: 'ダークに切り替える',
+    darkModeSwitchLabel: 'テーマ',
+    lightModeSwitchTitle: 'ライトモードに切り替え',
+    darkModeSwitchTitle: 'ダークモードに切り替え',
     sidebarMenuLabel: 'メニュー',
-    returnToTopLabel: '上に戻る',
+    returnToTopLabel: 'ページの先頭へ',
     search: {
       provider: 'local',
       options: {
         translations: {
           button: { buttonText: '検索', buttonAriaLabel: '検索' },
           modal: {
-            noResultsText: '見つかりませんでした:',
-            resetButtonTitle: '検索の語を消す',
+            noResultsText: '一致する結果がありません:',
+            resetButtonTitle: '検索をクリア',
             footer: { selectText: '開く', navigateText: '移動', closeText: '閉じる' },
           },
         },

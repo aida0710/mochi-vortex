@@ -7,7 +7,7 @@ import { SaveBar } from '../../ui/SaveBar';
 import { SettingRow } from '../../ui/SettingRow';
 import { LANGUAGES, useI18n } from '../../i18n/I18nContext';
 
-export function RolesPage() {
+export function GeneralPage() {
   const { config } = useGuildConfig();
   const { t } = useI18n();
   const draft = useDraft(config.general, (general) => saveGeneral(config.guild.id, general));
@@ -20,41 +20,41 @@ export function RolesPage() {
 
   return (
     <>
-      <PageHeader title={t.roles.title} lead={t.roles.lead} />
+      <PageHeader title={t.general.title} lead={t.general.lead} />
       <Card>
-        <SettingRow label={t.roles.moderatorRole} hint={t.roles.moderatorRoleHint}>
+        <SettingRow label={t.general.moderatorRole} hint={t.general.moderatorRoleHint}>
           <select
-            aria-label={t.roles.moderatorRole}
+            aria-label={t.general.moderatorRole}
             value={draft.value.moderatorRoleId ?? ''}
             onChange={(event) => draft.setValue({ ...draft.value, moderatorRoleId: event.target.value || null })}
           >
-            <option value="">{t.common.none}</option>
+            <option value="">{t.general.moderatorRoleNotSet}</option>
             {roleOptions}
           </select>
         </SettingRow>
-        <SettingRow label={t.roles.mutedRole} hint={t.roles.mutedRoleHint}>
+        <SettingRow label={t.general.mutedRole} hint={t.general.mutedRoleHint}>
           <select
-            aria-label={t.roles.mutedRole}
+            aria-label={t.general.mutedRole}
             value={draft.value.mutedRoleId ?? ''}
             onChange={(event) => draft.setValue({ ...draft.value, mutedRoleId: event.target.value || null })}
           >
             <option value="">
-              {config.mutedRoleFallbackName ? t.roles.mutedRoleFallback(config.mutedRoleFallbackName) : t.roles.mutedRoleTimeout}
+              {config.mutedRoleFallbackName ? t.general.mutedRoleFallback(config.mutedRoleFallbackName) : t.general.mutedRoleTimeout}
             </option>
             {roleOptions}
           </select>
         </SettingRow>
-        <SettingRow label={t.roles.timezone} hint={t.roles.timezoneHint}>
+        <SettingRow label={t.general.timezone} hint={t.general.timezoneHint}>
           <input
             type="text"
-            aria-label={t.roles.timezone}
+            aria-label={t.general.timezone}
             value={draft.value.timezone}
             onChange={(event) => draft.setValue({ ...draft.value, timezone: event.target.value })}
           />
         </SettingRow>
-        <SettingRow label={t.roles.botLanguage} hint={t.roles.botLanguageHint}>
+        <SettingRow label={t.general.botLanguage} hint={t.general.botLanguageHint}>
           <select
-            aria-label={t.roles.botLanguage}
+            aria-label={t.general.botLanguage}
             value={draft.value.botLanguage}
             onChange={(event) => draft.setValue({ ...draft.value, botLanguage: event.target.value })}
           >

@@ -7,14 +7,17 @@ type NumberFieldProps = {
   label: string;
   min: number;
   max: number;
-  disabled?: boolean;
+  /** 入力欄の左に出す文字（「ユーザー」など） */
+  prefix?: string;
+  /** 入力欄の右に出す文字（「ストライク」「行」など） */
+  suffix?: string;
 };
 
 /**
  * 整数の入力欄。入力の途中（「12」の「1」だけを打った状態など）は範囲に丸めず、
  * 入力欄から離れたときに範囲の中の値へ直して親に渡す。
  */
-export function NumberField({ value, onChange, label, min, max, disabled }: NumberFieldProps) {
+export function NumberField({ value, onChange, label, min, max, prefix, suffix }: NumberFieldProps) {
   const [text, setText] = useState(String(value));
 
   // 保存や「元に戻す」で値が外から変わったら、表示を合わせる
@@ -28,18 +31,22 @@ export function NumberField({ value, onChange, label, min, max, disabled }: Numb
   };
 
   return (
-    <input
-      type="number"
-      aria-label={label}
-      value={disabled ? '' : text}
-      min={min}
-      max={max}
-      disabled={disabled}
-      onChange={(event) => setText(event.target.value)}
-      onBlur={commit}
-      onKeyDown={(event) => {
-        if (event.key === 'Enter') commit();
-      }}
-    />
+    <span className="number-field">
+      {prefix}
+      <input
+        type="number"
+        inputMode="numeric"
+        aria-label={label}
+        value={text}
+        min={min}
+        max={max}
+        onChange={(event) => setText(event.target.value)}
+        onBlur={commit}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter') commit();
+        }}
+      />
+      {suffix}
+    </span>
   );
 }
