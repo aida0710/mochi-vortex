@@ -106,7 +106,7 @@ export const ja = {
     lead: 'ログの種類ごとに、出力先のチャンネルを設定します。',
     description:
       'Botに「チャンネルを見る」「メッセージを送信」「埋め込みリンク」「ファイルを添付」「メッセージ履歴を読む」の権限があるテキストチャンネルのみ選択できます。',
-    customMessagesNote: '参加・退出などのイベントごとに出力先や文面を分ける場合は、カスタムメッセージを使用してください。',
+    customMessagesNote: '参加・退出などのイベントごとに送信先とメッセージを設定する場合は、カスタムメッセージを使用します。',
     openCustomMessages: 'カスタムメッセージを設定',
     destinationOf: (logName: string) => `${logName}ログの出力先`,
     noOutput: '出力しない',

@@ -18,9 +18,8 @@ package com.jagrosh.vortex.custommessage;
 import com.jagrosh.vortex.config.GuildConfigService;
 import com.jagrosh.vortex.config.InvalidSettingException;
 import com.jagrosh.vortex.database.managers.CustomMessageManager;
-import java.util.HashSet;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
 import net.dv8tion.jda.api.Permission;
 import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.entities.Member;
@@ -55,10 +54,11 @@ public class CustomMessageService
     {
         if(messages.size() > MAX_MESSAGES)
             throw new InvalidSettingException("tooManyCustomMessages", MAX_MESSAGES);
-        Set<CustomMessage> unchanged = new HashSet<>(manager.getMessages(guild));
+        // 変えていない登録は、検査をやり直さない（権限が足りなくなったチャンネルがあると、ほかの登録まで保存できなくなる）。
+        // 同じ内容を増やした分は検査するよう、既存の1件につき1回だけ対応させる
+        List<CustomMessage> unchanged = new ArrayList<>(manager.getMessages(guild));
         for(int i = 0; i < messages.size(); i++)
-            // 変えていない登録は、検査をやり直さない（権限が足りなくなったチャンネルがあると、ほかの登録まで保存できなくなる）
-            if(!unchanged.contains(messages.get(i)))
+            if(!unchanged.remove(messages.get(i)))
                 validate(guild, editor, messages.get(i), i + 1);
         manager.replaceMessages(guild, messages);
     }

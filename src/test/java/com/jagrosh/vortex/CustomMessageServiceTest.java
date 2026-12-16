@@ -112,6 +112,7 @@ public class CustomMessageServiceTest
             service.replaceMessages(guild, editorWhoCanMention, List.of(join(restricted)));
             // 既に登録されているものは、権限の無い人がほかの登録を足すときも残せる
             service.replaceMessages(guild, editor, List.of(join(restricted), join("{user}")));
+            assertRejected(editor, List.of(join(restricted), join(restricted)));
             service.replaceMessages(guild, editor, List.of());
         }
         service.replaceMessages(guild, editor, List.of(join("{mention} <@&" + MENTIONABLE_ROLE_ID + ">")));
