@@ -73,7 +73,7 @@ public class WebJsonTest
         assertEquals("14", ignores.channelIds().get(0));
         CustomMessagesConfig customMessages = mapper.readValue("{\"messages\":[{\"event\":\"memberJoin\",\"channelId\":null,\"template\":\"{user}\"}],"
                 + "\"pauseJoinsInRaid\":true}", CustomMessagesConfig.class);
-        assertEquals(new CustomMessagesConfig(List.of(new CustomMessageConfig("memberJoin", null, "{user}")), true), customMessages);
+        assertEquals(new CustomMessagesConfig(List.of(new CustomMessageConfig("memberJoin", null, false, "{user}")), true), customMessages);
     }
     
     private static Set<String> fieldNames(JsonNode node)

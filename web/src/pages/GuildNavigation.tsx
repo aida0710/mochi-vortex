@@ -21,6 +21,7 @@ export function GuildNavigation({ config }: { config: GuildConfig | null }) {
       <div className="guild-navigation-group">{t.nav.groupAutomod}</div>
       <NavLink to="automod">{t.nav.automod}</NavLink>
       <NavLink to="spam-rules">{t.nav.spamRules}</NavLink>
+      <NavLink to="new-members">{t.nav.newMembers}</NavLink>
       <NavLink to="filters">
         {t.nav.filters} {config && <span className="badge off">{config.filters.length}</span>}
       </NavLink>

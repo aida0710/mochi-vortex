@@ -18,6 +18,11 @@ package com.jagrosh.vortex.custommessage;
 /**
  * イベントが起きたときに送るメッセージ1件の設定。
  *
- * @param channelId 送信先のテキストチャンネル
+ * @param channelId     送信先のテキストチャンネル。本人へのDMなら NO_CHANNEL
+ * @param directMessage イベントを起こした本人へのDMで送るならtrue
  */
-public record CustomMessage(CustomMessageEvent event, long channelId, MessageTemplate template) {}
+public record CustomMessage(CustomMessageEvent event, long channelId, boolean directMessage, MessageTemplate template)
+{
+    /** どのチャンネルのIDにも当たらない値 */
+    public final static long NO_CHANNEL = 0L;
+}

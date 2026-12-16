@@ -24,7 +24,7 @@ export function CustomMessagesPage() {
     setMessages(messages.map((message, i) => (i === index ? changed : message)));
   };
   const add = () => {
-    setMessages([...messages, { event: firstEvent.event, channelId: null, template: firstEvent.initialTemplate }]);
+    setMessages([...messages, { event: firstEvent.event, channelId: null, directMessage: false, template: firstEvent.initialTemplate }]);
   };
 
   return (

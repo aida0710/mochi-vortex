@@ -1,4 +1,4 @@
-import type { CustomMessageEventName, LogType, PunishmentAction, TemplateVariableName } from '../api/types';
+import type { CustomMessageEventName, LogType, NewMemberRestrictionName, PunishmentAction, TemplateVariableName } from '../api/types';
 import type { Catalog } from './ja';
 
 /** 画面の文言（英語） */
@@ -77,6 +77,7 @@ export const en: Catalog = {
     groupAutomod: 'AutoMod',
     automod: 'Basic rules',
     spamRules: 'Additional rules',
+    newMembers: 'New members',
     filters: 'Filters',
     ignores: 'Ignored',
     inviteWhitelist: 'Allowed invites',
@@ -130,6 +131,8 @@ export const en: Catalog = {
     channel: 'Channel',
     chooseChannel: 'Choose a channel',
     hiddenChannel: '(a channel you cannot view)',
+    directMessage: 'Direct message to the new member',
+    directMessageNote: 'Members who do not accept direct messages will not receive it. Nothing is sent while raid mode is on.',
     template: 'Message',
     insertVariable: 'Insert a variable',
     insertMention: 'Insert a mention',
@@ -275,6 +278,20 @@ export const en: Catalog = {
     dehoist: 'Dehoist names',
     dehoistHint: 'Replaces a leading symbol used to appear at the top of the member list with a look-alike. Applies to names starting with the chosen symbol or lower',
     dehoistCharacter: 'Symbol',
+  },
+  newMembers: {
+    title: 'New Member Restrictions',
+    lead: 'Forbid certain kinds of messages for a while after a member joins the server.',
+    description:
+      'Messages that break a restriction are deleted, and the author is told when it ends. No strikes are given. Enter times like 30m (minutes), 12h (hours) or 7d (days), up to 30 days.',
+    afterJoining: 'After joining:',
+    durationOf: (name: string) => `How long to forbid: ${name}`,
+    restrictions: {
+      messages: { name: 'All messages', hint: 'Forbids sending any message.' },
+      links: { name: 'Links', hint: 'Forbids URLs and server invites.' },
+      attachments: { name: 'Attachments', hint: 'Forbids images, videos and other files.' },
+      mentions: { name: 'Mentions', hint: 'Forbids mentioning users, roles, @everyone and @here. Replies are allowed.' },
+    } satisfies Record<NewMemberRestrictionName, { name: string; hint: string }>,
   },
   filters: {
     title: 'Filters',

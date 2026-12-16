@@ -26,6 +26,7 @@ import com.jagrosh.vortex.database.managers.*;
 public class Database extends DatabaseConnector
 {
     public final AutomodManager automod; // automod settings
+    public final NewMemberRestrictionManager newMemberRestrictions; // 参加から一定時間の制限
     public final GuildSelectionManager selections; // 複数選べるロールとチャンネル（モデレーターロールなど）
     public final GuildSettingsDataManager settings; // logs and other settings
     public final IgnoreManager ignores; // ignored roles and channels
@@ -49,6 +50,7 @@ public class Database extends DatabaseConnector
         super(host, user, pass);
         
         automod = new AutomodManager(this);
+        newMemberRestrictions = new NewMemberRestrictionManager(this);
         selections = new GuildSelectionManager(this);
         settings = new GuildSettingsDataManager(this, selections);
         ignores = new IgnoreManager(this);

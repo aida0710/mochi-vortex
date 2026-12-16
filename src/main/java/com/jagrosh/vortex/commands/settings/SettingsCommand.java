@@ -50,6 +50,7 @@ public class SettingsCommand extends AdminCommand
                         .addField(vortex.getDatabase().actions.getAllPunishmentsDisplay(guild, text(event)))
                         .addField(vortex.getDatabase().automod.getSettingsDisplay(guild, text(event)))
                         .addField(vortex.getDatabase().spamRules.getRulesDisplay(guild, text(event)))
+                        .addField(vortex.getDatabase().newMemberRestrictions.getRestrictionsDisplay(guild, text(event)))
                         .addField(vortex.getDatabase().protection.getSettingsDisplay(guild, text(event)))
                         .addField(vortex.getDatabase().customMessages.getMessagesDisplay(guild, text(event)))
                         .addField(vortex.getDatabase().filters.getFiltersDisplay(guild, text(event)))

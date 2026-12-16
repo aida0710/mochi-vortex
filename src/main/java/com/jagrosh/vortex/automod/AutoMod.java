@@ -30,6 +30,7 @@ import com.jagrosh.vortex.i18n.Localizer;
 import com.jagrosh.vortex.logging.MessageCache.CachedMessage;
 import com.jagrosh.vortex.automod.URLResolver.*;
 import com.jagrosh.vortex.utils.FixedCache;
+import com.jagrosh.vortex.utils.FormatUtil;
 import com.jagrosh.vortex.utils.OtherUtil;
 import com.jagrosh.vortex.utils.Usage;
 import com.typesafe.config.Config;
@@ -72,13 +73,15 @@ public class AutoMod
     private static final int DUPLICATE_WINDOW_SECONDS = 30;
     // 「連投をやめて」の警告を消すまでの時間
     private static final int CHANNEL_WARNING_MILLIS = 2500;
+    // 新規メンバーの制限の警告を出しておく時間。初めて見る人が、いつから使えるかまで読めるように長くする
+    private static final int NEW_MEMBER_WARNING_MILLIS = 10000;
     // 自動レイドモードを、最後の参加からこの秒数で解除する
     private static final int RAIDMODE_QUIET_SECONDS = 120;
     
     // 名前の違反で処罰したスレッドを覚えておく数。作成から最初のメッセージが届くまでの間だけ要る
     private static final int PUNISHED_THREADS_REMEMBERED = 200;
     
-    private static final Pattern INVITES = Pattern.compile("discord\\s?(?:(?:\\.|dot|\\(\\.\\)|\\(dot\\))\\s?gg|(?:app)?\\s?\\.\\s?com\\s?\\/\\s?invite)\\s?\\/\\s?([A-Z0-9-]{2,"+INVITE_CODE_MAX_LENGTH+"})",
+    static final Pattern INVITES = Pattern.compile("discord\\s?(?:(?:\\.|dot|\\(\\.\\)|\\(dot\\))\\s?gg|(?:app)?\\s?\\.\\s?com\\s?\\/\\s?invite)\\s?\\/\\s?([A-Z0-9-]{2,"+INVITE_CODE_MAX_LENGTH+"})",
             Pattern.CASE_INSENSITIVE);
     
     private static final Pattern REF = Pattern.compile("https?:\\/\\/\\S+(?:\\/ref\\/|[?&#]ref(?:errer|erral)?=)\\S+", Pattern.CASE_INSENSITIVE);
@@ -91,6 +94,7 @@ public class AutoMod
     public  static final String RESTORE_MUTE_ROLE_AUDIT = "Restoring Muted Role";
     // 添付ファイルとメッセージの連投を数える時間の幅
     private final static int RATE_WINDOW_SECONDS = 10;
+    private final RateWindow newMemberWarnings = new RateWindow(NEW_MEMBER_WARNING_MILLIS);
     private final RateWindow recentAttachments = new RateWindow(RATE_WINDOW_SECONDS * 1000L);
     private final RateWindow recentMessages = new RateWindow(RATE_WINDOW_SECONDS * 1000L);
     
@@ -387,6 +391,7 @@ public class AutoMod
         runFilters(currentStatus, linkText, filters);
         if(preventSpam)
             runSpamRules(currentStatus, message, shownText, isEdit);
+        restrictNewMember(currentStatus, message, linkText);
         
         // delete the message if applicable
         if(currentStatus.deleteMessage)
@@ -401,7 +406,7 @@ public class AutoMod
         if(currentStatus.channelWarning != null && channel.canTalk()) 
         {
             channel.sendMessage(message.getAuthor().getAsMention() + Constants.WARNING + " " + currentStatus.channelWarning)
-                    .queue(m -> m.delete().queueAfter(CHANNEL_WARNING_MILLIS, TimeUnit.MILLISECONDS, s->{}, f->{}), f->{});
+                    .queue(m -> m.delete().queueAfter(currentStatus.channelWarningMillis, TimeUnit.MILLISECONDS, s->{}, f->{}), f->{});
         }
         
         // assign strikes if necessary
@@ -716,6 +721,31 @@ public class AutoMod
         return true;
     }
     
+    /**
+     * 参加から間もない人の、禁止されている内容のメッセージを削除する。知らずに送っただけの人が多いので、ストライクは付与しない。
+     */
+    private void restrictNewMember(AutomodStatus currentStatus, Message message, String text)
+    {
+        // 「参加しました」のお知らせも、参加した本人のメッセージとして届く
+        if(message.getType().isSystem())
+            return;
+        long minutesSinceJoin = message.getMember().getTimeJoined().until(OffsetDateTime.now(), ChronoUnit.MINUTES);
+        vortex.getDatabase().newMemberRestrictions.getMinutes(message.getGuild()).entrySet().stream()
+                .filter(restriction -> minutesSinceJoin < restriction.getValue() && restriction.getKey().matches(message, text))
+                .findFirst()
+                .ifPresent(restriction -> 
+                {
+                    currentStatus.deleteMessage();
+                    // 連投されても、警告は1回だけ出す
+                    String sender = message.getGuild().getId() + ":" + message.getAuthor().getId();
+                    if(newMemberWarnings.add(sender, System.currentTimeMillis(), 1) > 1)
+                        return;
+                    currentStatus.channelWarning = currentStatus.t.text("newMember.warning." + restriction.getKey().key, 
+                            FormatUtil.secondsToTime(TimeUnit.MINUTES.toSeconds(restriction.getValue()), currentStatus.t));
+                    currentStatus.channelWarningMillis = NEW_MEMBER_WARNING_MILLIS;
+                });
+    }
+    
     private void runSpamRules(AutomodStatus currentStatus, Message message, String text, boolean isEdit)
     {
         vortex.getDatabase().spamRules.getRules(message.getGuild()).forEach((rule, setting) -> 
@@ -890,6 +920,7 @@ public class AutoMod
         private int strikeTotal = 0;
         private boolean deleteMessage = false;
         private String channelWarning = null;
+        private int channelWarningMillis = CHANNEL_WARNING_MILLIS;
         
         private AutomodStatus(Localizer t)
         {

@@ -1,10 +1,10 @@
 import { savePunishments } from '../../api/client';
 import { PUNISHMENT_ACTIONS, type Punishment, type PunishmentAction } from '../../api/types';
-import { minutesToInput, parseMinutes } from '../../config/duration';
 import { useGuildConfig } from '../../config/GuildConfigContext';
 import { isTimedAction } from '../../config/punishmentAction';
 import { useDraft } from '../../config/useDraft';
 import { Card } from '../../ui/Card';
+import { DurationInput } from '../../ui/DurationInput';
 import { NumberField } from '../../ui/NumberField';
 import { PageHeader } from '../../ui/PageHeader';
 import { SaveBar } from '../../ui/SaveBar';
@@ -77,7 +77,7 @@ export function PunishmentsPage() {
                     <td data-label={t.punishments.duration}>
                       <DurationInput
                         label={t.punishments.duration}
-                        permanentLabel={t.punishments.permanent}
+                        emptyLabel={t.punishments.permanent}
                         minutes={punishment.minutes}
                         disabled={!isTimedAction(punishment.action)}
                         onChange={(minutes) => update(index, { minutes })}
@@ -106,36 +106,5 @@ export function PunishmentsPage() {
       </Card>
       <SaveBar draft={draft} />
     </>
-  );
-}
-
-type DurationInputProps = {
-  /** 読み上げ用の名前 */
-  label: string;
-  /** 空欄（無期限）のときに薄く出す文字 */
-  permanentLabel: string;
-  minutes: number;
-  disabled: boolean;
-  onChange: (minutes: number) => void;
-};
-
-/** 期間の入力欄。読み取れた入力だけを親に渡す */
-function DurationInput({ label, permanentLabel, minutes, disabled, onChange }: DurationInputProps) {
-  return (
-    <input
-      type="text"
-      className="short"
-      aria-label={label}
-      placeholder={disabled ? '—' : permanentLabel}
-      disabled={disabled}
-      defaultValue={minutesToInput(minutes)}
-      // 保存や「元に戻す」で値が外から変わったら、入力欄を作り直して表示を合わせる
-      key={`${disabled}-${minutes}`}
-      onBlur={(event) => {
-        const parsed = parseMinutes(event.target.value);
-        if (parsed === null) event.target.value = minutesToInput(minutes);
-        else onChange(parsed);
-      }}
-    />
   );
 }
