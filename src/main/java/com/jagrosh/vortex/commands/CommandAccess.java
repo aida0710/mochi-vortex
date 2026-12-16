@@ -17,11 +17,12 @@
 package com.jagrosh.vortex.commands;
 
 import com.jagrosh.vortex.Vortex;
+import com.jagrosh.vortex.database.managers.GuildSelectionManager.GuildSelection;
 import java.util.Arrays;
+import java.util.Set;
 import java.util.stream.Collectors;
 import net.dv8tion.jda.api.Permission;
 import net.dv8tion.jda.api.entities.Member;
-import net.dv8tion.jda.api.entities.Role;
 import net.dv8tion.jda.api.entities.channel.middleman.GuildChannel;
 
 /**
@@ -36,11 +37,16 @@ public class CommandAccess
      */
     public static boolean isModerator(Vortex vortex, Member member, GuildChannel channel, Permission... requiredPermissions)
     {
-        Role moderatorRole = vortex.getDatabase().settings.getSettings(member.getGuild()).getModeratorRole(member.getGuild());
-        if(moderatorRole != null && member.getRoles().contains(moderatorRole))
+        if(hasModeratorRole(vortex, member))
             return true;
         return Arrays.stream(requiredPermissions)
                 .allMatch(permission -> permission.isChannel() ? member.hasPermission(channel, permission) : member.hasPermission(permission));
+    }
+    
+    public static boolean hasModeratorRole(Vortex vortex, Member member)
+    {
+        Set<Long> moderatorRoleIds = vortex.getDatabase().selections.getIds(member.getGuild(), GuildSelection.MODERATOR_ROLES);
+        return member.getRoles().stream().anyMatch(role -> moderatorRoleIds.contains(role.getIdLong()));
     }
     
     public static String listPermissions(Permission... permissions)

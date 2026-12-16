@@ -16,6 +16,7 @@
  */
 package com.jagrosh.vortex.automod;
 
+import com.jagrosh.vortex.database.managers.GuildSelectionManager.GuildSelection;
 import com.jagrosh.vortex.database.managers.GuildToggleManager.GuildToggle;
 import java.time.Duration;
 import com.jagrosh.vortex.utils.LogUtil;
@@ -703,11 +704,11 @@ public class AutoMod
     private boolean punishedForHoneypot(Message message)
     {
         ProtectionSettings protection = vortex.getDatabase().protection.getSettings(message.getGuild());
-        if(!protection.hasHoneypot())
+        if(protection.honeypotStrikes() == 0)
             return false;
         GuildMessageChannel channel = message.getGuildChannel();
         long containerId = channel instanceof ThreadChannel thread ? thread.getParentChannel().getIdLong() : channel.getIdLong();
-        if(containerId != protection.honeypotChannelId())
+        if(!vortex.getDatabase().selections.getIds(message.getGuild(), GuildSelection.HONEYPOT_CHANNELS).contains(containerId))
             return false;
         message.delete().reason("Automod").queue(success -> {}, failure -> {});
         vortex.getStrikeHandler().applyStrikes(message.getGuild().getSelfMember(), latestTime(message), message.getAuthor(), 

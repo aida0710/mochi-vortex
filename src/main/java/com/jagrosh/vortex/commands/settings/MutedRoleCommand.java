@@ -27,31 +27,22 @@ import net.dv8tion.jda.api.interactions.commands.OptionType;
 import net.dv8tion.jda.api.interactions.commands.build.SlashCommandData;
 
 /**
- * モデレーターロール（/modrole）とミュートロール（/muterole）の設定。
+ * ミュート時に付与するロールの設定。
  */
-public class RoleSettingCommand extends AdminCommand
+public class MutedRoleCommand extends AdminCommand
 {
     private final static String ROLE_OPTION = "role";
     
-    private final boolean mutedRole;
-    
-    /**
-     * @param mutedRole trueならミュートロールの設定、falseならモデレーターロールの設定
-     */
-    public RoleSettingCommand(Vortex vortex, boolean mutedRole)
+    public MutedRoleCommand(Vortex vortex)
     {
         super(vortex);
-        this.mutedRole = mutedRole;
     }
 
     @Override
     public SlashCommandData data()
     {
-        return mutedRole 
-                ? guildCommand("muterole", "Sets the role applied to muted users")
-                        .addOption(OptionType.ROLE, ROLE_OPTION, "Role to apply when a user is muted (uses Timeouts instead if omitted)", false)
-                : guildCommand("modrole", "Sets the role that can use all moderation commands")
-                        .addOption(OptionType.ROLE, ROLE_OPTION, "Moderator role (removes the moderator role if omitted)", false);
+        return guildCommand("muterole", "Sets the role applied to muted users")
+                .addOption(OptionType.ROLE, ROLE_OPTION, "Role to apply when a user is muted (uses Timeouts instead if omitted)", false);
     }
 
     @Override
@@ -59,15 +50,7 @@ public class RoleSettingCommand extends AdminCommand
     {
         Localizer t = text(event);
         Role role = event.getOption(ROLE_OPTION, OptionMapping::getAsRole);
-        if(mutedRole)
-        {
-            vortex.getDatabase().settings.setMutedRole(event.getGuild(), role);
-            event.reply(Replies.success(role == null ? t.text("muterole.cleared") : t.text("muterole.set", role.getName()))).queue();
-        }
-        else
-        {
-            vortex.getDatabase().settings.setModeratorRole(event.getGuild(), role);
-            event.reply(Replies.success(role == null ? t.text("modrole.cleared") : t.text("modrole.set", role.getName()))).queue();
-        }
+        vortex.getDatabase().settings.setMutedRole(event.getGuild(), role);
+        event.reply(Replies.success(role == null ? t.text("muterole.cleared") : t.text("muterole.set", role.getName()))).queue();
     }
 }

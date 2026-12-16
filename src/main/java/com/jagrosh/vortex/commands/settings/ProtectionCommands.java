@@ -19,15 +19,11 @@ import com.jagrosh.vortex.Vortex;
 import com.jagrosh.vortex.commands.AdminCommand;
 import com.jagrosh.vortex.commands.Replies;
 import com.jagrosh.vortex.commands.SlashCommand;
-import com.jagrosh.vortex.config.InvalidSettingException;
-import com.jagrosh.vortex.database.managers.AutomodManager;
 import com.jagrosh.vortex.database.managers.GuildToggleManager.GuildToggle;
 import com.jagrosh.vortex.database.managers.ProtectionManager;
 import com.jagrosh.vortex.database.managers.ProtectionManager.ProtectionSettings;
 import com.jagrosh.vortex.i18n.Localizer;
 import java.util.List;
-import net.dv8tion.jda.api.entities.channel.middleman.GuildChannel;
-import net.dv8tion.jda.api.entities.channel.middleman.GuildMessageChannel;
 import net.dv8tion.jda.api.events.interaction.command.SlashCommandInteractionEvent;
 import net.dv8tion.jda.api.interactions.commands.OptionMapping;
 import net.dv8tion.jda.api.interactions.commands.OptionType;
@@ -94,66 +90,6 @@ public final class ProtectionCommands
             if(settings.requireAvatar())
                 state.append("\n").append(t.text("joingate.requireAvatar"));
             event.reply(Replies.success(state.toString())).queue();
-        }
-    }
-    
-    private static class HoneypotCommand extends AdminCommand
-    {
-        private final static String CHANNEL_OPTION = "channel";
-        private final static String STRIKES_OPTION = "strikes";
-        
-        private HoneypotCommand(Vortex vortex)
-        {
-            super(vortex);
-        }
-
-        @Override
-        public SlashCommandData data()
-        {
-            return guildCommand("honeypot", "Views or sets a trap channel; anyone who posts in it receives strikes")
-                    .addOption(OptionType.CHANNEL, CHANNEL_OPTION, "Channel to use as the trap", false)
-                    .addOptions(new OptionData(OptionType.INTEGER, STRIKES_OPTION, "Strikes for posting in the trap channel (0 to disable)", false)
-                            .setRequiredRange(0, AutomodManager.MAX_STRIKES));
-        }
-
-        @Override
-        public void execute(SlashCommandInteractionEvent event)
-        {
-            Localizer t = text(event);
-            try
-            {
-                event.reply(Replies.success(change(event, t))).queue();
-            }
-            catch(InvalidSettingException invalid)
-            {
-                event.reply(Replies.error(invalid.describe(t))).queue();
-            }
-        }
-        
-        private String change(SlashCommandInteractionEvent event, Localizer t)
-        {
-            ProtectionManager protection = vortex.getDatabase().protection;
-            ProtectionSettings current = protection.getSettings(event.getGuild());
-            GuildChannel channel = event.getOption(CHANNEL_OPTION, OptionMapping::getAsChannel);
-            Integer strikes = event.getOption(STRIKES_OPTION, OptionMapping::getAsInt);
-            if(channel == null && strikes == null)
-                return current.hasHoneypot() ? t.text("honeypot.current", "<#" + current.honeypotChannelId() + ">", current.honeypotStrikes())
-                        : t.text("honeypot.off");
-            if(strikes != null && strikes == 0)
-            {
-                protection.setHoneypot(event.getGuild(), 0L, 0);
-                return t.text("honeypot.off");
-            }
-            if(channel != null && !(channel instanceof GuildMessageChannel))
-                throw new InvalidSettingException("honeypotNotMessageChannel");
-            long channelId = channel == null ? current.honeypotChannelId() : channel.getIdLong();
-            int newStrikes = strikes == null ? current.honeypotStrikes() : strikes;
-            if(channelId == 0 || newStrikes == 0)
-                throw new InvalidSettingException("honeypotIncomplete");
-            if(!current.hasHoneypot() && !vortex.getDatabase().actions.hasPunishments(event.getGuild()))
-                throw new InvalidSettingException("automodNeedsPunishment");
-            protection.setHoneypot(event.getGuild(), channelId, newStrikes);
-            return t.text("honeypot.set", "<#" + channelId + ">", newStrikes);
         }
     }
     

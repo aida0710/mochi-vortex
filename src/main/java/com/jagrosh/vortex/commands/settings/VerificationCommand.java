@@ -19,8 +19,11 @@ import com.jagrosh.vortex.Vortex;
 import com.jagrosh.vortex.commands.AdminCommand;
 import com.jagrosh.vortex.commands.Replies;
 import com.jagrosh.vortex.config.InvalidSettingException;
+import com.jagrosh.vortex.database.managers.GuildSelectionManager.GuildSelection;
 import com.jagrosh.vortex.i18n.Localizer;
 import com.jagrosh.vortex.verification.VerificationService;
+import java.util.List;
+import java.util.stream.Collectors;
 import net.dv8tion.jda.api.components.actionrow.ActionRow;
 import net.dv8tion.jda.api.components.buttons.Button;
 import net.dv8tion.jda.api.entities.Role;
@@ -50,8 +53,10 @@ public class VerificationCommand extends AdminCommand
     {
         return guildCommand("verification", "Configures verification on a web page").addSubcommands(
                 new SubcommandData("status", "Shows whether verification is enabled"),
-                new SubcommandData("role", "Enables verification and sets the role given to members who pass it")
+                new SubcommandData("add", "Enables verification and adds a role given to members who pass it")
                         .addOption(OptionType.ROLE, ROLE_OPTION, "Role to give to verified members", true),
+                new SubcommandData("remove", "Removes a role given to verified members (disables verification if none are left)")
+                        .addOption(OptionType.ROLE, ROLE_OPTION, "Role to stop giving", true),
                 new SubcommandData("off", "Disables verification"),
                 new SubcommandData("panel", "Posts a message with a button that opens the verification page")
                         .addOption(OptionType.CHANNEL, CHANNEL_OPTION, "Channel to post the message in (this channel if omitted)", false));
@@ -65,24 +70,30 @@ public class VerificationCommand extends AdminCommand
         {
             switch(event.getSubcommandName())
             {
-                case "role" -> 
+                case "add" -> 
                 {
                     Role role = event.getOption(ROLE_OPTION, OptionMapping::getAsRole);
-                    vortex.getGuildConfigService().setVerificationRole(event.getGuild(), role);
-                    event.reply(Replies.success(t.text("verification.roleSet", role.getName()))).queue();
+                    event.reply(vortex.getGuildConfigService().addVerificationRole(event.getGuild(), role)
+                            ? Replies.success(t.text("verification.roleAdded", role.getName()))
+                            : Replies.warning(t.text("verification.roleAlreadyAdded", role.getName()))).queue();
+                }
+                case "remove" -> 
+                {
+                    Role role = event.getOption(ROLE_OPTION, OptionMapping::getAsRole);
+                    if(!vortex.getGuildConfigService().removeFromSelection(event.getGuild(), GuildSelection.VERIFICATION_ROLES, role.getIdLong()))
+                    {
+                        event.reply(Replies.warning(t.text("verification.roleNotAdded", role.getName()))).queue();
+                        return;
+                    }
+                    event.reply(Replies.success(t.text("verification.roleRemoved", role.getName()) + "\n" + describe(event, t))).queue();
                 }
                 case "off" -> 
                 {
-                    vortex.getGuildConfigService().setVerificationRole(event.getGuild(), null);
+                    vortex.getGuildConfigService().disableVerification(event.getGuild());
                     event.reply(Replies.success(t.text("verification.off"))).queue();
                 }
                 case "panel" -> postPanel(event);
-                default -> 
-                {
-                    Role role = vortex.getVerificationService().roleOf(event.getGuild());
-                    event.reply(Replies.success(role == null ? t.text("verification.off") 
-                            : t.text("verification.status", role.getName(), verificationUrl(event)))).queue();
-                }
+                default -> event.reply(Replies.success(describe(event, t))).queue();
             }
         }
         catch(InvalidSettingException invalid)
@@ -91,10 +102,17 @@ public class VerificationCommand extends AdminCommand
         }
     }
     
+    private String describe(SlashCommandInteractionEvent event, Localizer t)
+    {
+        List<Role> roles = vortex.getVerificationService().rolesOf(event.getGuild());
+        return roles.isEmpty() ? t.text("verification.off") 
+                : t.text("verification.status", roles.stream().map(role -> "`" + role.getName() + "`").collect(Collectors.joining(" ")), verificationUrl(event));
+    }
+    
     private void postPanel(SlashCommandInteractionEvent event)
     {
         Localizer t = text(event);
-        if(vortex.getVerificationService().roleOf(event.getGuild()) == null)
+        if(vortex.getVerificationService().rolesOf(event.getGuild()).isEmpty())
             throw new InvalidSettingException("verificationNotEnabled");
         GuildChannel channel = event.getOption(CHANNEL_OPTION, event.getGuildChannel(), OptionMapping::getAsChannel);
         if(!(channel instanceof GuildMessageChannel target) || !target.canTalk())

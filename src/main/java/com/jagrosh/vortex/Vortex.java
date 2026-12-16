@@ -166,8 +166,8 @@ public class Vortex
         commands.add(new SettingsCommand(vortex));
         commands.add(new LogChannelCommand(vortex));
         commands.add(new TimezoneCommand(vortex));
-        commands.add(new RoleSettingCommand(vortex, false));
-        commands.add(new RoleSettingCommand(vortex, true));
+        commands.add(new ModeratorRoleCommand(vortex));
+        commands.add(new MutedRoleCommand(vortex));
         commands.add(new PunishmentCommand(vortex));
         commands.add(new AutomodCommand(vortex));
         commands.add(new FilterCommand(vortex));

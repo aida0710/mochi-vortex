@@ -114,7 +114,7 @@ public class VerificationRoutes
     private Guild guildWithVerification(String guildId)
     {
         Guild guild = guild(guildId);
-        if(vortex.getVerificationService().roleOf(guild) == null)
+        if(vortex.getVerificationService().rolesOf(guild).isEmpty())
             throw new NotFoundResponse();
         return guild;
     }

@@ -16,6 +16,7 @@
 package com.jagrosh.vortex.verification;
 
 import com.jagrosh.vortex.Vortex;
+import com.jagrosh.vortex.database.managers.GuildSelectionManager.GuildSelection;
 import com.jagrosh.vortex.database.managers.VerificationRecordManager;
 import com.jagrosh.vortex.i18n.Localizer;
 import java.time.Duration;
@@ -77,12 +78,11 @@ public class VerificationService
     }
     
     /**
-     * @return 認証に通った人に付けるロール。認証が無効ならnull
+     * @return 認証に通った人に付けるロール。認証が無効なら空
      */
-    public Role roleOf(Guild guild)
+    public List<Role> rolesOf(Guild guild)
     {
-        long roleId = vortex.getDatabase().verificationRoles.getRoleId(guild);
-        return roleId == 0 ? null : guild.getRoleById(roleId);
+        return vortex.getDatabase().selections.getRoles(guild, GuildSelection.VERIFICATION_ROLES);
     }
     
     /**
@@ -91,8 +91,8 @@ public class VerificationService
      */
     public Outcome verify(Guild guild, long userId, String clientAddress, String deviceToken)
     {
-        Role role = roleOf(guild);
-        if(role == null)
+        List<Role> roles = rolesOf(guild);
+        if(roles.isEmpty())
             return Outcome.DISABLED;
         Member member;
         try
@@ -125,15 +125,15 @@ public class VerificationService
             vortex.getModLogger().postAlert(guild, t.text("verification.alert.sameDevice", who, mentions(sameDevice)));
             return Outcome.SAME_DEVICE;
         }
-        if(!guild.getSelfMember().hasPermission(Permission.MANAGE_ROLES) || !guild.getSelfMember().canInteract(role))
+        if(!guild.getSelfMember().hasPermission(Permission.MANAGE_ROLES) || !roles.stream().allMatch(guild.getSelfMember()::canInteract))
             return Outcome.FAILED;
         try
         {
-            guild.addRoleToMember(member, role).reason(AUDIT_REASON).complete();
+            guild.modifyMemberRoles(member, roles, List.of()).reason(AUDIT_REASON).complete();
         }
         catch(RuntimeException failure)
         {
-            LOG.warn("Could not add the verified role in " + guild.getId() + ": " + failure);
+            LOG.warn("Could not add the verified roles in " + guild.getId() + ": " + failure);
             return Outcome.FAILED;
         }
         records.save(guild.getIdLong(), userId, addressHash, deviceHash, Instant.now().getEpochSecond());

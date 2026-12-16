@@ -113,6 +113,7 @@ public class ToolCommands
                     .put("spamRules", db.spamRules.getRulesJson(guild))
                     .put("protection", db.protection.getSettingsJson(guild))
                     .put("enabledFeatures", db.toggles.getEnabledJson(guild))
+                    .put("selections", db.selections.getSelectionsJson(guild))
                     .put("customMessages", db.customMessages.getMessagesJson(guild))
                     .put("settings", db.settings.getSettingsJson(guild))
                     .put("ignores", db.ignores.getIgnoresJson(guild))

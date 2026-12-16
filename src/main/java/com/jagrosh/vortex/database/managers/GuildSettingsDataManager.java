@@ -22,6 +22,7 @@ import com.jagrosh.easysql.DatabaseConnector;
 import com.jagrosh.easysql.SQLColumn;
 import com.jagrosh.easysql.columns.*;
 import com.jagrosh.vortex.Constants;
+import com.jagrosh.vortex.database.managers.GuildSelectionManager.GuildSelection;
 import com.jagrosh.vortex.i18n.Language;
 import com.jagrosh.vortex.utils.FixedCache;
 import java.sql.ResultSet;
@@ -30,6 +31,8 @@ import java.time.ZoneId;
 import java.time.zone.ZoneRulesException;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.List;
+import java.util.stream.Collectors;
 import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.entities.Guild.VerificationLevel;
 import net.dv8tion.jda.api.entities.MessageEmbed.Field;
@@ -47,7 +50,6 @@ public class GuildSettingsDataManager extends DataManager
     private static final ZoneId DEFAULT_TIMEZONE = ZoneId.of("GMT-4");
     
     public final static SQLColumn<Long> GUILD_ID = new LongColumn("GUILD_ID",false,0L,true);
-    public final static SQLColumn<Long> MOD_ROLE_ID = new LongColumn("MOD_ROLE_ID",false,0L);
     public final static SQLColumn<Long> MuTE_ROLE_ID = new LongColumn("MUTE_ROLE_ID",false,0L);
     
     public final static SQLColumn<Long> MODLOG_ID = new LongColumn("MODLOG_ID",false,0L);
@@ -69,9 +71,12 @@ public class GuildSettingsDataManager extends DataManager
     private final FixedCache<Long, GuildSettings> cache = new FixedCache<>(Constants.DEFAULT_CACHE_SIZE * 3);
     private final GuildSettings blankSettings = new GuildSettings();
     
-    public GuildSettingsDataManager(DatabaseConnector connector)
+    private final GuildSelectionManager selections;
+    
+    public GuildSettingsDataManager(DatabaseConnector connector, GuildSelectionManager selections)
     {
         super(connector, "GUILD_SETTINGS");
+        this.selections = selections;
     }
     
     // Getters
@@ -90,10 +95,10 @@ public class GuildSettingsDataManager extends DataManager
     {
         GuildSettings settings = getSettings(guild);
         String none = t.text("display.none");
-        Role modRole = settings.getModeratorRole(guild);
+        List<Role> moderatorRoles = selections.getRoles(guild, GuildSelection.MODERATOR_ROLES);
         Role mutedRole = settings.getMutedRole(guild);
         return new Field(SETTINGS_EMOJI + " " + t.text("display.server.title"), 
-                t.text("display.server.modRole", modRole==null ? none : modRole.getAsMention())
+                t.text("display.server.modRole", moderatorRoles.isEmpty() ? none : moderatorRoles.stream().map(Role::getAsMention).collect(Collectors.joining(" ")))
                 + "\n" + t.text("display.server.mutedRole", mutedRole==null ? none : mutedRole.getAsMention())
                 + "\n" + t.text("display.server.modLog", mentionOrNone(settings.getModLogChannel(guild), none))
                 + "\n" + t.text("display.server.messageLog", mentionOrNone(settings.getMessageLogChannel(guild), none))
@@ -115,7 +120,6 @@ public class GuildSettingsDataManager extends DataManager
         return new JSONObject()
                 .put("avatarlog", settings.avatarlog)
                 .put("messagelog", settings.messagelog)
-                .put("modRole", settings.modRole)
                 .put("modlog", settings.modlog)
                 .put("muteRole", settings.muteRole)
                 .put("raidMode", settings.raidMode)
@@ -265,26 +269,6 @@ public class GuildSettingsDataManager extends DataManager
         });
     }
     
-    public void setModeratorRole(Guild guild, Role role)
-    {
-        invalidateCache(guild);
-        readWrite(select(GUILD_ID.is(guild.getIdLong()), GUILD_ID, MOD_ROLE_ID), rs -> 
-        {
-            if(rs.next())
-            {
-                MOD_ROLE_ID.updateValue(rs, role==null ? 0L : role.getIdLong());
-                rs.updateRow();
-            }
-            else
-            {
-                rs.moveToInsertRow();
-                GUILD_ID.updateValue(rs, guild.getIdLong());
-                MOD_ROLE_ID.updateValue(rs, role==null ? 0L : role.getIdLong());
-                rs.insertRow();
-            }
-        });
-    }
-    
     /**
      * @param language Botが返す文の言語。nullならBotの既定の言語に戻す
      */
@@ -386,14 +370,13 @@ public class GuildSettingsDataManager extends DataManager
     
     public class GuildSettings
     {
-        private final long modRole, muteRole, modlog, serverlog, messagelog, voicelog, avatarlog;
+        private final long muteRole, modlog, serverlog, messagelog, voicelog, avatarlog;
         private final ZoneId timezone;
         private final Language language;
         private final int raidMode;
         
         private GuildSettings()
         {
-            this.modRole = 0;
             this.modlog = 0;
             this.muteRole = 0;
             this.serverlog = 0;
@@ -407,7 +390,6 @@ public class GuildSettingsDataManager extends DataManager
         
         private GuildSettings(ResultSet rs) throws SQLException
         {
-            this.modRole = MOD_ROLE_ID.getValue(rs);
             this.muteRole = MuTE_ROLE_ID.getValue(rs);
             this.modlog = MODLOG_ID.getValue(rs);
             this.serverlog = SERVERLOG_ID.getValue(rs);
@@ -429,11 +411,6 @@ public class GuildSettingsDataManager extends DataManager
             this.timezone = zid;
             this.language = Language.ofCode(LANGUAGE.getValue(rs));
             this.raidMode = RAIDMODE.getValue(rs);
-        }
-        
-        public Role getModeratorRole(Guild guild)
-        {
-            return guild.getRoleById(modRole);
         }
         
         /**

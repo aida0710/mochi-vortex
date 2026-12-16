@@ -52,9 +52,9 @@ public class WebJsonTest
     @Test
     public void generalConfigIsReadFromTheWebPage() throws Exception
     {
-        GeneralConfig general = mapper.readValue("{\"moderatorRoleId\":\"22\",\"mutedRoleId\":null,\"timezone\":\"Asia/Tokyo\","
+        GeneralConfig general = mapper.readValue("{\"moderatorRoleIds\":[\"22\",\"23\"],\"mutedRoleId\":null,\"timezone\":\"Asia/Tokyo\","
                 + "\"logChannels\":{\"mod\":\"12\",\"message\":\"13\"}}", GeneralConfig.class);
-        assertEquals("22", general.moderatorRoleId());
+        assertEquals(List.of("22", "23"), general.moderatorRoleIds());
         assertNull(general.mutedRoleId());
         assertEquals("Asia/Tokyo", general.timezone());
         assertNull(general.botLanguage());

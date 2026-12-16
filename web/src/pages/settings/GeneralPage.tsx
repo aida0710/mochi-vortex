@@ -3,9 +3,13 @@ import { useGuildConfig } from '../../config/GuildConfigContext';
 import { useDraft } from '../../config/useDraft';
 import { Card } from '../../ui/Card';
 import { PageHeader } from '../../ui/PageHeader';
+import { RoleCheckList } from '../../ui/RoleCheckList';
 import { SaveBar } from '../../ui/SaveBar';
 import { SettingRow } from '../../ui/SettingRow';
 import { LANGUAGES, useI18n } from '../../i18n/I18nContext';
+
+// サーバー側の上限（GuildConfigService.MAX_SELECTED）
+const MAX_MODERATOR_ROLES = 10;
 
 export function GeneralPage() {
   const { config } = useGuildConfig();
@@ -22,16 +26,6 @@ export function GeneralPage() {
     <>
       <PageHeader title={t.general.title} lead={t.general.lead} />
       <Card>
-        <SettingRow label={t.general.moderatorRole} hint={t.general.moderatorRoleHint}>
-          <select
-            aria-label={t.general.moderatorRole}
-            value={draft.value.moderatorRoleId ?? ''}
-            onChange={(event) => draft.setValue({ ...draft.value, moderatorRoleId: event.target.value || null })}
-          >
-            <option value="">{t.general.moderatorRoleNotSet}</option>
-            {roleOptions}
-          </select>
-        </SettingRow>
         <SettingRow label={t.general.mutedRole} hint={t.general.mutedRoleHint}>
           <select
             aria-label={t.general.mutedRole}
@@ -65,6 +59,14 @@ export function GeneralPage() {
             ))}
           </select>
         </SettingRow>
+      </Card>
+      <Card title={t.general.moderatorRoles} description={t.general.moderatorRolesDescription(MAX_MODERATOR_ROLES)}>
+        <RoleCheckList
+          roles={config.roles}
+          selectedIds={draft.value.moderatorRoleIds}
+          max={MAX_MODERATOR_ROLES}
+          onChange={(moderatorRoleIds) => draft.setValue({ ...draft.value, moderatorRoleIds })}
+        />
       </Card>
       <SaveBar draft={draft} />
     </>

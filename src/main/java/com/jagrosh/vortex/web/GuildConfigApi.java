@@ -30,6 +30,7 @@ import com.jagrosh.vortex.custommessage.CustomMessageService;
 import com.jagrosh.vortex.i18n.Language;
 import com.jagrosh.vortex.web.CustomMessageApi.CustomMessagesConfig;
 import com.jagrosh.vortex.web.CustomMessageApi.EventOption;
+import com.jagrosh.vortex.database.managers.GuildSelectionManager.GuildSelection;
 import com.jagrosh.vortex.database.managers.GuildSettingsDataManager.GuildSettings;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -92,7 +93,7 @@ public class GuildConfigApi
      * @param timezone    Asia/Tokyo のようなタイムゾーンのID
      * @param botLanguage Botがこのサーバーで返す文の言語のコード（設定画面の表示の言語とは別）。nullなら変えない
      */
-    public record GeneralConfig(String moderatorRoleId, String mutedRoleId, String timezone, String botLanguage, Map<String,String> logChannels) {}
+    public record GeneralConfig(List<String> moderatorRoleIds, String mutedRoleId, String timezone, String botLanguage, Map<String,String> logChannels) {}
     
     /**
      * @param action MUTE、KICK、SOFTBAN、SILENTBAN、BAN
@@ -161,10 +162,11 @@ public class GuildConfigApi
             if(channel != null)
                 logChannels.put(type.key, channel.getId());
         }
-        Role moderatorRole = settings.getModeratorRole(guild);
+        List<String> moderatorRoleIds = vortex.getDatabase().selections.getRoles(guild, GuildSelection.MODERATOR_ROLES).stream()
+                .map(Role::getId).collect(Collectors.toList());
         Role mutedRole = settings.getConfiguredMutedRole(guild);
         Role mutedRoleInUse = settings.getMutedRole(guild);
-        GeneralConfig general = new GeneralConfig(moderatorRole == null ? null : moderatorRole.getId(), 
+        GeneralConfig general = new GeneralConfig(moderatorRoleIds, 
                 mutedRole == null ? null : mutedRole.getId(), settings.getTimezone().getId(), config.language(guild).code, logChannels);
         
         List<ChannelOption> channels = guild.getChannels().stream()
@@ -195,7 +197,7 @@ public class GuildConfigApi
     public void writeGeneral(Guild guild, GeneralConfig general)
     {
         // 先に全部の値を確かめてから保存する（途中まで保存して失敗、を避ける）
-        Role moderatorRole = roleOrNull(guild, general.moderatorRoleId());
+        List<Role> moderatorRoles = roles(guild, general.moderatorRoleIds());
         Role mutedRole = roleOrNull(guild, general.mutedRoleId());
         Map<LogType,TextChannel> logChannels = new LinkedHashMap<>();
         Map<String,String> requested = general.logChannels() == null ? Map.of() : general.logChannels();
@@ -212,10 +214,10 @@ public class GuildConfigApi
         if(general.botLanguage() != null && botLanguage == null)
             throw new InvalidSettingException("unknownLanguage", general.botLanguage());
         
+        config.replaceModeratorRoles(guild, moderatorRoles);
         config.setTimezone(guild, general.timezone());
         if(botLanguage != null)
             config.setLanguage(guild, botLanguage);
-        config.setModeratorRole(guild, moderatorRole);
         config.setMutedRole(guild, mutedRole);
         logChannels.forEach((type, channel) -> 
         {
@@ -256,9 +258,7 @@ public class GuildConfigApi
     
     public void writeIgnores(Guild guild, IgnoreConfig ignores)
     {
-        List<Role> roles = new ArrayList<>();
-        for(String roleId: ignores.roleIds() == null ? List.<String>of() : ignores.roleIds())
-            roles.add(requireFound(guild.getRoleById(roleId)));
+        List<Role> roles = roles(guild, ignores.roleIds());
         List<GuildChannel> channels = new ArrayList<>();
         for(String channelId: ignores.channelIds() == null ? List.<String>of() : ignores.channelIds())
             channels.add(requireFound(guild.getGuildChannelById(channelId)));
@@ -292,6 +292,17 @@ public class GuildConfigApi
         if(roleId == null || roleId.isEmpty())
             return null;
         return requireFound(guild.getRoleById(roleId));
+    }
+    
+    /**
+     * @param roleIds nullなら、1つも選ばれていないものとして扱う
+     */
+    private static List<Role> roles(Guild guild, List<String> roleIds)
+    {
+        List<Role> roles = new ArrayList<>();
+        for(String roleId: roleIds == null ? List.<String>of() : roleIds)
+            roles.add(requireFound(guild.getRoleById(roleId)));
+        return roles;
     }
     
     private static <T> T requireFound(T entity)
