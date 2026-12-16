@@ -1,18 +1,15 @@
 import { saveIgnores } from '../../api/client';
 import { useGuildConfig } from '../../config/GuildConfigContext';
+import { toggled } from '../../config/toggled';
 import { useDraft } from '../../config/useDraft';
 import { Card } from '../../ui/Card';
 import { PageHeader } from '../../ui/PageHeader';
+import { RoleCheckList } from '../../ui/RoleCheckList';
 import { SaveBar } from '../../ui/SaveBar';
 import { useI18n } from '../../i18n/I18nContext';
 
 // メッセージを持たないので、対象外に選ぶ意味が無いチャンネルの種類
 const CHANNEL_TYPES_WITHOUT_MESSAGES = ['CATEGORY'];
-
-/** id を一覧に足す、または一覧から外す */
-function toggled(ids: string[], id: string, include: boolean): string[] {
-  return include ? [...ids, id] : ids.filter((existing) => existing !== id);
-}
 
 export function IgnoresPage() {
   const { config } = useGuildConfig();
@@ -25,19 +22,7 @@ export function IgnoresPage() {
     <>
       <PageHeader title={t.ignores.title} lead={t.ignores.lead} />
       <Card title={t.ignores.roles} description={t.ignores.rolesDescription}>
-        <div className="check-list">
-          {config.roles.map((role) => (
-            <label key={role.id}>
-              <input
-                type="checkbox"
-                checked={ignores.roleIds.includes(role.id)}
-                onChange={(event) => draft.setValue({ ...ignores, roleIds: toggled(ignores.roleIds, role.id, event.target.checked) })}
-              />
-              <span className="role-color" style={{ background: role.color ?? undefined }} />
-              {role.name}
-            </label>
-          ))}
-        </div>
+        <RoleCheckList roles={config.roles} selectedIds={ignores.roleIds} onChange={(roleIds) => draft.setValue({ ...ignores, roleIds })} />
       </Card>
       <Card title={t.ignores.channels} description={t.ignores.channelsDescription}>
         <div className="check-list">

@@ -22,10 +22,13 @@ import com.jagrosh.easysql.columns.BooleanColumn;
 import com.jagrosh.easysql.columns.IntegerColumn;
 import com.jagrosh.easysql.columns.LongColumn;
 import com.jagrosh.vortex.Constants;
+import com.jagrosh.vortex.database.managers.GuildSelectionManager.GuildSelection;
 import com.jagrosh.vortex.i18n.Localizer;
 import com.jagrosh.vortex.utils.FixedCache;
+import com.jagrosh.vortex.utils.FormatUtil;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.Set;
 import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.entities.MessageEmbed.Field;
 import org.json.JSONObject;
@@ -40,35 +43,30 @@ public class ProtectionManager extends DataManager
     public final static SQLColumn<Long> GUILD_ID = new LongColumn("GUILD_ID", false, 0L, true);
     public final static SQLColumn<Integer> MIN_ACCOUNT_AGE_HOURS = new IntegerColumn("MIN_ACCOUNT_AGE_HOURS", false, 0);
     public final static SQLColumn<Boolean> REQUIRE_AVATAR = new BooleanColumn("REQUIRE_AVATAR", false, false);
-    public final static SQLColumn<Long> HONEYPOT_CHANNEL_ID = new LongColumn("HONEYPOT_CHANNEL_ID", false, 0L);
     public final static SQLColumn<Integer> HONEYPOT_STRIKES = new IntegerColumn("HONEYPOT_STRIKES", false, 0);
     public final static SQLColumn<Integer> NUKE_ALERT_ACTIONS = new IntegerColumn("NUKE_ALERT_ACTIONS", false, 0);
     
     private final FixedCache<Long, ProtectionSettings> cache = new FixedCache<>(Constants.DEFAULT_CACHE_SIZE);
-    private final ProtectionSettings disabled = new ProtectionSettings(0, false, 0L, 0, 0);
+    private final ProtectionSettings disabled = new ProtectionSettings(0, false, 0, 0);
+    private final GuildSelectionManager selections;
     
-    public ProtectionManager(DatabaseConnector connector)
+    public ProtectionManager(DatabaseConnector connector, GuildSelectionManager selections)
     {
         super(connector, "PROTECTION");
+        this.selections = selections;
     }
     
     /**
      * @param minAccountAgeHours 参加を認めるアカウントの、作成からの最短の時間。0なら検査しない
      * @param requireAvatar      アイコンを設定していないアカウントの参加を認めないならtrue
-     * @param honeypotChannelId  ハニーポットのチャンネル。0なら無し
      * @param honeypotStrikes    ハニーポットに投稿した人に与えるストライク
      * @param nukeAlertActions   1分の間にこの数を超える破壊的な操作をした人がいたら知らせる。0なら知らせない
      */
-    public record ProtectionSettings(int minAccountAgeHours, boolean requireAvatar, long honeypotChannelId, int honeypotStrikes, int nukeAlertActions)
+    public record ProtectionSettings(int minAccountAgeHours, boolean requireAvatar, int honeypotStrikes, int nukeAlertActions)
     {
         public boolean hasJoinGate()
         {
             return minAccountAgeHours > 0 || requireAvatar;
-        }
-        
-        public boolean hasHoneypot()
-        {
-            return honeypotChannelId != 0 && honeypotStrikes > 0;
         }
     }
     
@@ -79,7 +77,7 @@ public class ProtectionManager extends DataManager
             return cached;
         ProtectionSettings settings = read(selectAll(GUILD_ID.is(guild.getIdLong())), rs -> rs.next() 
                 ? new ProtectionSettings(MIN_ACCOUNT_AGE_HOURS.getValue(rs), REQUIRE_AVATAR.getValue(rs), 
-                        HONEYPOT_CHANNEL_ID.getValue(rs), HONEYPOT_STRIKES.getValue(rs), NUKE_ALERT_ACTIONS.getValue(rs)) 
+                        HONEYPOT_STRIKES.getValue(rs), NUKE_ALERT_ACTIONS.getValue(rs)) 
                 : disabled);
         if(settings == null)
             return disabled;
@@ -96,13 +94,9 @@ public class ProtectionManager extends DataManager
         });
     }
     
-    public void setHoneypot(Guild guild, long channelId, int strikes)
+    public void setHoneypotStrikes(Guild guild, int strikes)
     {
-        update(guild, rs -> 
-        {
-            HONEYPOT_CHANNEL_ID.updateValue(rs, channelId);
-            HONEYPOT_STRIKES.updateValue(rs, strikes);
-        });
+        update(guild, rs -> HONEYPOT_STRIKES.updateValue(rs, strikes));
     }
     
     public void setNukeAlertActions(Guild guild, int actions)
@@ -149,8 +143,9 @@ public class ProtectionManager extends DataManager
             lines.append(t.text("display.protection.accountAge", settings.minAccountAgeHours())).append("\n");
         if(settings.requireAvatar())
             lines.append(t.text("display.protection.requireAvatar")).append("\n");
-        if(settings.hasHoneypot())
-            lines.append(t.text("display.protection.honeypot", "<#" + settings.honeypotChannelId() + ">", settings.honeypotStrikes())).append("\n");
+        Set<Long> honeypotChannelIds = selections.getIds(guild, GuildSelection.HONEYPOT_CHANNELS);
+        if(!honeypotChannelIds.isEmpty())
+            lines.append(t.text("display.protection.honeypot", FormatUtil.mentionChannels(honeypotChannelIds), settings.honeypotStrikes())).append("\n");
         if(settings.nukeAlertActions() > 0)
             lines.append(t.text("display.protection.nukeAlert", settings.nukeAlertActions())).append("\n");
         return lines.length() == 0 ? null : new Field(DISPLAY_EMOJI + " " + t.text("display.protection.title"), lines.toString().trim(), true);
@@ -162,7 +157,6 @@ public class ProtectionManager extends DataManager
         return new JSONObject()
                 .put("minAccountAgeHours", settings.minAccountAgeHours())
                 .put("requireAvatar", settings.requireAvatar())
-                .put("honeypotChannelId", settings.honeypotChannelId())
                 .put("honeypotStrikes", settings.honeypotStrikes())
                 .put("nukeAlertActions", settings.nukeAlertActions());
     }

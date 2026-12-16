@@ -24,6 +24,7 @@ import com.jagrosh.vortex.automod.Filter;
 import com.jagrosh.vortex.database.Database;
 import com.jagrosh.vortex.database.managers.AutomodManager;
 import com.jagrosh.vortex.database.managers.FilterManager;
+import com.jagrosh.vortex.database.managers.GuildSelectionManager.GuildSelection;
 import com.jagrosh.vortex.database.managers.GuildSettingsDataManager.GuildSettings;
 import com.jagrosh.vortex.database.managers.PunishmentManager;
 import com.jagrosh.vortex.i18n.Language;
@@ -32,6 +33,7 @@ import com.jagrosh.vortex.utils.OtherUtil;
 import java.time.DateTimeException;
 import java.time.ZoneId;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.EnumMap;
@@ -61,6 +63,8 @@ public class GuildConfigService
     // Botがログを書くのに、出力先のチャンネルで必要な権限
     public final static Permission[] LOG_CHANNEL_PERMISSIONS = {Permission.VIEW_CHANNEL, Permission.MESSAGE_SEND, 
             Permission.MESSAGE_EMBED_LINKS, Permission.MESSAGE_ATTACH_FILES, Permission.MESSAGE_HISTORY};
+    // 複数選べる設定で、選べるロールやチャンネルの数。/settings の1つの欄（1024文字）に収まる数にする
+    public final static int MAX_SELECTED = 10;
     private final static int MINUTES_PER_YEAR = 365*24*60;
     // 期限つきの処罰に指定できる最長の期間
     private final static int MAX_PUNISHMENT_MINUTES = 10*MINUTES_PER_YEAR;
@@ -151,11 +155,47 @@ public class GuildConfigService
             vortex.getModLogger().setNeedUpdate(guild);
     }
     
+    // ---- 複数選べるロールとチャンネル
+    
+    /**
+     * 選択に加える。Discordで削除されたロールやチャンネルが選択に残っていれば、このときに外す。
+     *
+     * @return 既に選ばれていればfalse
+     */
+    public boolean addToSelection(Guild guild, GuildSelection selection, long entityId)
+    {
+        Set<Long> selected = new LinkedHashSet<>(vortex.getDatabase().selections.getIds(guild, selection));
+        if(!selected.add(entityId))
+            return false;
+        selected.removeIf(id -> guild.getRoleById(id) == null && guild.getGuildChannelById(id) == null);
+        replaceSelection(guild, selection, selected);
+        return true;
+    }
+    
+    /**
+     * @return 選ばれていなければfalse
+     */
+    public boolean removeFromSelection(Guild guild, GuildSelection selection, long entityId)
+    {
+        Set<Long> selected = new LinkedHashSet<>(vortex.getDatabase().selections.getIds(guild, selection));
+        if(!selected.remove(entityId))
+            return false;
+        vortex.getDatabase().selections.replace(guild, selection, selected);
+        return true;
+    }
+    
+    private void replaceSelection(Guild guild, GuildSelection selection, Set<Long> entityIds)
+    {
+        if(entityIds.size() > MAX_SELECTED)
+            throw new InvalidSettingException("tooManySelected", MAX_SELECTED);
+        vortex.getDatabase().selections.replace(guild, selection, entityIds);
+    }
+    
     // ---- ロールとタイムゾーン
     
-    public void setModeratorRole(Guild guild, Role role)
+    public void replaceModeratorRoles(Guild guild, List<Role> roles)
     {
-        vortex.getDatabase().settings.setModeratorRole(guild, role);
+        replaceSelection(guild, GuildSelection.MODERATOR_ROLES, roles.stream().map(Role::getIdLong).collect(Collectors.toCollection(LinkedHashSet::new)));
     }
     
     public void setMutedRole(Guild guild, Role role)
@@ -338,15 +378,12 @@ public class GuildConfigService
             Permission.MESSAGE_MENTION_EVERYONE, Permission.VIEW_AUDIT_LOGS);
     
     /**
-     * @param role 認証に通った人に付けるロール。nullなら認証を無効にする
+     * 認証に通った人に付けるロールを加える。1つ以上あれば、認証は有効になる。
+     *
+     * @return 既に加えてあればfalse
      */
-    public void setVerificationRole(Guild guild, Role role)
+    public boolean addVerificationRole(Guild guild, Role role)
     {
-        if(role == null)
-        {
-            vortex.getDatabase().verificationRoles.setRoleId(guild, 0L);
-            return;
-        }
         if(!vortex.getWebConfig().enabled())
             throw new InvalidSettingException("verificationNeedsWeb");
         if(role.isPublicRole() || role.isManaged())
@@ -355,7 +392,12 @@ public class GuildConfigService
             throw new InvalidSettingException("verificationRoleAboveBot", role.getName());
         if(PERMISSIONS_NOT_FOR_VERIFIED_ROLE.stream().anyMatch(role::hasPermission))
             throw new InvalidSettingException("verificationRoleTooPowerful", role.getName());
-        vortex.getDatabase().verificationRoles.setRoleId(guild, role.getIdLong());
+        return addToSelection(guild, GuildSelection.VERIFICATION_ROLES, role.getIdLong());
+    }
+    
+    public void disableVerification(Guild guild)
+    {
+        vortex.getDatabase().selections.replace(guild, GuildSelection.VERIFICATION_ROLES, Set.of());
     }
     
     // ---- 処罰

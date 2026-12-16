@@ -12,7 +12,7 @@ export const LOG_TYPES = ['mod', 'message', 'server', 'voice', 'avatar'] as cons
 export type LogType = (typeof LOG_TYPES)[number];
 
 export type GeneralConfig = {
-  moderatorRoleId: string | null;
+  moderatorRoleIds: string[];
   mutedRoleId: string | null;
   timezone: string;
   /** Botがこのサーバーで返す文の言語（設定画面の表示の言語とは別） */

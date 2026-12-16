@@ -18,10 +18,13 @@ package com.jagrosh.vortex;
 import com.jagrosh.vortex.automod.SpamRule;
 import com.jagrosh.vortex.config.SpamRuleSetting;
 import com.jagrosh.vortex.database.Database;
+import com.jagrosh.vortex.database.managers.GuildSelectionManager.GuildSelection;
 import com.jagrosh.vortex.database.managers.GuildToggleManager.GuildToggle;
 import com.jagrosh.vortex.database.managers.ProtectionManager.ProtectionSettings;
 import java.lang.reflect.Proxy;
+import java.sql.Statement;
 import java.util.List;
+import java.util.Set;
 import net.dv8tion.jda.api.entities.Guild;
 import org.junit.Test;
 import static org.junit.Assert.*;
@@ -65,13 +68,60 @@ public class DatabaseTest
         assertFalse(database.protection.getSettings(guild).hasJoinGate());
         
         database.protection.setJoinGate(guild, 24, true);
-        database.protection.setHoneypot(guild, 99L, 3);
+        database.protection.setHoneypotStrikes(guild, 3);
         database.protection.setNukeAlertActions(guild, 10);
-        assertEquals(new ProtectionSettings(24, true, 99L, 3, 10), database.protection.getSettings(guild));
+        assertEquals(new ProtectionSettings(24, true, 3, 10), database.protection.getSettings(guild));
         
-        database.protection.setHoneypot(guild, 0L, 0);
-        assertEquals(new ProtectionSettings(24, true, 0L, 0, 10), database.protection.getSettings(guild));
+        database.protection.setHoneypotStrikes(guild, 0);
+        assertEquals(new ProtectionSettings(24, true, 0, 10), database.protection.getSettings(guild));
         database.shutdown();
+    }
+    
+    @Test
+    public void selectionsOfOneKindAreReplacedWithoutTouchingOthers() throws Exception
+    {
+        Database database = new Database("mem:vortex-selections", "sa", "");
+        Guild guild = guildWithId(1234L);
+        database.selections.replace(guild, GuildSelection.MODERATOR_ROLES, List.of(1L, 2L, 2L));
+        database.selections.replace(guild, GuildSelection.HONEYPOT_CHANNELS, List.of(1L));
+        assertEquals(Set.of(1L, 2L), database.selections.getIds(guild, GuildSelection.MODERATOR_ROLES));
+        
+        database.selections.replace(guild, GuildSelection.MODERATOR_ROLES, List.of(2L, 3L));
+        assertEquals(Set.of(2L, 3L), database.selections.getIds(guild, GuildSelection.MODERATOR_ROLES));
+        assertEquals(Set.of(1L), database.selections.getIds(guild, GuildSelection.HONEYPOT_CHANNELS));
+        assertEquals(Set.of(), database.selections.getIds(guildWithId(5678L), GuildSelection.MODERATOR_ROLES));
+        database.shutdown();
+    }
+    
+    @Test
+    public void singleSelectionsOfAnOlderDatabaseAreMovedOnce() throws Exception
+    {
+        // 閉じても消えないメモリ上のデータベースで、起動し直したときの動きを見る
+        String url = "mem:vortex-migration;DB_CLOSE_DELAY=-1";
+        Database fresh = new Database(url, "sa", "");
+        try(Statement statement = fresh.getConnection().createStatement())
+        {
+            statement.execute("ALTER TABLE GUILD_SETTINGS ADD MOD_ROLE_ID BIGINT DEFAULT 0 NOT NULL");
+            statement.execute("ALTER TABLE PROTECTION ADD HONEYPOT_CHANNEL_ID BIGINT DEFAULT 0 NOT NULL");
+            statement.execute("CREATE TABLE VERIFICATION_ROLES(GUILD_ID BIGINT PRIMARY KEY, ROLE_ID BIGINT)");
+            statement.execute("INSERT INTO GUILD_SETTINGS (GUILD_ID, MUTE_ROLE_ID, MOD_ROLE_ID) VALUES (1234, 55, 11), (5678, 66, 0)");
+            statement.execute("INSERT INTO PROTECTION (GUILD_ID, HONEYPOT_CHANNEL_ID, HONEYPOT_STRIKES) VALUES (1234, 22, 3)");
+            statement.execute("INSERT INTO VERIFICATION_ROLES VALUES (1234, 33)");
+        }
+        fresh.shutdown();
+        
+        Guild guild = guildWithId(1234L);
+        for(int start = 0; start < 2; start++)
+        {
+            Database database = new Database(url, "sa", "");
+            assertEquals(Set.of(11L), database.selections.getIds(guild, GuildSelection.MODERATOR_ROLES));
+            assertEquals(Set.of(22L), database.selections.getIds(guild, GuildSelection.HONEYPOT_CHANNELS));
+            assertEquals(Set.of(33L), database.selections.getIds(guild, GuildSelection.VERIFICATION_ROLES));
+            assertEquals(Set.of(), database.selections.getIds(guildWithId(5678L), GuildSelection.MODERATOR_ROLES));
+            assertEquals(3, database.protection.getSettings(guild).honeypotStrikes());
+            assertEquals(55L, database.settings.getSettingsJson(guild).getLong("muteRole"));
+            database.shutdown();
+        }
     }
     
     @Test

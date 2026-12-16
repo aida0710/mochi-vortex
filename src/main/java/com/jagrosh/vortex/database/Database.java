@@ -26,6 +26,7 @@ import com.jagrosh.vortex.database.managers.*;
 public class Database extends DatabaseConnector
 {
     public final AutomodManager automod; // automod settings
+    public final GuildSelectionManager selections; // 複数選べるロールとチャンネル（モデレーターロールなど）
     public final GuildSettingsDataManager settings; // logs and other settings
     public final IgnoreManager ignores; // ignored roles and channels
     public final AuditCacheManager auditcache; // cache of latest audit logs
@@ -39,7 +40,6 @@ public class Database extends DatabaseConnector
     public final LockdownManager lockdowns; // ロックダウン中のチャンネル
     public final ProtectionManager protection; // 参加時の検査・ハニーポット・サーバー破壊の検知の設定
     public final GuildToggleManager toggles; // 有効・無効を切り替えるだけの機能
-    public final VerificationRoleManager verificationRoles; // 認証に通った人に付けるロール
     public final VerificationRecordManager verificationRecords; // 認証の記録（サブアカウントの判定用）
     public final CustomMessageManager customMessages; // イベントごとに送るメッセージの登録
     public final SpamRuleManager spamRules; // 追加の検査（絵文字の数など）の設定
@@ -49,7 +49,8 @@ public class Database extends DatabaseConnector
         super(host, user, pass);
         
         automod = new AutomodManager(this);
-        settings = new GuildSettingsDataManager(this);
+        selections = new GuildSelectionManager(this);
+        settings = new GuildSettingsDataManager(this, selections);
         ignores = new IgnoreManager(this);
         auditcache = new AuditCacheManager(this);
         strikes = new StrikeManager(this);
@@ -62,11 +63,11 @@ public class Database extends DatabaseConnector
         spamRules = new SpamRuleManager(this);
         customMessages = new CustomMessageManager(this);
         lockdowns = new LockdownManager(this);
-        protection = new ProtectionManager(this);
+        protection = new ProtectionManager(this, selections);
         toggles = new GuildToggleManager(this);
-        verificationRoles = new VerificationRoleManager(this);
         verificationRecords = new VerificationRecordManager(this);
         
         init();
+        new SingleSelectionMigration(getConnection()).run();
     }
 }

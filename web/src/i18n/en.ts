@@ -176,9 +176,9 @@ export const en: Catalog = {
   general: {
     title: 'General',
     lead: 'Moderation roles, the timezone and the bot language.',
-    moderatorRole: 'Moderator role',
-    moderatorRoleHint: 'Members with this role can use moderation commands without the permissions',
-    moderatorRoleNotSet: 'Not set',
+    moderatorRoles: 'Moderator roles',
+    moderatorRolesDescription: (max: number) =>
+      `Members with a selected role can use moderation commands without the permissions. You can select up to ${max}.`,
     mutedRole: 'Muted role',
     mutedRoleHint:
       'The role given to muted members. If none is chosen, a role named "Muted" is used when it exists; otherwise Discord timeouts are used',

@@ -17,6 +17,7 @@
 package com.jagrosh.vortex.moderation;
 
 import com.jagrosh.vortex.Vortex;
+import com.jagrosh.vortex.commands.CommandAccess;
 import com.jagrosh.vortex.utils.LogUtil;
 import java.time.Duration;
 import java.time.Instant;
@@ -207,8 +208,7 @@ public class ModerationService
             return Status.MODERATOR_CANNOT_INTERACT;
         if(!moderator.getGuild().getSelfMember().canInteract(target))
             return Status.BOT_CANNOT_INTERACT;
-        Role moderatorRole = vortex.getDatabase().settings.getSettings(moderator.getGuild()).getModeratorRole(moderator.getGuild());
-        if(moderatorRole != null && target.getRoles().contains(moderatorRole))
+        if(CommandAccess.hasModeratorRole(vortex, target))
             return Status.TARGET_IS_MODERATOR;
         return null;
     }

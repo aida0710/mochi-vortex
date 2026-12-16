@@ -27,14 +27,14 @@ public class JoinGateTest
     @Test
     public void nothingIsRejectedWhenTheGateIsOff()
     {
-        ProtectionSettings off = new ProtectionSettings(0, false, 0L, 0, 0);
+        ProtectionSettings off = new ProtectionSettings(0, false, 0, 0);
         assertNull(JoinGate.rejectionOf(Duration.ofMinutes(1), false, off));
     }
     
     @Test
     public void accountsYoungerThanTheMinimumAreRejected()
     {
-        ProtectionSettings oneDay = new ProtectionSettings(24, false, 0L, 0, 0);
+        ProtectionSettings oneDay = new ProtectionSettings(24, false, 0, 0);
         assertEquals(Rejection.NEW_ACCOUNT, JoinGate.rejectionOf(Duration.ofHours(23), true, oneDay));
         assertNull(JoinGate.rejectionOf(Duration.ofHours(24), true, oneDay));
         assertNull(JoinGate.rejectionOf(Duration.ofDays(400), false, oneDay));
@@ -43,7 +43,7 @@ public class JoinGateTest
     @Test
     public void accountsWithoutAnAvatarAreRejectedWhenRequired()
     {
-        ProtectionSettings avatarRequired = new ProtectionSettings(0, true, 0L, 0, 0);
+        ProtectionSettings avatarRequired = new ProtectionSettings(0, true, 0, 0);
         assertEquals(Rejection.NO_AVATAR, JoinGate.rejectionOf(Duration.ofDays(400), false, avatarRequired));
         assertNull(JoinGate.rejectionOf(Duration.ofMinutes(1), true, avatarRequired));
     }

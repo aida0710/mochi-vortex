@@ -19,7 +19,9 @@ package com.jagrosh.vortex.utils;
 import com.jagrosh.vortex.logging.MessageCache.CachedMessage;
 import com.jagrosh.vortex.i18n.Localizer;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
+import java.util.stream.Collectors;
 import java.util.function.Function;
 import net.dv8tion.jda.api.entities.Message;
 import net.dv8tion.jda.api.entities.User;
@@ -97,6 +99,11 @@ public class FormatUtil {
     public static String formatName(String username)
     {
         return filterEveryone("**"+MarkdownSanitizer.escape(username)+"**");
+    }
+    
+    public static String mentionChannels(Collection<Long> channelIds)
+    {
+        return channelIds.stream().map(id -> "<#" + id + ">").collect(Collectors.joining(" "));
     }
     
     public static String capitalize(String input)
