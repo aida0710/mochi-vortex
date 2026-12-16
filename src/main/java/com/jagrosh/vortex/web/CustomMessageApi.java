@@ -49,6 +49,11 @@ public class CustomMessageApi
     public record CustomMessageConfig(String event, String channelId, String template) {}
     
     /**
+     * @param pauseJoinsInRaid レイドモード中に、参加のメッセージを送らないならtrue
+     */
+    public record CustomMessagesConfig(List<CustomMessageConfig> messages, boolean pauseJoinsInRaid) {}
+    
+    /**
      * 設定画面でイベントを選ぶときの選択肢。
      *
      * @param variables       文面で使える変数の名前（波かっこは付けない）
@@ -56,13 +61,14 @@ public class CustomMessageApi
      */
     public record EventOption(String event, List<String> variables, String initialTemplate) {}
     
-    public List<CustomMessageConfig> read(Guild guild)
+    public CustomMessagesConfig read(Guild guild)
     {
-        return service.messages(guild).stream()
+        List<CustomMessageConfig> messages = service.messages(guild).stream()
                 .map(message -> new CustomMessageConfig(message.event().key, 
                         guild.getTextChannelById(message.channelId()) == null ? null : Long.toUnsignedString(message.channelId()), 
                         message.template().text()))
                 .collect(Collectors.toList());
+        return new CustomMessagesConfig(messages, service.pausesJoinMessagesInRaid(guild));
     }
     
     public static List<EventOption> eventOptions(Localizer t)
@@ -74,9 +80,11 @@ public class CustomMessageApi
                 .collect(Collectors.toList());
     }
     
-    public void write(Guild guild, Member editor, List<CustomMessageConfig> messages)
+    public void write(Guild guild, Member editor, CustomMessagesConfig config)
     {
-        service.replaceMessages(guild, editor, messages.stream().map(CustomMessageApi::parse).collect(Collectors.toList()));
+        // 検証に通らなければ、ここで断られて何も保存されない
+        service.replaceMessages(guild, editor, config.messages().stream().map(CustomMessageApi::parse).collect(Collectors.toList()));
+        service.setPausesJoinMessagesInRaid(guild, config.pauseJoinsInRaid());
     }
     
     private static CustomMessage parse(CustomMessageConfig message)

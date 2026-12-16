@@ -115,6 +115,8 @@ public class Listener implements EventListener
             
             // Perform automod on the newly-joined member
             vortex.getAutoMod().memberJoin(joined);
+            
+            vortex.getBasicLogger().sendJoinMessages(joined);
         }
         else if (event instanceof GuildMemberRemoveEvent removed)
         {

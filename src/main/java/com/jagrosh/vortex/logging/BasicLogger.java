@@ -22,6 +22,7 @@ import com.jagrosh.vortex.custommessage.CustomMessageEvent;
 import com.jagrosh.vortex.custommessage.CustomMessageSender;
 import com.jagrosh.vortex.custommessage.TemplateValues;
 import com.jagrosh.vortex.custommessage.TemplateVariable;
+import com.jagrosh.vortex.database.managers.GuildToggleManager.GuildToggle;
 import com.jagrosh.vortex.i18n.Localizer;
 import java.util.function.Function;
 import com.jagrosh.vortex.logging.MessageCache.CachedMessage;
@@ -314,11 +315,23 @@ public class BasicLogger
             .forEachOrdered(tc -> log(now, tc, NAME, message.apply(vortex.localizer(tc.getGuild())), null));
     }
     
+    /**
+     * 参加のカスタムメッセージを送る。参加によってレイドモードが切り替わることがあるので、AutoModの処理の後に呼ぶ。
+     */
+    public void sendJoinMessages(GuildMemberJoinEvent event)
+    {
+        Guild guild = event.getGuild();
+        if(!customMessages.hasMessages(guild, CustomMessageEvent.MEMBER_JOIN))
+            return;
+        if(vortex.getDatabase().settings.getSettings(guild).isInRaidMode() 
+                && vortex.getDatabase().toggles.isEnabled(guild, GuildToggle.PAUSE_JOIN_MESSAGES_IN_RAID))
+            return;
+        customMessages.send(guild, CustomMessageEvent.MEMBER_JOIN, customMessages.joinValues(guild, event.getUser()));
+    }
+    
     public void logGuildJoin(GuildMemberJoinEvent event)
     {
         Guild guild = event.getGuild();
-        if(customMessages.hasMessages(guild, CustomMessageEvent.MEMBER_JOIN))
-            customMessages.send(guild, CustomMessageEvent.MEMBER_JOIN, customMessages.joinValues(guild, event.getUser()));
         TextChannel tc = vortex.getDatabase().settings.getSettings(guild).getServerLogChannel(guild);
         if(tc==null)
             return;

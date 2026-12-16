@@ -94,6 +94,9 @@ export type TemplateVariableName =
 /** channelId は、未選択か、チャンネルが削除されていれば null */
 export type CustomMessage = { event: CustomMessageEventName; channelId: string | null; template: string };
 
+/** pauseJoinsInRaid が true なら、レイドモード中は参加のメッセージを送らない */
+export type CustomMessagesConfig = { messages: CustomMessage[]; pauseJoinsInRaid: boolean };
+
 export type CustomMessageEventOption = {
   event: CustomMessageEventName;
   variables: TemplateVariableName[];
@@ -124,6 +127,6 @@ export type GuildConfig = {
   canResolveLinks: boolean;
   raidMode: boolean;
   spamRules: SpamRules;
-  customMessages: CustomMessage[];
+  customMessages: CustomMessagesConfig;
   customMessageEvents: CustomMessageEventOption[];
 };

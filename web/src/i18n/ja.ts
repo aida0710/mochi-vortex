@@ -123,6 +123,8 @@ export const ja = {
     title: 'カスタムメッセージ',
     lead: 'メンバーの参加や退出などのイベントごとに、送信先のチャンネルとメッセージを設定します。同じイベントに複数登録できます。',
     add: 'メッセージを追加',
+    pauseJoinsInRaid: 'レイドモード中は参加メッセージを停止',
+    pauseJoinsInRaidHint: 'レイドモードが有効な間、「サーバーへの参加」のメッセージを送信しません。',
     messageTitle: (number: number) => `メッセージ ${number}`,
     event: 'イベント',
     channel: '送信先',

@@ -123,6 +123,8 @@ export const en: Catalog = {
     title: 'Custom Messages',
     lead: 'Choose a channel and a message for events such as members joining or leaving. An event can have several messages.',
     add: 'Add a message',
+    pauseJoinsInRaid: 'Pause join messages in raid mode',
+    pauseJoinsInRaidHint: 'While raid mode is on, messages for "Member joins" are not sent.',
     messageTitle: (number: number) => `Message ${number}`,
     event: 'Event',
     channel: 'Channel',
