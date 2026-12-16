@@ -1,0 +1,98 @@
+/*
+ * Copyright 2026 Masaki Aida.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.jagrosh.vortex.custommessage;
+
+import com.jagrosh.vortex.config.GuildConfigService;
+import com.jagrosh.vortex.config.InvalidSettingException;
+import com.jagrosh.vortex.database.managers.CustomMessageManager;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import net.dv8tion.jda.api.Permission;
+import net.dv8tion.jda.api.entities.Guild;
+import net.dv8tion.jda.api.entities.Member;
+import net.dv8tion.jda.api.entities.channel.concrete.TextChannel;
+
+/**
+ * カスタムメッセージの設定の検証と保存。検証に通らない値は {@link InvalidSettingException} で断り、何も保存しない。
+ */
+public class CustomMessageService
+{
+    /** 1つのサーバーに登録できる数 */
+    public final static int MAX_MESSAGES = 30;
+    
+    private final CustomMessageManager manager;
+    
+    public CustomMessageService(CustomMessageManager manager)
+    {
+        this.manager = manager;
+    }
+    
+    public List<CustomMessage> messages(Guild guild)
+    {
+        return manager.getMessages(guild);
+    }
+    
+    /**
+     * 登録の一覧を、渡された内容で置き換える。
+     *
+     * @param editor 設定を変えている人。この人がDiscordでできないメンションは、Botにもさせない
+     */
+    public void replaceMessages(Guild guild, Member editor, List<CustomMessage> messages)
+    {
+        if(messages.size() > MAX_MESSAGES)
+            throw new InvalidSettingException("tooManyCustomMessages", MAX_MESSAGES);
+        Set<CustomMessage> unchanged = new HashSet<>(manager.getMessages(guild));
+        for(int i = 0; i < messages.size(); i++)
+            // 変えていない登録は、検査をやり直さない（権限が足りなくなったチャンネルがあると、ほかの登録まで保存できなくなる）
+            if(!unchanged.contains(messages.get(i)))
+                validate(guild, editor, messages.get(i), i + 1);
+        manager.replaceMessages(guild, messages);
+    }
+    
+    /**
+     * @param number 何件目の登録か（エラーの文に使う）
+     */
+    private static void validate(Guild guild, Member editor, CustomMessage message, int number)
+    {
+        MessageTemplate template = message.template();
+        if(template.text().isBlank())
+            throw new InvalidSettingException("customMessageEmpty", number);
+        if(template.text().length() > MessageTemplate.MAX_LENGTH)
+            throw new InvalidSettingException("customMessageTooLong", number, MessageTemplate.MAX_LENGTH);
+        List<String> unusable = template.unusableVariables(message.event());
+        if(!unusable.isEmpty())
+            throw new InvalidSettingException("customMessageVariable", number, String.join(" ", unusable));
+        
+        TextChannel channel = guild.getTextChannelById(message.channelId());
+        if(channel == null || !editor.hasPermission(channel, Permission.VIEW_CHANNEL))
+            throw new InvalidSettingException("customMessageChannel", number);
+        if(!guild.getSelfMember().hasPermission(channel, GuildConfigService.LOG_CHANNEL_PERMISSIONS))
+            throw new InvalidSettingException("logChannelPermissions", "#" + channel.getName());
+        if(mentionsRestricted(guild, template) && !editor.hasPermission(channel, Permission.MESSAGE_MENTION_EVERYONE))
+            throw new InvalidSettingException("customMessageMention", number);
+    }
+    
+    /**
+     * @return 「@everyone、@here、すべてのロールにメンション」の権限が無い人には通知できないメンションを含むならtrue
+     */
+    private static boolean mentionsRestricted(Guild guild, MessageTemplate template)
+    {
+        return template.mentionsEveryone() || template.mentionedRoleIds().stream()
+                .map(guild::getRoleById)
+                .anyMatch(role -> role != null && !role.isMentionable());
+    }
+}

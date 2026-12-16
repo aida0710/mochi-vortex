@@ -8,6 +8,7 @@
 | `…/commands/` | スラッシュコマンド。1コマンド1クラス |
 | `…/automod/` | AutoModのルールと、ストライクによる処罰 |
 | `…/moderation/`、`…/config/` | 処罰と設定の処理。コマンドとWebの両方から呼ぶ |
+| `…/custommessage/` | イベントごとに送るメッセージの変数、検証、送信 |
 | `…/logging/` | モデレーションログと各種ログ |
 | `…/database/` | H2のデータベースの読み書き |
 | `…/web/` | 設定画面のHTTPサーバー（Javalin）とDiscordログイン |

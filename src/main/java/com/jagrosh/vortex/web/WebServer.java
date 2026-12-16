@@ -21,6 +21,7 @@ import com.jagrosh.vortex.config.GuildConfigService.FilterDefinition;
 import com.jagrosh.vortex.config.InvalidSettingException;
 import com.jagrosh.vortex.i18n.Language;
 import com.jagrosh.vortex.i18n.Localizer;
+import com.jagrosh.vortex.web.CustomMessageApi.CustomMessageConfig;
 import com.jagrosh.vortex.web.GuildConfigApi.GeneralConfig;
 import com.jagrosh.vortex.web.GuildConfigApi.IgnoreConfig;
 import com.jagrosh.vortex.web.GuildConfigApi.PunishmentConfig;
@@ -110,6 +111,9 @@ public class WebServer
                     save(context, guild -> api.config().setAutomod(guild, context.bodyAsClass(AutomodConfig.class))));
             javalin.routes.put("/api/guilds/{guildId}/spam-rules", context -> 
                     save(context, guild -> api.writeSpamRules(guild, Arrays.asList(context.bodyAsClass(SpamRuleConfig[].class)))));
+            javalin.routes.put("/api/guilds/{guildId}/custom-messages", context -> 
+                    save(context, guild -> api.customMessages().write(guild, guild.getMemberById(user(context).id()), 
+                            Arrays.asList(context.bodyAsClass(CustomMessageConfig[].class)))));
             javalin.routes.put("/api/guilds/{guildId}/punishments", context -> 
                     save(context, guild -> api.writePunishments(guild, Arrays.asList(context.bodyAsClass(PunishmentConfig[].class)))));
             javalin.routes.put("/api/guilds/{guildId}/filters", context -> 

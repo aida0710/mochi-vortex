@@ -1,5 +1,6 @@
 import type {
   AutomodConfig,
+  CustomMessage,
   FilterDefinition,
   GeneralConfig,
   GuildConfig,
@@ -103,6 +104,10 @@ export function saveSpamRules(guildId: string, spamRules: SpamRules): Promise<Gu
   // サーバーは「検査の名前つきの設定」の並びで受け取る（GuildConfigApi.SpamRuleConfig）
   const settings = Object.entries(spamRules).map(([rule, setting]) => ({ rule, ...setting }));
   return put(`/api/guilds/${guildId}/spam-rules`, settings);
+}
+
+export function saveCustomMessages(guildId: string, messages: CustomMessage[]): Promise<GuildConfig> {
+  return put(`/api/guilds/${guildId}/custom-messages`, messages);
 }
 
 export function savePunishments(guildId: string, punishments: Punishment[]): Promise<GuildConfig> {

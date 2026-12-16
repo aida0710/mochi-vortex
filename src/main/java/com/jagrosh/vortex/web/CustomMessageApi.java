@@ -1,0 +1,106 @@
+/*
+ * Copyright 2026 Masaki Aida.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.jagrosh.vortex.web;
+
+import com.jagrosh.vortex.config.InvalidSettingException;
+import com.jagrosh.vortex.custommessage.CustomMessage;
+import com.jagrosh.vortex.custommessage.CustomMessageEvent;
+import com.jagrosh.vortex.custommessage.CustomMessageService;
+import com.jagrosh.vortex.custommessage.MessageTemplate;
+import com.jagrosh.vortex.i18n.Localizer;
+import java.util.Arrays;
+import java.util.List;
+import java.util.stream.Collectors;
+import net.dv8tion.jda.api.entities.Guild;
+import net.dv8tion.jda.api.entities.Member;
+
+/**
+ * カスタムメッセージの設定を、Webの設定画面と受け渡す形へ変換する。
+ */
+public class CustomMessageApi
+{
+    // どのチャンネルのIDにも当たらない値。保存時の検証で断られる
+    private final static long NO_CHANNEL = 0L;
+    
+    private final CustomMessageService service;
+    
+    public CustomMessageApi(CustomMessageService service)
+    {
+        this.service = service;
+    }
+    
+    /**
+     * @param event     イベントの名前（CustomMessageEvent の key）
+     * @param channelId 送信先のチャンネルのID。選ばれていない、または削除されていればnull
+     */
+    public record CustomMessageConfig(String event, String channelId, String template) {}
+    
+    /**
+     * 設定画面でイベントを選ぶときの選択肢。
+     *
+     * @param variables       文面で使える変数の名前（波かっこは付けない）
+     * @param initialTemplate 登録を追加したときに入れておく文面（Botの言語）
+     */
+    public record EventOption(String event, List<String> variables, String initialTemplate) {}
+    
+    public List<CustomMessageConfig> read(Guild guild)
+    {
+        return service.messages(guild).stream()
+                .map(message -> new CustomMessageConfig(message.event().key, 
+                        guild.getTextChannelById(message.channelId()) == null ? null : Long.toUnsignedString(message.channelId()), 
+                        message.template().text()))
+                .collect(Collectors.toList());
+    }
+    
+    public static List<EventOption> eventOptions(Localizer t)
+    {
+        return Arrays.stream(CustomMessageEvent.values())
+                .map(event -> new EventOption(event.key, 
+                        event.variables.stream().map(variable -> variable.name).collect(Collectors.toList()), 
+                        t.text("custommessage.initial." + event.key)))
+                .collect(Collectors.toList());
+    }
+    
+    public void write(Guild guild, Member editor, List<CustomMessageConfig> messages)
+    {
+        service.replaceMessages(guild, editor, messages.stream().map(CustomMessageApi::parse).collect(Collectors.toList()));
+    }
+    
+    private static CustomMessage parse(CustomMessageConfig message)
+    {
+        CustomMessageEvent event = CustomMessageEvent.ofKey(message.event());
+        if(event == null)
+            throw new InvalidSettingException("unknownCustomMessageEvent", message.event());
+        return new CustomMessage(event, channelId(message.channelId()), new MessageTemplate(message.template() == null ? "" : message.template()));
+    }
+    
+    /**
+     * @return 数値にしたID。選ばれていない、または形がおかしければ NO_CHANNEL
+     */
+    private static long channelId(String channelId)
+    {
+        if(channelId == null)
+            return NO_CHANNEL;
+        try
+        {
+            return Long.parseUnsignedLong(channelId);
+        }
+        catch(NumberFormatException notAnId)
+        {
+            return NO_CHANNEL;
+        }
+    }
+}

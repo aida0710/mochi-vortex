@@ -4,6 +4,7 @@ import { GuildListPage } from './pages/GuildListPage';
 import { LoginPage } from './pages/LoginPage';
 import { AutomodPage } from './pages/settings/AutomodPage';
 import { SpamRulesPage } from './pages/settings/SpamRulesPage';
+import { CustomMessagesPage } from './pages/settings/CustomMessagesPage';
 import { VerifyPage } from './pages/VerifyPage';
 import { FiltersPage } from './pages/settings/FiltersPage';
 import { IgnoresPage } from './pages/settings/IgnoresPage';
@@ -50,6 +51,7 @@ function SettingsApp() {
         <Route index element={<OverviewPage />} />
         <Route path="general" element={<GeneralPage />} />
         <Route path="logs" element={<LogsPage />} />
+        <Route path="custom-messages" element={<CustomMessagesPage />} />
         <Route path="punishments" element={<PunishmentsPage />} />
         <Route path="automod" element={<AutomodPage />} />
         <Route path="spam-rules" element={<SpamRulesPage />} />
