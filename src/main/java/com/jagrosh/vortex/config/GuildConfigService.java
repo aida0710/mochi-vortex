@@ -341,7 +341,7 @@ public class GuildConfigService
     {
         SpamRuleSetting normalized = normalized(rule, setting);
         boolean wasEnabled = vortex.getDatabase().spamRules.getRules(guild).containsKey(rule);
-        if(normalized.isEnabled() && !wasEnabled && !vortex.getDatabase().actions.hasPunishments(guild))
+        if(normalized.enabled() && !wasEnabled && !vortex.getDatabase().actions.hasPunishments(guild))
             throw new InvalidSettingException("automodNeedsPunishment");
         vortex.getDatabase().spamRules.setRule(guild, rule, normalized);
     }
@@ -362,7 +362,7 @@ public class GuildConfigService
     private static SpamRuleSetting normalized(SpamRule rule, SpamRuleSetting setting)
     {
         requireRange("strikes", setting.strikes(), 0, AutomodManager.MAX_STRIKES);
-        if(!setting.isEnabled())
+        if(!setting.enabled())
             return SpamRuleSetting.DISABLED;
         if(!rule.hasLimit())
             return new SpamRuleSetting(0, setting.strikes());
