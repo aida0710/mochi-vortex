@@ -56,6 +56,51 @@ export type SpamRuleName = (typeof SPAM_RULES)[number];
 export type SpamRuleSetting = { limit: number; strikes: number };
 export type SpamRules = Record<SpamRuleName, SpamRuleSetting>;
 
+/** カスタムメッセージのきっかけになるイベント（サーバーの CustomMessageEvent の key） */
+export type CustomMessageEventName =
+  | 'memberJoin'
+  | 'memberLeave'
+  | 'nameChange'
+  | 'displayNameChange'
+  | 'messageEdit'
+  | 'messageDelete'
+  | 'messageBulkDelete'
+  | 'voiceJoin'
+  | 'voiceMove'
+  | 'voiceLeave'
+  | 'avatarChange';
+
+/** 文面で使える変数の名前（サーバーの TemplateVariable の name） */
+export type TemplateVariableName =
+  | 'server'
+  | 'member_count'
+  | 'date'
+  | 'time'
+  | 'user'
+  | 'display_name'
+  | 'user_id'
+  | 'mention'
+  | 'created'
+  | 'account_age'
+  | 'joined'
+  | 'stay'
+  | 'roles'
+  | 'channel'
+  | 'before'
+  | 'after'
+  | 'count'
+  | 'logged_count';
+
+/** channelId は、未選択か、チャンネルが削除されていれば null */
+export type CustomMessage = { event: CustomMessageEventName; channelId: string | null; template: string };
+
+export type CustomMessageEventOption = {
+  event: CustomMessageEventName;
+  variables: TemplateVariableName[];
+  /** メッセージを追加したときに入れておく文面（Botの言語） */
+  initialTemplate: string;
+};
+
 /** 認証ページに出す情報 */
 export type VerificationInfo = {
   guildName: string;
@@ -79,4 +124,6 @@ export type GuildConfig = {
   canResolveLinks: boolean;
   raidMode: boolean;
   spamRules: SpamRules;
+  customMessages: CustomMessage[];
+  customMessageEvents: CustomMessageEventOption[];
 };

@@ -19,6 +19,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jagrosh.vortex.config.AutomodConfig;
 import com.jagrosh.vortex.config.GuildConfigService.FilterDefinition;
+import com.jagrosh.vortex.web.CustomMessageApi.CustomMessageConfig;
 import com.jagrosh.vortex.web.GuildConfigApi.GeneralConfig;
 import com.jagrosh.vortex.web.GuildConfigApi.IgnoreConfig;
 import com.jagrosh.vortex.web.GuildConfigApi.PunishmentConfig;
@@ -68,6 +69,8 @@ public class WebJsonTest
         IgnoreConfig ignores = mapper.readValue("{\"roleIds\":[\"24\"],\"channelIds\":[\"14\"]}", IgnoreConfig.class);
         assertEquals("24", ignores.roleIds().get(0));
         assertEquals("14", ignores.channelIds().get(0));
+        CustomMessageConfig[] messages = mapper.readValue("[{\"event\":\"memberJoin\",\"channelId\":null,\"template\":\"{user}\"}]", CustomMessageConfig[].class);
+        assertEquals(new CustomMessageConfig("memberJoin", null, "{user}"), messages[0]);
     }
     
     private static Set<String> fieldNames(JsonNode node)

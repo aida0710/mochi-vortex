@@ -18,6 +18,10 @@ package com.jagrosh.vortex.logging;
 
 import com.jagrosh.vortex.Emoji;
 import com.jagrosh.vortex.Vortex;
+import com.jagrosh.vortex.custommessage.CustomMessageEvent;
+import com.jagrosh.vortex.custommessage.CustomMessageSender;
+import com.jagrosh.vortex.custommessage.TemplateValues;
+import com.jagrosh.vortex.custommessage.TemplateVariable;
 import com.jagrosh.vortex.i18n.Localizer;
 import java.util.function.Function;
 import com.jagrosh.vortex.logging.MessageCache.CachedMessage;
@@ -76,14 +80,19 @@ public class BasicLogger
     // 編集ログの説明欄に「From」と「To」を並べられる長さ。超えたら「To」をフィールドへ分ける
     private final static int EDIT_DESCRIPTION_LIMIT = 2048;
     
+    private final static String DELETED_MESSAGES_FILE = "DeletedMessages.txt";
+    private final static String AVATAR_CHANGE_FILE = "AvatarChange.png";
+    
     private final Vortex vortex;
     private final AvatarSaver avatarSaver;
+    private final CustomMessageSender customMessages;
     private final Usage usage = new Usage();
     
     public BasicLogger(Vortex vortex, Config config)
     {
         this.vortex = vortex;
         this.avatarSaver = new AvatarSaver(config);
+        this.customMessages = new CustomMessageSender(vortex);
     }
     
     public Usage getUsage()
@@ -138,12 +147,13 @@ public class BasicLogger
         GuildMessageChannel source = newMessage.getGuildChannel();
         if(isMessageLogDisabled(source))
             return;
-        TextChannel tc = vortex.getDatabase().settings.getSettings(newMessage.getGuild()).getMessageLogChannel(newMessage.getGuild());
-        if(tc==null)
+        Guild guild = newMessage.getGuild();
+        TextChannel tc = vortex.getDatabase().settings.getSettings(guild).getMessageLogChannel(guild);
+        if(tc==null && !customMessages.hasMessages(guild, CustomMessageEvent.MESSAGE_EDIT))
             return;
         if(newMessage.getContentRaw().equals(oldMessage.getContentRaw()))
             return;
-        Localizer t = vortex.localizer(newMessage.getGuild());
+        Localizer t = vortex.localizer(guild);
         EmbedBuilder edit = new EmbedBuilder()
                 .setColor(Color.YELLOW)
                 .appendDescription(t.text("basiclog.from"))
@@ -153,8 +163,14 @@ public class BasicLogger
             edit.addField(t.text("basiclog.toTitle"), newm.length()>MessageEmbed.VALUE_MAX_LENGTH ? newm.substring(0,MessageEmbed.VALUE_MAX_LENGTH-8)+" (...)" : newm, false);
         else
             edit.appendDescription("\n"+t.text("basiclog.to")+newm);
-        log(newMessage.getTimeEdited()==null ? newMessage.getTimeCreated(): newMessage.getTimeEdited(), tc, EDIT, 
-                t.text("basiclog.edited", FormatUtil.formatFullUser(newMessage.getAuthor()), source.getAsMention()), edit.build());
+        MessageEmbed embed = edit.build();
+        if(tc!=null)
+            log(newMessage.getTimeEdited()==null ? newMessage.getTimeCreated(): newMessage.getTimeEdited(), tc, EDIT, 
+                    t.text("basiclog.edited", FormatUtil.formatFullUser(newMessage.getAuthor()), source.getAsMention()), embed);
+        if(customMessages.hasMessages(guild, CustomMessageEvent.MESSAGE_EDIT))
+            customMessages.send(guild, CustomMessageEvent.MESSAGE_EDIT, 
+                    customMessages.userValues(guild, newMessage.getAuthor()).put(TemplateVariable.CHANNEL, source.getAsMention()), 
+                    action -> action.setEmbeds(embed));
     }
     
     public void logMessageDelete(CachedMessage oldMessage)
@@ -167,41 +183,67 @@ public class BasicLogger
         GuildMessageChannel source = oldMessage.getChannel(guild);
         if(source==null || isMessageLogDisabled(source))
             return;
-        TextChannel tc = vortex.getDatabase().settings.getSettings(guild).getMessageLogChannel(guild);
-        if(tc==null)
-            return;
-        logSingleDelete(tc, source, oldMessage);
+        logSingleDelete(source, oldMessage);
     }
     
-    private void logSingleDelete(TextChannel tc, GuildMessageChannel source, CachedMessage deleted)
+    private void logSingleDelete(GuildMessageChannel source, CachedMessage deleted)
     {
+        Guild guild = source.getGuild();
+        TextChannel tc = vortex.getDatabase().settings.getSettings(guild).getMessageLogChannel(guild);
+        boolean hasCustomMessages = customMessages.hasMessages(guild, CustomMessageEvent.MESSAGE_DELETE);
+        if(tc==null && !hasCustomMessages)
+            return;
         String formatted = FormatUtil.formatMessage(deleted);
         if(formatted.isEmpty())
             return;
-        EmbedBuilder delete = new EmbedBuilder()
+        MessageEmbed embed = new EmbedBuilder()
                 .setColor(Color.RED)
-                .appendDescription(formatted);
+                .appendDescription(formatted)
+                .build();
         User author = deleted.getAuthor(vortex.getShardManager());
-        String user = author==null ? FormatUtil.formatCachedMessageFullUser(deleted) : FormatUtil.formatFullUser(author);
-        log(OffsetDateTime.now(), tc, DELETE, vortex.localizer(tc.getGuild()).text("basiclog.deleted", user, source.getAsMention()), delete.build());
+        if(tc!=null)
+        {
+            String user = author==null ? FormatUtil.formatCachedMessageFullUser(deleted) : FormatUtil.formatFullUser(author);
+            log(OffsetDateTime.now(), tc, DELETE, vortex.localizer(guild).text("basiclog.deleted", user, source.getAsMention()), embed);
+        }
+        if(hasCustomMessages)
+        {
+            TemplateValues values = author==null 
+                    ? customMessages.formerUserValues(guild, deleted.getAuthorId(), deleted.getUsername()) 
+                    : customMessages.userValues(guild, author);
+            customMessages.send(guild, CustomMessageEvent.MESSAGE_DELETE, values.put(TemplateVariable.CHANNEL, source.getAsMention()), 
+                    action -> action.setEmbeds(embed));
+        }
     }
     
     public void logMessageBulkDelete(List<CachedMessage> messages, int count, GuildMessageChannel source)
     {
         if(count==0 || messages.isEmpty())
             return;
-        TextChannel tc = vortex.getDatabase().settings.getSettings(source.getGuild()).getMessageLogChannel(source.getGuild());
-        if(tc==null || isMessageLogDisabled(source))
+        if(isMessageLogDisabled(source))
             return;
         if(messages.size()==1)
         {
-            logSingleDelete(tc, source, messages.get(0));
+            logSingleDelete(source, messages.get(0));
             return;
         }
-        Localizer t = vortex.localizer(source.getGuild());
+        Guild guild = source.getGuild();
+        TextChannel tc = vortex.getDatabase().settings.getSettings(guild).getMessageLogChannel(guild);
+        boolean hasCustomMessages = customMessages.hasMessages(guild, CustomMessageEvent.MESSAGE_BULK_DELETE);
+        if(tc==null && !hasCustomMessages)
+            return;
+        Localizer t = vortex.localizer(guild);
         byte[] deletedText = LogUtil.logCachedMessagesForwards(t.text("basiclog.deletedMessagesTitle"), messages, vortex.getShardManager()).getBytes(StandardCharsets.UTF_8);
-        logFile(OffsetDateTime.now(), tc, BULK_DELETE, t.text("basiclog.bulkDeleted", count, source.getAsMention(), messages.size()), 
-                deletedText, "DeletedMessages.txt");
+        if(tc!=null)
+            logFile(OffsetDateTime.now(), tc, BULK_DELETE, t.text("basiclog.bulkDeleted", count, source.getAsMention(), messages.size()), 
+                    deletedText, DELETED_MESSAGES_FILE);
+        if(hasCustomMessages)
+            customMessages.send(guild, CustomMessageEvent.MESSAGE_BULK_DELETE, 
+                    customMessages.commonValues(guild)
+                            .put(TemplateVariable.CHANNEL, source.getAsMention())
+                            .put(TemplateVariable.COUNT, count)
+                            .put(TemplateVariable.LOGGED_COUNT, messages.size()), 
+                    action -> action.addFiles(FileUpload.fromData(deletedText, DELETED_MESSAGES_FILE)));
     }
     
     public void logRedirectPath(Message message, String link, List<String> redirects)
@@ -224,12 +266,33 @@ public class BasicLogger
     {
         logToServerLogsOf(event.getUser(), t -> t.text("basiclog.nameChanged", FormatUtil.formatName(event.getOldName()), 
                 event.getUser().getId(), FormatUtil.formatUser(event.getUser())));
+        sendNameChange(event.getUser(), CustomMessageEvent.NAME_CHANGE, event.getOldName(), event.getNewName());
     }
     
     public void logGlobalNameChange(UserUpdateGlobalNameEvent event)
     {
         logToServerLogsOf(event.getUser(), t -> t.text("basiclog.displayNameChanged", FormatUtil.formatFullUser(event.getUser()), 
                 displayName(t, event.getOldGlobalName()), displayName(t, event.getNewGlobalName())));
+        sendNameChange(event.getUser(), CustomMessageEvent.DISPLAY_NAME_CHANGE, event.getOldGlobalName(), event.getNewGlobalName());
+    }
+    
+    /**
+     * そのユーザーがいるサーバーすべてで、名前の変更に登録されたカスタムメッセージを送る。
+     *
+     * @param before 変更前の名前。設定されていなかったならnull
+     * @param after  変更後の名前。設定を外したならnull
+     */
+    private void sendNameChange(User user, CustomMessageEvent nameEvent, String before, String after)
+    {
+        for(Guild guild: user.getMutualGuilds())
+        {
+            if(!customMessages.hasMessages(guild, nameEvent))
+                continue;
+            String none = vortex.localizer(guild).text("display.none");
+            customMessages.send(guild, nameEvent, customMessages.userValues(guild, user)
+                    .putName(TemplateVariable.BEFORE, before==null ? none : before)
+                    .putName(TemplateVariable.AFTER, after==null ? none : after));
+        }
     }
     
     private static String displayName(Localizer t, String globalName)
@@ -239,8 +302,7 @@ public class BasicLogger
     
     /**
      * 名前の変更はサーバーに属さないイベントなので、そのユーザーがいるサーバーすべてのサーバーログに出す。
-     */
-    /**
+     *
      * @param message サーバーごとの言語で、ログに書く文を作る関数
      */
     private void logToServerLogsOf(User user, Function<Localizer, String> message)
@@ -254,23 +316,29 @@ public class BasicLogger
     
     public void logGuildJoin(GuildMemberJoinEvent event)
     {
-        TextChannel tc = vortex.getDatabase().settings.getSettings(event.getGuild()).getServerLogChannel(event.getGuild());
+        Guild guild = event.getGuild();
+        if(customMessages.hasMessages(guild, CustomMessageEvent.MEMBER_JOIN))
+            customMessages.send(guild, CustomMessageEvent.MEMBER_JOIN, customMessages.joinValues(guild, event.getUser()));
+        TextChannel tc = vortex.getDatabase().settings.getSettings(guild).getServerLogChannel(guild);
         if(tc==null)
             return;
         OffsetDateTime now = OffsetDateTime.now();
         long seconds = event.getUser().getTimeCreated().until(now, ChronoUnit.SECONDS);
-        log(now, tc, JOIN, vortex.localizer(event.getGuild()).text("basiclog.joined", FormatUtil.formatFullUser(event.getUser()), 
+        log(now, tc, JOIN, vortex.localizer(guild).text("basiclog.joined", FormatUtil.formatFullUser(event.getUser()), 
                 seconds<NEW_ACCOUNT_SECONDS ? NEW : "", event.getUser().getTimeCreated().format(DateTimeFormatter.RFC_1123_DATE_TIME), 
                 FormatUtil.secondsToTimeCompact(seconds)), null);
     }
     
     public void logGuildLeave(GuildMemberRemoveEvent event)
     {
-        TextChannel tc = vortex.getDatabase().settings.getSettings(event.getGuild()).getServerLogChannel(event.getGuild());
+        Guild guild = event.getGuild();
+        if(customMessages.hasMessages(guild, CustomMessageEvent.MEMBER_LEAVE))
+            customMessages.send(guild, CustomMessageEvent.MEMBER_LEAVE, customMessages.leaveValues(guild, event.getUser(), event.getMember()));
+        TextChannel tc = vortex.getDatabase().settings.getSettings(guild).getServerLogChannel(guild);
         if(tc==null)
             return;
         OffsetDateTime now = OffsetDateTime.now();
-        Localizer t = vortex.localizer(event.getGuild());
+        Localizer t = vortex.localizer(guild);
         String msg = t.text("basiclog.left", FormatUtil.formatFullUser(event.getUser()));
         Member member = event.getMember();
         if(member != null)
@@ -289,6 +357,7 @@ public class BasicLogger
     
     public void logVoiceUpdate(GuildVoiceUpdateEvent event)
     {
+        sendVoiceUpdate(event);
         TextChannel tc = vortex.getDatabase().settings.getSettings(event.getGuild()).getVoiceLogChannel(event.getGuild());
         if(tc==null)
             return;
@@ -304,6 +373,23 @@ public class BasicLogger
             log(OffsetDateTime.now(), tc, Emoji.VOICE_CHANGE, t.text("basiclog.voiceMoved", user, left.getName(), joined.getName()), null);
     }
     
+    private void sendVoiceUpdate(GuildVoiceUpdateEvent event)
+    {
+        Guild guild = event.getGuild();
+        AudioChannel left = event.getChannelLeft();
+        AudioChannel joined = event.getChannelJoined();
+        CustomMessageEvent voiceEvent = left==null ? CustomMessageEvent.VOICE_JOIN 
+                : joined==null ? CustomMessageEvent.VOICE_LEAVE : CustomMessageEvent.VOICE_MOVE;
+        if(!customMessages.hasMessages(guild, voiceEvent))
+            return;
+        TemplateValues values = customMessages.userValues(guild, event.getMember().getUser());
+        if(voiceEvent==CustomMessageEvent.VOICE_MOVE)
+            values.put(TemplateVariable.BEFORE, left.getAsMention()).put(TemplateVariable.AFTER, joined.getAsMention());
+        else
+            values.put(TemplateVariable.CHANNEL, (left==null ? joined : left).getAsMention());
+        customMessages.send(guild, voiceEvent, values);
+    }
+    
     
     // Avatar Logs
     
@@ -313,17 +399,24 @@ public class BasicLogger
             .map(guild -> vortex.getDatabase().settings.getSettings(guild).getAvatarLogChannel(guild))
             .filter(tc -> tc!=null)
             .collect(Collectors.toList());
-        if(logs.isEmpty())
+        List<Guild> customMessageGuilds = event.getUser().getMutualGuilds().stream()
+            .filter(guild -> customMessages.hasMessages(guild, CustomMessageEvent.AVATAR_CHANGE))
+            .collect(Collectors.toList());
+        if(logs.isEmpty() && customMessageGuilds.isEmpty())
             return;
         OffsetDateTime now = OffsetDateTime.now();
         vortex.getThreadpool().execute(() -> 
         {
             byte[] im = avatarSaver.makeAvatarImage(event.getUser(), event.getOldAvatarUrl(ImageFormat.PNG), event.getOldAvatarId());
-            if(im!=null)
-                logs.forEach(tc -> logFile(now, tc, AVATAR, vortex.localizer(tc.getGuild()).text("basiclog.avatarChanged", 
-                        FormatUtil.formatFullUser(event.getUser()), 
-                        event.getUser().getAvatarId()!=null && event.getUser().getAvatarId().startsWith("a_") ? " " + Emoji.GIF_AVATAR : ""), 
-                        im, "AvatarChange.png"));
+            if(im==null)
+                return;
+            logs.forEach(tc -> logFile(now, tc, AVATAR, vortex.localizer(tc.getGuild()).text("basiclog.avatarChanged", 
+                    FormatUtil.formatFullUser(event.getUser()), 
+                    event.getUser().getAvatarId()!=null && event.getUser().getAvatarId().startsWith("a_") ? " " + Emoji.GIF_AVATAR : ""), 
+                    im, AVATAR_CHANGE_FILE));
+            customMessageGuilds.forEach(guild -> customMessages.send(guild, CustomMessageEvent.AVATAR_CHANGE, 
+                    customMessages.userValues(guild, event.getUser()), 
+                    action -> action.addFiles(FileUpload.fromData(im, AVATAR_CHANGE_FILE))));
         });
     }
 }

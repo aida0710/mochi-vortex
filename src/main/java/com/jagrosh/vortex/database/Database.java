@@ -41,6 +41,7 @@ public class Database extends DatabaseConnector
     public final GuildToggleManager toggles; // 有効・無効を切り替えるだけの機能
     public final VerificationRoleManager verificationRoles; // 認証に通った人に付けるロール
     public final VerificationRecordManager verificationRecords; // 認証の記録（サブアカウントの判定用）
+    public final CustomMessageManager customMessages; // イベントごとに送るメッセージの登録
     public final SpamRuleManager spamRules; // 追加の検査（絵文字の数など）の設定
     
     public Database(String host, String user, String pass) throws Exception
@@ -59,6 +60,7 @@ public class Database extends DatabaseConnector
         inviteWhitelist = new InviteWhitelistManager(this);
         filters = new FilterManager(this);
         spamRules = new SpamRuleManager(this);
+        customMessages = new CustomMessageManager(this);
         lockdowns = new LockdownManager(this);
         protection = new ProtectionManager(this);
         toggles = new GuildToggleManager(this);

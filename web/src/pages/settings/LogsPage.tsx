@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { saveGeneral } from '../../api/client';
 import { LOG_TYPES, type LogType } from '../../api/types';
 import { useGuildConfig } from '../../config/GuildConfigContext';
@@ -42,6 +43,11 @@ export function LogsPage() {
             </select>
           </SettingRow>
         ))}
+      </Card>
+      <Card description={t.logs.customMessagesNote}>
+        <Link className="button" to="../custom-messages">
+          {t.logs.openCustomMessages}
+        </Link>
       </Card>
       <SaveBar draft={draft} />
     </>

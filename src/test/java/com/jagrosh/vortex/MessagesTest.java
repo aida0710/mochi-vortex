@@ -21,6 +21,7 @@ import com.jagrosh.vortex.commands.CommandDescriptions;
 import com.jagrosh.vortex.commands.SlashCommand;
 import com.jagrosh.vortex.commands.moderation.UserActionCommand;
 import com.jagrosh.vortex.config.GuildConfigService.LogType;
+import com.jagrosh.vortex.custommessage.CustomMessageEvent;
 import com.jagrosh.vortex.i18n.Language;
 import net.dv8tion.jda.api.interactions.commands.build.SlashCommandData;
 import com.jagrosh.vortex.i18n.Localizer;
@@ -130,6 +131,8 @@ public class MessagesTest
             keys.add("logverb." + action.name());
         for(LogType type: LogType.values())
             keys.add("log." + type.key + ".name");
+        for(CustomMessageEvent event: CustomMessageEvent.values())
+            keys.add("custommessage.initial." + event.key);
         for(JoinGate.Rejection rejection: JoinGate.Rejection.values())
         {
             keys.add("joingate.reason." + rejection.key);
