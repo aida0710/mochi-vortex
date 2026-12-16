@@ -25,7 +25,10 @@ public record SpamRuleSetting(int limit, int strikes)
 {
     public final static SpamRuleSetting DISABLED = new SpamRuleSetting(0, 0);
     
-    public boolean isEnabled()
+    /**
+     * isEnabled という名前にすると、設定画面へ渡すJSONに enabled の項目が混ざる。画面はそれをそのまま送り返し、保存で受け取れずに失敗する
+     */
+    public boolean enabled()
     {
         return strikes > 0;
     }

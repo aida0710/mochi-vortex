@@ -17,13 +17,16 @@ package com.jagrosh.vortex;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.jagrosh.vortex.config.AutomodConfig;
 import com.jagrosh.vortex.config.GuildConfigService.FilterDefinition;
+import com.jagrosh.vortex.config.SpamRuleSetting;
 import com.jagrosh.vortex.web.CustomMessageApi.CustomMessageConfig;
 import com.jagrosh.vortex.web.CustomMessageApi.CustomMessagesConfig;
 import com.jagrosh.vortex.web.GuildConfigApi.GeneralConfig;
 import com.jagrosh.vortex.web.GuildConfigApi.IgnoreConfig;
 import com.jagrosh.vortex.web.GuildConfigApi.PunishmentConfig;
+import com.jagrosh.vortex.web.GuildConfigApi.SpamRuleConfig;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Set;
@@ -74,6 +77,15 @@ public class WebJsonTest
         CustomMessagesConfig customMessages = mapper.readValue("{\"messages\":[{\"event\":\"memberJoin\",\"channelId\":null,\"template\":\"{user}\"}],"
                 + "\"pauseJoinsInRaid\":true}", CustomMessagesConfig.class);
         assertEquals(new CustomMessagesConfig(List.of(new CustomMessageConfig("memberJoin", null, false, "{user}")), true), customMessages);
+    }
+    
+    /** 画面は、受け取った設定に検査の名前を足して送り返す（web/src/api/client.ts の saveSpamRules） */
+    @Test
+    public void spamRuleSentToTheWebPageCanBeSentBack() throws Exception
+    {
+        ObjectNode sentBack = mapper.valueToTree(new SpamRuleSetting(10, 2));
+        sentBack.put("rule", "emojis");
+        assertEquals(new SpamRuleConfig("emojis", 10, 2), mapper.treeToValue(sentBack, SpamRuleConfig.class));
     }
     
     private static Set<String> fieldNames(JsonNode node)

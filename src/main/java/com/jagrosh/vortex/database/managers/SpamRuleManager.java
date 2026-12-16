@@ -92,7 +92,7 @@ public class SpamRuleManager extends DataManager
         readWrite(selectAll(GUILD_ID.is(guild.getIdLong()) + " AND " + RULE_ID.is(rule.id)), rs -> 
         {
             boolean exists = rs.next();
-            if(!setting.isEnabled())
+            if(!setting.enabled())
             {
                 if(exists)
                     rs.deleteRow();

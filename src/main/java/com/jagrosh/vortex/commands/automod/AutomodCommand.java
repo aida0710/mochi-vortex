@@ -167,7 +167,7 @@ public class AutomodCommand extends AdminCommand
         GuildConfigService config = vortex.getGuildConfigService();
         int strikes = event.getOption(STRIKES_OPTION, OptionMapping::getAsInt);
         SpamRuleSetting current = config.spamRules(event.getGuild()).get(rule);
-        int fallbackLimit = current.isEnabled() ? current.limit() : rule.defaultLimit;
+        int fallbackLimit = current.enabled() ? current.limit() : rule.defaultLimit;
         int limit = event.getOption(LIMIT_OPTION, fallbackLimit, OptionMapping::getAsInt);
         config.setSpamRule(event.getGuild(), rule, new SpamRuleSetting(limit, strikes));
         return strikes == 0 ? t.text("automod.spamRule.off", t.text("automod.spamRule.name." + rule.key))
