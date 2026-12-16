@@ -16,6 +16,7 @@
 package com.jagrosh.vortex;
 
 import com.jagrosh.vortex.automod.JoinGate;
+import com.jagrosh.vortex.automod.NewMemberRestriction;
 import com.jagrosh.vortex.automod.SpamRule;
 import com.jagrosh.vortex.commands.CommandDescriptions;
 import com.jagrosh.vortex.commands.SlashCommand;
@@ -133,6 +134,11 @@ public class MessagesTest
             keys.add("log." + type.key + ".name");
         for(CustomMessageEvent event: CustomMessageEvent.values())
             keys.add("custommessage.initial." + event.key);
+        for(NewMemberRestriction restriction: NewMemberRestriction.values())
+        {
+            keys.add("newMember.name." + restriction.key);
+            keys.add("newMember.warning." + restriction.key);
+        }
         for(JoinGate.Rejection rejection: JoinGate.Rejection.values())
         {
             keys.add("joingate.reason." + rejection.key);

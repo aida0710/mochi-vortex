@@ -94,6 +94,13 @@ public class CustomMessageService
         if(!unusable.isEmpty())
             throw new InvalidSettingException("customMessageVariable", number, String.join(" ", unusable));
         
+        if(message.directMessage())
+        {
+            // 退出した人などにはBotからDMを送れないので、参加だけで使える
+            if(message.event() != CustomMessageEvent.MEMBER_JOIN)
+                throw new InvalidSettingException("customMessageDirect", number);
+            return;
+        }
         TextChannel channel = guild.getTextChannelById(message.channelId());
         if(channel == null || !editor.hasPermission(channel, Permission.VIEW_CHANNEL))
             throw new InvalidSettingException("customMessageChannel", number);

@@ -15,6 +15,7 @@
  */
 package com.jagrosh.vortex;
 
+import com.jagrosh.vortex.automod.NewMemberRestriction;
 import com.jagrosh.vortex.automod.SpamRule;
 import com.jagrosh.vortex.config.SpamRuleSetting;
 import com.jagrosh.vortex.database.Database;
@@ -24,6 +25,7 @@ import com.jagrosh.vortex.database.managers.ProtectionManager.ProtectionSettings
 import java.lang.reflect.Proxy;
 import java.sql.Statement;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import net.dv8tion.jda.api.entities.Guild;
 import org.junit.Test;
@@ -122,6 +124,19 @@ public class DatabaseTest
             assertEquals(55L, database.settings.getSettingsJson(guild).getLong("muteRole"));
             database.shutdown();
         }
+    }
+    
+    @Test
+    public void newMemberRestrictionsAreReplacedAndZeroTurnsThemOff() throws Exception
+    {
+        Database database = new Database("mem:vortex-new-members", "sa", "");
+        Guild guild = guildWithId(1234L);
+        assertTrue(database.newMemberRestrictions.getMinutes(guild).isEmpty());
+        database.newMemberRestrictions.replace(guild, Map.of(NewMemberRestriction.LINKS, 1440, NewMemberRestriction.MESSAGES, 0));
+        assertEquals(Map.of(NewMemberRestriction.LINKS, 1440), database.newMemberRestrictions.getMinutes(guild));
+        database.newMemberRestrictions.replace(guild, Map.of(NewMemberRestriction.MENTIONS, 10));
+        assertEquals(Map.of(NewMemberRestriction.MENTIONS, 10), database.newMemberRestrictions.getMinutes(guild));
+        database.shutdown();
     }
     
     @Test

@@ -101,10 +101,24 @@ public class CustomMessageServiceTest
         List<CustomMessage> saved = List.of(join("{user}"));
         service.replaceMessages(guild, editor, saved);
         for(CustomMessage invalid: List.of(join(" "), join("{roles}"), join("a".repeat(MessageTemplate.MAX_LENGTH + 1)), 
-                new CustomMessage(CustomMessageEvent.MEMBER_JOIN, DELETED_CHANNEL_ID, new MessageTemplate("{user}"))))
+                new CustomMessage(CustomMessageEvent.MEMBER_JOIN, DELETED_CHANNEL_ID, false, new MessageTemplate("{user}"))))
             assertRejected(editor, List.of(join("{server}"), invalid));
         assertRejected(editor, Collections.nCopies(CustomMessageService.MAX_MESSAGES + 1, join("{user}")));
         assertEquals(saved, service.messages(guild));
+    }
+    
+    @Test
+    public void directMessageIsOnlyAllowedWhenAMemberJoins()
+    {
+        List<CustomMessage> messages = List.of(direct(CustomMessageEvent.MEMBER_JOIN), join("{user}"));
+        service.replaceMessages(guild, editor, messages);
+        assertEquals(messages, service.messages(guild));
+        assertRejected(editor, List.of(direct(CustomMessageEvent.MEMBER_LEAVE)));
+    }
+    
+    private static CustomMessage direct(CustomMessageEvent event)
+    {
+        return new CustomMessage(event, CustomMessage.NO_CHANNEL, true, new MessageTemplate("{server}へようこそ"));
     }
     
     @Test
@@ -140,7 +154,7 @@ public class CustomMessageServiceTest
     
     private static CustomMessage message(CustomMessageEvent event, String template)
     {
-        return new CustomMessage(event, CHANNEL_ID, new MessageTemplate(template));
+        return new CustomMessage(event, CHANNEL_ID, false, new MessageTemplate(template));
     }
     
     // ---- 検証と保存に使うメソッドだけを答える、Discordの代わり

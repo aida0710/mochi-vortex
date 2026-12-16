@@ -6,6 +6,7 @@ import type {
   GuildConfig,
   GuildSummary,
   IgnoreConfig,
+  NewMemberRestrictions,
   Punishment,
   SpamRules,
   User,
@@ -108,6 +109,10 @@ export function saveSpamRules(guildId: string, spamRules: SpamRules): Promise<Gu
 
 export function saveCustomMessages(guildId: string, customMessages: CustomMessagesConfig): Promise<GuildConfig> {
   return put(`/api/guilds/${guildId}/custom-messages`, customMessages);
+}
+
+export function saveNewMemberRestrictions(guildId: string, restrictions: NewMemberRestrictions): Promise<GuildConfig> {
+  return put(`/api/guilds/${guildId}/new-member-restrictions`, restrictions);
 }
 
 export function savePunishments(guildId: string, punishments: Punishment[]): Promise<GuildConfig> {

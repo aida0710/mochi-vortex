@@ -56,7 +56,7 @@ public class CustomMessageSender
     }
     
     /**
-     * @return このイベントに登録されたメッセージがあればtrue。値や添付を組み立てる前に確かめる
+     * @return このイベントに、チャンネルへ送るメッセージが登録されていればtrue。値や添付を組み立てる前に確かめる
      */
     public boolean hasMessages(Guild guild, CustomMessageEvent event)
     {
@@ -66,7 +66,7 @@ public class CustomMessageSender
     private List<CustomMessage> messagesOf(Guild guild, CustomMessageEvent event)
     {
         return vortex.getDatabase().customMessages.getMessages(guild).stream()
-                .filter(message -> message.event() == event)
+                .filter(message -> message.event() == event && !message.directMessage())
                 .collect(Collectors.toList());
     }
     
@@ -93,6 +93,21 @@ public class CustomMessageSender
             }
             catch(PermissionException ignore) {} // 保存した後に、送信先の権限が外された
         }
+    }
+    
+    /**
+     * 参加した本人に、DMで送るメッセージを送る。DMを受け取らない設定の人には届かない。
+     */
+    public void sendJoinDirectMessages(Guild guild, User user)
+    {
+        List<CustomMessage> messages = vortex.getDatabase().customMessages.getMessages(guild).stream()
+                .filter(message -> message.event() == CustomMessageEvent.MEMBER_JOIN && message.directMessage())
+                .collect(Collectors.toList());
+        if(messages.isEmpty() || user.isBot())
+            return;
+        TemplateValues values = joinValues(guild, user);
+        user.openPrivateChannel().queue(channel -> messages.forEach(message -> 
+                channel.sendMessage(message.template().render(values)).queue(sent -> {}, failure -> {})), failure -> {});
     }
     
     /**

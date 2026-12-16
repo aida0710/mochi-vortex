@@ -17,6 +17,7 @@ package com.jagrosh.vortex.web;
 
 import java.util.EnumMap;
 import com.jagrosh.vortex.config.SpamRuleSetting;
+import com.jagrosh.vortex.automod.NewMemberRestriction;
 import com.jagrosh.vortex.automod.SpamRule;
 import com.jagrosh.vortex.Action;
 import com.jagrosh.vortex.Vortex;
@@ -108,11 +109,13 @@ public class GuildConfigApi
      * @param raidMode        いまレイドモード中ならtrue
      * @param spamRules       追加の検査の名前（SpamRule の key）から、その設定への対応。全部の検査が入る
      * @param customMessageEvents カスタムメッセージに選べるイベント
+     * @param newMemberRestrictions 新規メンバーの制限の名前（NewMemberRestriction の key）から、禁止する時間（分）への対応。全部の制限が入り、無効なら0
      */
     public record GuildConfig(GuildSummary guild, List<ChannelOption> channels, List<RoleOption> roles,
             GeneralConfig general, AutomodConfig automod, List<PunishmentConfig> punishments, List<FilterDefinition> filters,
             IgnoreConfig ignores, List<String> inviteWhitelist, String mutedRoleFallbackName, boolean canResolveLinks, boolean raidMode,
-            Map<String,SpamRuleSetting> spamRules, CustomMessagesConfig customMessages, List<EventOption> customMessageEvents) {}
+            Map<String,SpamRuleSetting> spamRules, CustomMessagesConfig customMessages, List<EventOption> customMessageEvents,
+            Map<String,Integer> newMemberRestrictions) {}
     
     /**
      * @return その利用者が設定を変更できるサーバー（Botが入っていて、利用者が「サーバー管理」の権限を持つ）
@@ -187,11 +190,15 @@ public class GuildConfigApi
                 config.ignoredChannels(guild).stream().map(GuildChannel::getId).collect(Collectors.toList()));
         Map<String,SpamRuleSetting> spamRules = new LinkedHashMap<>();
         config.spamRules(guild).forEach((rule, setting) -> spamRules.put(rule.key, setting));
+        Map<NewMemberRestriction,Integer> enabledRestrictions = vortex.getDatabase().newMemberRestrictions.getMinutes(guild);
+        Map<String,Integer> newMemberRestrictions = new LinkedHashMap<>();
+        for(NewMemberRestriction restriction: NewMemberRestriction.values())
+            newMemberRestrictions.put(restriction.key, enabledRestrictions.getOrDefault(restriction, 0));
         return new GuildConfig(summarize(guild), channels, roles, general, config.automod(guild), punishments, config.filters(guild), ignores,
                 config.inviteWhitelist(guild).stream().map(String::valueOf).collect(Collectors.toList()),
                 mutedRole == null && mutedRoleInUse != null ? mutedRoleInUse.getName() : null,
                 vortex.getAutoMod().canResolveLinks(), settings.isInRaidMode(), spamRules,
-                customMessages.read(guild), CustomMessageApi.eventOptions(vortex.localizer(guild)));
+                customMessages.read(guild), CustomMessageApi.eventOptions(vortex.localizer(guild)), newMemberRestrictions);
     }
     
     public void writeGeneral(Guild guild, GeneralConfig general)
@@ -246,6 +253,22 @@ public class GuildConfigApi
             parsed.put(rule, new SpamRuleSetting(setting.limit(), setting.strikes()));
         }
         config.setSpamRules(guild, parsed);
+    }
+    
+    /**
+     * @param minutes 制限の名前（NewMemberRestriction の key）から、禁止する時間（分）への対応
+     */
+    public void writeNewMemberRestrictions(Guild guild, Map<String,Integer> minutes)
+    {
+        Map<NewMemberRestriction,Integer> parsed = new EnumMap<>(NewMemberRestriction.class);
+        minutes.forEach((key, value) -> 
+        {
+            NewMemberRestriction restriction = NewMemberRestriction.ofKey(key);
+            if(restriction == null || value == null)
+                throw new InvalidSettingException("unknownNewMemberRestriction", key);
+            parsed.put(restriction, value);
+        });
+        config.replaceNewMemberRestrictions(guild, parsed);
     }
     
     public void writePunishments(Guild guild, List<PunishmentConfig> punishments)

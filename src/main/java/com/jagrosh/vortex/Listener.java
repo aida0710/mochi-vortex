@@ -75,10 +75,12 @@ public class Listener implements EventListener
     
     private final Vortex vortex;
     private final List<String> pruneTerms;
+    private final GuildWelcome guildWelcome;
     
     public Listener(Vortex vortex)
     {
         this.vortex = vortex;
+        this.guildWelcome = new GuildWelcome(vortex);
         this.pruneTerms = vortex.getConfig().getStringList("prune-terms");
     }
 
@@ -196,7 +198,8 @@ public class Listener implements EventListener
         }
         else if (event instanceof GuildJoinEvent guildJoined)
         {
-            leaveIfNameIsPruned(guildJoined.getGuild());
+            if(!leftBecauseOfName(guildJoined.getGuild()))
+                guildWelcome.send(guildJoined.getGuild());
         }
         else if (event instanceof ReadyEvent)
         {
@@ -312,7 +315,10 @@ public class Listener implements EventListener
         guilds.stream().map(g -> g.getMemberById(userId)).filter(m -> m!=null).forEach(m -> vortex.getAutoMod().dehoist(m));
     }
     
-    private void leaveIfNameIsPruned(Guild guild)
+    /**
+     * @return 参加しない名前（prune-terms）のサーバーで、退出したならtrue
+     */
+    private boolean leftBecauseOfName(Guild guild)
     {
         String lower = guild.getName().toLowerCase();
         for(String term: pruneTerms)
@@ -320,7 +326,8 @@ public class Listener implements EventListener
             {
                 LOG.info("Leaving " + guild + " due to filtered term '" + term + "'");
                 guild.leave().queue();
-                return;
+                return true;
             }
+        return false;
     }
 }

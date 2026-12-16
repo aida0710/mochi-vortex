@@ -91,8 +91,11 @@ export type TemplateVariableName =
   | 'count'
   | 'logged_count';
 
-/** channelId は、未選択か、チャンネルが削除されていれば null */
-export type CustomMessage = { event: CustomMessageEventName; channelId: string | null; template: string };
+/**
+ * channelId は、未選択か、チャンネルが削除されているか、本人へのDMなら null。
+ * directMessage は memberJoin だけで true にできる
+ */
+export type CustomMessage = { event: CustomMessageEventName; channelId: string | null; directMessage: boolean; template: string };
 
 /** pauseJoinsInRaid が true なら、レイドモード中は参加のメッセージを送らない */
 export type CustomMessagesConfig = { messages: CustomMessage[]; pauseJoinsInRaid: boolean };
@@ -103,6 +106,12 @@ export type CustomMessageEventOption = {
   /** メッセージを追加したときに入れておく文面（Botの言語） */
   initialTemplate: string;
 };
+
+/** 新規メンバーの制限の名前（サーバーの NewMemberRestriction の key） */
+export const NEW_MEMBER_RESTRICTIONS = ['messages', 'links', 'attachments', 'mentions'] as const;
+export type NewMemberRestrictionName = (typeof NEW_MEMBER_RESTRICTIONS)[number];
+/** 参加してから禁止する時間（分）。0 は無効 */
+export type NewMemberRestrictions = Record<NewMemberRestrictionName, number>;
 
 /** 認証ページに出す情報 */
 export type VerificationInfo = {
@@ -129,4 +138,5 @@ export type GuildConfig = {
   spamRules: SpamRules;
   customMessages: CustomMessagesConfig;
   customMessageEvents: CustomMessageEventOption[];
+  newMemberRestrictions: NewMemberRestrictions;
 };

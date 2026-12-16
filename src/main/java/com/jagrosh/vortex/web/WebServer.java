@@ -37,6 +37,7 @@ import io.javalin.http.UnauthorizedResponse;
 import io.javalin.http.staticfiles.Location;
 import java.io.File;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import net.dv8tion.jda.api.entities.Guild;
 import org.slf4j.Logger;
@@ -114,6 +115,8 @@ public class WebServer
             javalin.routes.put("/api/guilds/{guildId}/custom-messages", context -> 
                     save(context, guild -> api.customMessages().write(guild, guild.getMemberById(user(context).id()), 
                             context.bodyAsClass(CustomMessagesConfig.class))));
+            javalin.routes.put("/api/guilds/{guildId}/new-member-restrictions", context -> 
+                    save(context, guild -> api.writeNewMemberRestrictions(guild, context.bodyAsClass(MinutesByRestriction.class))));
             javalin.routes.put("/api/guilds/{guildId}/punishments", context -> 
                     save(context, guild -> api.writePunishments(guild, Arrays.asList(context.bodyAsClass(PunishmentConfig[].class)))));
             javalin.routes.put("/api/guilds/{guildId}/filters", context -> 
@@ -138,6 +141,9 @@ public class WebServer
         Language language = Language.ofCode(context.header(LANGUAGE_HEADER));
         return new Localizer(vortex.getMessageCatalog(), language == null ? vortex.getDefaultLanguage() : language);
     }
+    
+    /** 新規メンバーの制限のリクエストの本文。JSONの読み取りに型を渡すために名前を付けている */
+    private static class MinutesByRestriction extends LinkedHashMap<String,Integer> {}
     
     // ---- ログイン
     

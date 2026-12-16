@@ -5,6 +5,7 @@ import { LoginPage } from './pages/LoginPage';
 import { AutomodPage } from './pages/settings/AutomodPage';
 import { SpamRulesPage } from './pages/settings/SpamRulesPage';
 import { CustomMessagesPage } from './pages/settings/CustomMessagesPage';
+import { NewMembersPage } from './pages/settings/NewMembersPage';
 import { VerifyPage } from './pages/VerifyPage';
 import { FiltersPage } from './pages/settings/FiltersPage';
 import { IgnoresPage } from './pages/settings/IgnoresPage';
@@ -55,6 +56,7 @@ function SettingsApp() {
         <Route path="punishments" element={<PunishmentsPage />} />
         <Route path="automod" element={<AutomodPage />} />
         <Route path="spam-rules" element={<SpamRulesPage />} />
+        <Route path="new-members" element={<NewMembersPage />} />
         <Route path="filters" element={<FiltersPage />} />
         <Route path="ignores" element={<IgnoresPage />} />
         <Route path="invite-whitelist" element={<InviteWhitelistPage />} />

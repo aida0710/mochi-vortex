@@ -32,9 +32,6 @@ import net.dv8tion.jda.api.entities.Member;
  */
 public class CustomMessageApi
 {
-    // どのチャンネルのIDにも当たらない値。保存時の検証で断られる
-    private final static long NO_CHANNEL = 0L;
-    
     private final CustomMessageService service;
     
     public CustomMessageApi(CustomMessageService service)
@@ -43,10 +40,11 @@ public class CustomMessageApi
     }
     
     /**
-     * @param event     イベントの名前（CustomMessageEvent の key）
-     * @param channelId 送信先のチャンネルのID。選ばれていない、または削除されていればnull
+     * @param event         イベントの名前（CustomMessageEvent の key）
+     * @param channelId     送信先のチャンネルのID。選ばれていない、削除されている、またはDMで送るならnull
+     * @param directMessage 本人へのDMで送るならtrue
      */
-    public record CustomMessageConfig(String event, String channelId, String template) {}
+    public record CustomMessageConfig(String event, String channelId, boolean directMessage, String template) {}
     
     /**
      * @param pauseJoinsInRaid レイドモード中に、参加のメッセージを送らないならtrue
@@ -66,7 +64,7 @@ public class CustomMessageApi
         List<CustomMessageConfig> messages = service.messages(guild).stream()
                 .map(message -> new CustomMessageConfig(message.event().key, 
                         guild.getTextChannelById(message.channelId()) == null ? null : Long.toUnsignedString(message.channelId()), 
-                        message.template().text()))
+                        message.directMessage(), message.template().text()))
                 .collect(Collectors.toList());
         return new CustomMessagesConfig(messages, service.pausesJoinMessagesInRaid(guild));
     }
@@ -92,23 +90,24 @@ public class CustomMessageApi
         CustomMessageEvent event = CustomMessageEvent.ofKey(message.event());
         if(event == null)
             throw new InvalidSettingException("unknownCustomMessageEvent", message.event());
-        return new CustomMessage(event, channelId(message.channelId()), new MessageTemplate(message.template() == null ? "" : message.template()));
+        return new CustomMessage(event, message.directMessage() ? CustomMessage.NO_CHANNEL : channelId(message.channelId()), message.directMessage(), 
+                new MessageTemplate(message.template() == null ? "" : message.template()));
     }
     
     /**
-     * @return 数値にしたID。選ばれていない、または形がおかしければ NO_CHANNEL
+     * @return 数値にしたID。選ばれていない、または形がおかしければ NO_CHANNEL（保存時の検証で断られる）
      */
     private static long channelId(String channelId)
     {
         if(channelId == null)
-            return NO_CHANNEL;
+            return CustomMessage.NO_CHANNEL;
         try
         {
             return Long.parseUnsignedLong(channelId);
         }
         catch(NumberFormatException notAnId)
         {
-            return NO_CHANNEL;
+            return CustomMessage.NO_CHANNEL;
         }
     }
 }

@@ -19,6 +19,7 @@ package com.jagrosh.vortex.config;
 import java.util.EnumSet;
 import com.jagrosh.vortex.Action;
 import com.jagrosh.vortex.Vortex;
+import com.jagrosh.vortex.automod.NewMemberRestriction;
 import com.jagrosh.vortex.automod.SpamRule;
 import com.jagrosh.vortex.automod.Filter;
 import com.jagrosh.vortex.database.Database;
@@ -367,6 +368,17 @@ public class GuildConfigService
             return new SpamRuleSetting(0, setting.strikes());
         requireRange("spamLimit", setting.limit(), rule.minLimit, rule.maxLimit);
         return setting;
+    }
+    
+    // ---- 新規メンバーの制限
+    
+    /**
+     * @param minutes 参加してから禁止する時間（分）。0か、入っていない制限は無効にする
+     */
+    public void replaceNewMemberRestrictions(Guild guild, Map<NewMemberRestriction, Integer> minutes)
+    {
+        minutes.values().forEach(value -> requireRange("newMemberMinutes", value, 0, NewMemberRestriction.MAX_MINUTES));
+        vortex.getDatabase().newMemberRestrictions.replace(guild, minutes);
     }
     
     // ---- 認証

@@ -321,10 +321,13 @@ public class BasicLogger
     public void sendJoinMessages(GuildMemberJoinEvent event)
     {
         Guild guild = event.getGuild();
+        boolean inRaidMode = vortex.getDatabase().settings.getSettings(guild).isInRaidMode();
+        // レイドモード中の参加者はキックされる。大量のDMを一度に送ると、Bot自体がDiscordから制限されることがあるので、DMは常に止める
+        if(!inRaidMode)
+            customMessages.sendJoinDirectMessages(guild, event.getUser());
         if(!customMessages.hasMessages(guild, CustomMessageEvent.MEMBER_JOIN))
             return;
-        if(vortex.getDatabase().settings.getSettings(guild).isInRaidMode() 
-                && vortex.getDatabase().toggles.isEnabled(guild, GuildToggle.PAUSE_JOIN_MESSAGES_IN_RAID))
+        if(inRaidMode && vortex.getDatabase().toggles.isEnabled(guild, GuildToggle.PAUSE_JOIN_MESSAGES_IN_RAID))
             return;
         customMessages.send(guild, CustomMessageEvent.MEMBER_JOIN, customMessages.joinValues(guild, event.getUser()));
     }

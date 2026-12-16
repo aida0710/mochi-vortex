@@ -18,6 +18,7 @@ package com.jagrosh.vortex.database.managers;
 import com.jagrosh.easysql.DataManager;
 import com.jagrosh.easysql.DatabaseConnector;
 import com.jagrosh.easysql.SQLColumn;
+import com.jagrosh.easysql.columns.BooleanColumn;
 import com.jagrosh.easysql.columns.IntegerColumn;
 import com.jagrosh.easysql.columns.LongColumn;
 import com.jagrosh.easysql.columns.StringColumn;
@@ -47,6 +48,7 @@ public class CustomMessageManager extends DataManager
     public final static SQLColumn<Integer> LIST_INDEX = new IntegerColumn("LIST_INDEX", false, 0);
     public final static SQLColumn<Integer> EVENT_ID = new IntegerColumn("EVENT_ID", false, 0);
     public final static SQLColumn<Long> CHANNEL_ID = new LongColumn("CHANNEL_ID", false, 0L);
+    public final static SQLColumn<Boolean> DIRECT_MESSAGE = new BooleanColumn("DIRECT_MESSAGE", false, false);
     public final static SQLColumn<String> TEMPLATE = new StringColumn("TEMPLATE", false, null, MessageTemplate.MAX_LENGTH);
     
     private final FixedCache<Long, List<CustomMessage>> cache = new FixedCache<>(Constants.DEFAULT_CACHE_SIZE);
@@ -77,7 +79,8 @@ public class CustomMessageManager extends DataManager
             {
                 CustomMessageEvent event = CustomMessageEvent.ofId(EVENT_ID.getValue(rs));
                 if(event != null)
-                    byIndex.put(LIST_INDEX.getValue(rs), new CustomMessage(event, CHANNEL_ID.getValue(rs), new MessageTemplate(TEMPLATE.getValue(rs))));
+                    byIndex.put(LIST_INDEX.getValue(rs), new CustomMessage(event, CHANNEL_ID.getValue(rs), 
+                            DIRECT_MESSAGE.getValue(rs), new MessageTemplate(TEMPLATE.getValue(rs))));
             }
             return List.copyOf(byIndex.values());
         });
@@ -104,6 +107,7 @@ public class CustomMessageManager extends DataManager
                 LIST_INDEX.updateValue(rs, i);
                 EVENT_ID.updateValue(rs, message.event().id);
                 CHANNEL_ID.updateValue(rs, message.channelId());
+                DIRECT_MESSAGE.updateValue(rs, message.directMessage());
                 TEMPLATE.updateValue(rs, message.template().text());
                 rs.insertRow();
             }
@@ -126,6 +130,7 @@ public class CustomMessageManager extends DataManager
         getMessages(guild).forEach(message -> json.put(new JSONObject()
                 .put("event", message.event().key)
                 .put("channelId", message.channelId())
+                .put("directMessage", message.directMessage())
                 .put("template", message.template().text())));
         return json;
     }

@@ -7,6 +7,10 @@ import { useI18n } from '../../i18n/I18nContext';
 
 // サーバー側の上限（MessageTemplate.MAX_LENGTH）
 const MAX_TEMPLATE_LENGTH = 1500;
+// 送信先の選択欄で、本人へのDMを表す値（チャンネルのIDは数字なので重ならない）
+const DIRECT_MESSAGE = 'direct-message';
+// 本人へのDMを選べるイベント（退出した人などには、BotからDMを送れない）
+const DIRECT_MESSAGE_EVENT: CustomMessageEventName = 'memberJoin';
 
 type CustomMessageEditorProps = {
   /** 何件目か（1から）。サーバーが返すエラーの「N件目」と同じ番号 */
@@ -30,7 +34,12 @@ export function CustomMessageEditor({ number, message, onChange, onDelete }: Cus
     // 文面を編集していなければ、選んだイベントの最初の文面に入れ替える
     const isUntouched = message.template === eventOption.initialTemplate;
     const next = config.customMessageEvents.find((option) => option.event === event)!;
-    onChange({ ...message, event, template: isUntouched ? next.initialTemplate : message.template });
+    onChange({ ...message, event, directMessage: message.directMessage && event === DIRECT_MESSAGE_EVENT, template: isUntouched ? next.initialTemplate : message.template });
+  };
+
+  const changeDestination = (destination: string) => {
+    const directMessage = destination === DIRECT_MESSAGE;
+    onChange({ ...message, directMessage, channelId: directMessage ? null : destination || null });
   };
 
   const insert = (text: string) => {
@@ -61,8 +70,9 @@ export function CustomMessageEditor({ number, message, onChange, onDelete }: Cus
         </label>
         <label>
           {c.channel}
-          <select value={message.channelId ?? ''} onChange={(event) => onChange({ ...message, channelId: event.target.value || null })}>
+          <select value={message.directMessage ? DIRECT_MESSAGE : (message.channelId ?? '')} onChange={(event) => changeDestination(event.target.value)}>
             <option value="">{c.chooseChannel}</option>
+            {message.event === DIRECT_MESSAGE_EVENT && <option value={DIRECT_MESSAGE}>{c.directMessage}</option>}
             {isChannelHidden && <option value={message.channelId!}>{c.hiddenChannel}</option>}
             {textChannels.map((channel) => (
               <option key={channel.id} value={channel.id} disabled={!channel.canHoldLog}>
@@ -84,6 +94,7 @@ export function CustomMessageEditor({ number, message, onChange, onDelete }: Cus
         />
       </label>
       {c.attachments[message.event] && <p className="setting-hint">{c.attachments[message.event]}</p>}
+      {message.directMessage && <p className="setting-hint">{c.directMessageNote}</p>}
       <div className="message-actions">
         <InsertSelect
           label={c.insertVariable}

@@ -1,4 +1,4 @@
-import type { CustomMessageEventName, LogType, PunishmentAction, TemplateVariableName } from '../api/types';
+import type { CustomMessageEventName, LogType, NewMemberRestrictionName, PunishmentAction, TemplateVariableName } from '../api/types';
 
 /** 画面の文言（日本語）。ほかの言語の一覧は、この形（Catalog）に合わせる */
 export const ja = {
@@ -77,6 +77,7 @@ export const ja = {
     groupAutomod: 'AutoMod',
     automod: '基本ルール',
     spamRules: '追加ルール',
+    newMembers: '新規メンバーの制限',
     filters: 'フィルター',
     ignores: '除外設定',
     inviteWhitelist: '招待の許可リスト',
@@ -130,6 +131,8 @@ export const ja = {
     channel: '送信先',
     chooseChannel: 'チャンネルを選択',
     hiddenChannel: '（閲覧権限のないチャンネル）',
+    directMessage: '参加した本人へのDM',
+    directMessageNote: 'DMの受信を許可していないメンバーには届きません。レイドモード中は送信しません。',
     template: 'メッセージ',
     insertVariable: '変数を挿入',
     insertMention: 'メンションを挿入',
@@ -275,6 +278,20 @@ export const ja = {
     dehoistHint:
       'メンバー一覧の上位に表示されるように付けた先頭の記号を、似た文字に置き換えます。文字コード順で、選択した記号以前のものが対象です。',
     dehoistCharacter: '対象の記号',
+  },
+  newMembers: {
+    title: '新規メンバーの制限',
+    lead: 'サーバーに参加してから一定時間、指定した内容のメッセージを禁止します。',
+    description:
+      '違反したメッセージは削除され、送信できるようになるまでの時間が送信者に表示されます。ストライクは付与されません。時間は30m（分）、12h（時間）、7d（日）の形式で、30日まで指定できます。',
+    afterJoining: '参加から',
+    durationOf: (name: string) => `${name}を禁止する時間`,
+    restrictions: {
+      messages: { name: 'すべてのメッセージ', hint: 'すべてのメッセージの送信を禁止します。' },
+      links: { name: 'リンク', hint: 'URLと、サーバーの招待リンクを禁止します。' },
+      attachments: { name: '添付ファイル', hint: '画像、動画、その他のファイルの送信を禁止します。' },
+      mentions: { name: 'メンション', hint: 'ユーザー、ロール、@everyone、@hereへのメンションを禁止します。返信は対象外です。' },
+    } satisfies Record<NewMemberRestrictionName, { name: string; hint: string }>,
   },
   filters: {
     title: 'フィルター',
