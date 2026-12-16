@@ -18,6 +18,8 @@ package com.jagrosh.vortex.custommessage;
 import com.jagrosh.vortex.config.GuildConfigService;
 import com.jagrosh.vortex.config.InvalidSettingException;
 import com.jagrosh.vortex.database.managers.CustomMessageManager;
+import com.jagrosh.vortex.database.managers.GuildToggleManager;
+import com.jagrosh.vortex.database.managers.GuildToggleManager.GuildToggle;
 import java.util.ArrayList;
 import java.util.List;
 import net.dv8tion.jda.api.Permission;
@@ -34,10 +36,25 @@ public class CustomMessageService
     public final static int MAX_MESSAGES = 30;
     
     private final CustomMessageManager manager;
+    private final GuildToggleManager toggles;
     
-    public CustomMessageService(CustomMessageManager manager)
+    public CustomMessageService(CustomMessageManager manager, GuildToggleManager toggles)
     {
         this.manager = manager;
+        this.toggles = toggles;
+    }
+    
+    /**
+     * @return レイドモード中に、参加のメッセージを送らない設定ならtrue
+     */
+    public boolean pausesJoinMessagesInRaid(Guild guild)
+    {
+        return toggles.isEnabled(guild, GuildToggle.PAUSE_JOIN_MESSAGES_IN_RAID);
+    }
+    
+    public void setPausesJoinMessagesInRaid(Guild guild, boolean pauses)
+    {
+        toggles.setEnabled(guild, GuildToggle.PAUSE_JOIN_MESSAGES_IN_RAID, pauses);
     }
     
     public List<CustomMessage> messages(Guild guild)

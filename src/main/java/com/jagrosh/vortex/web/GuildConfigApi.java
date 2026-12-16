@@ -28,7 +28,7 @@ import com.jagrosh.vortex.config.GuildConfigService.Punishment;
 import com.jagrosh.vortex.config.InvalidSettingException;
 import com.jagrosh.vortex.custommessage.CustomMessageService;
 import com.jagrosh.vortex.i18n.Language;
-import com.jagrosh.vortex.web.CustomMessageApi.CustomMessageConfig;
+import com.jagrosh.vortex.web.CustomMessageApi.CustomMessagesConfig;
 import com.jagrosh.vortex.web.CustomMessageApi.EventOption;
 import com.jagrosh.vortex.database.managers.GuildSettingsDataManager.GuildSettings;
 import java.util.ArrayList;
@@ -58,7 +58,7 @@ public class GuildConfigApi
     {
         this.vortex = vortex;
         this.config = vortex.getGuildConfigService();
-        this.customMessages = new CustomMessageApi(new CustomMessageService(vortex.getDatabase().customMessages));
+        this.customMessages = new CustomMessageApi(new CustomMessageService(vortex.getDatabase().customMessages, vortex.getDatabase().toggles));
     }
     
     /**
@@ -111,7 +111,7 @@ public class GuildConfigApi
     public record GuildConfig(GuildSummary guild, List<ChannelOption> channels, List<RoleOption> roles,
             GeneralConfig general, AutomodConfig automod, List<PunishmentConfig> punishments, List<FilterDefinition> filters,
             IgnoreConfig ignores, List<String> inviteWhitelist, String mutedRoleFallbackName, boolean canResolveLinks, boolean raidMode,
-            Map<String,SpamRuleSetting> spamRules, List<CustomMessageConfig> customMessages, List<EventOption> customMessageEvents) {}
+            Map<String,SpamRuleSetting> spamRules, CustomMessagesConfig customMessages, List<EventOption> customMessageEvents) {}
     
     /**
      * @return その利用者が設定を変更できるサーバー（Botが入っていて、利用者が「サーバー管理」の権限を持つ）

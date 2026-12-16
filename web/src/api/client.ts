@@ -1,6 +1,6 @@
 import type {
   AutomodConfig,
-  CustomMessage,
+  CustomMessagesConfig,
   FilterDefinition,
   GeneralConfig,
   GuildConfig,
@@ -106,8 +106,8 @@ export function saveSpamRules(guildId: string, spamRules: SpamRules): Promise<Gu
   return put(`/api/guilds/${guildId}/spam-rules`, settings);
 }
 
-export function saveCustomMessages(guildId: string, messages: CustomMessage[]): Promise<GuildConfig> {
-  return put(`/api/guilds/${guildId}/custom-messages`, messages);
+export function saveCustomMessages(guildId: string, customMessages: CustomMessagesConfig): Promise<GuildConfig> {
+  return put(`/api/guilds/${guildId}/custom-messages`, customMessages);
 }
 
 export function savePunishments(guildId: string, punishments: Punishment[]): Promise<GuildConfig> {

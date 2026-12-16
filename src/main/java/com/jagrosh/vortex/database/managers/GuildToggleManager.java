@@ -40,7 +40,9 @@ public class GuildToggleManager extends DataManager
         /** サーバー破壊を検知したとき、知らせるだけでなく、その人の危険な権限を外す */
         NUKE_QUARANTINE("nukeQuarantine", 2),
         /** Discordのトークンを含むメッセージを削除する */
-        TOKEN_GUARD("tokenGuard", 3);
+        TOKEN_GUARD("tokenGuard", 3),
+        /** レイドモード中は、参加のカスタムメッセージを送らない */
+        PAUSE_JOIN_MESSAGES_IN_RAID("pauseJoinMessagesInRaid", 4);
         
         /** 書き出しとAPIで使う名前 */
         public final String key;

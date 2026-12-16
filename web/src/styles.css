@@ -831,6 +831,10 @@ td {
 }
 
 /* ---- カスタムメッセージ */
+.page-section {
+  margin-top: 16px;
+}
+
 .message-fields {
   display: grid;
   grid-template-columns: 1fr 1fr;

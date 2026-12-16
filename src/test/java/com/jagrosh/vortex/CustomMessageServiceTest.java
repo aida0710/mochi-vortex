@@ -55,7 +55,7 @@ public class CustomMessageServiceTest
     public void openDatabase() throws Exception
     {
         database = new Database("mem:vortex-custom-messages", "sa", "");
-        service = new CustomMessageService(database.customMessages);
+        service = new CustomMessageService(database.customMessages, database.toggles);
     }
     
     @After
@@ -75,6 +75,16 @@ public class CustomMessageServiceTest
         assertEquals(messages.subList(1, 3), service.messages(guild));
         service.replaceMessages(guild, editor, List.of());
         assertEquals(List.of(), service.messages(guild));
+    }
+    
+    @Test
+    public void joinMessagesAreSentInRaidModeUnlessPaused()
+    {
+        assertFalse(service.pausesJoinMessagesInRaid(guild));
+        service.setPausesJoinMessagesInRaid(guild, true);
+        assertTrue(service.pausesJoinMessagesInRaid(guild));
+        service.setPausesJoinMessagesInRaid(guild, false);
+        assertFalse(service.pausesJoinMessagesInRaid(guild));
     }
     
     @Test
