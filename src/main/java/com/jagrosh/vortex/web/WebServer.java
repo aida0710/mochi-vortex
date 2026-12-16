@@ -62,23 +62,33 @@ public class WebServer
     
     private final Vortex vortex;
     private final WebConfig config;
-    private final SessionStore sessions = new SessionStore();
+    private final SessionStore sessions;
     private final DiscordOAuth oauth;
     private final GuildConfigApi api;
     private final VerificationRoutes verification;
     
     public WebServer(Vortex vortex, WebConfig config)
     {
+        this(vortex, config, new SessionStore());
+    }
+    
+    /** テストで、Discordを通さずにログイン済みの状態を作るために、セッションを外から渡せるようにしている */
+    WebServer(Vortex vortex, WebConfig config, SessionStore sessions)
+    {
         this.vortex = vortex;
         this.config = config;
+        this.sessions = sessions;
         this.oauth = new DiscordOAuth(config);
         this.api = new GuildConfigApi(vortex);
         this.verification = new VerificationRoutes(vortex, config, oauth, sessions::randomToken);
     }
     
-    public void start()
+    /**
+     * @return 起動したHTTPサーバー。止めるときと、待ち受けているポートを調べるときに使う
+     */
+    public Javalin start()
     {
-        Javalin.create(javalin -> 
+        Javalin server = Javalin.create(javalin -> 
         {
             javalin.startup.showJavalinBanner = false;
             File staticDirectory = new File(config.staticDirectory());
@@ -131,6 +141,7 @@ public class WebServer
                     context.status(422).json(Map.of("error", invalid.describe(pageLanguage(context)))));
         }).start(config.port());
         LOG.info("Web settings page is served on port " + config.port() + " (public URL: " + config.publicUrl() + ")");
+        return server;
     }
     
     /**
