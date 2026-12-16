@@ -27,6 +27,7 @@ import com.jagrosh.vortex.config.GuildConfigService.FilterDefinition;
 import com.jagrosh.vortex.config.GuildConfigService.LogType;
 import com.jagrosh.vortex.config.GuildConfigService.Punishment;
 import com.jagrosh.vortex.config.InvalidSettingException;
+import com.jagrosh.vortex.config.RecommendedSettings;
 import com.jagrosh.vortex.custommessage.CustomMessageService;
 import com.jagrosh.vortex.i18n.Language;
 import com.jagrosh.vortex.web.CustomMessageApi.CustomMessagesConfig;
@@ -101,6 +102,11 @@ public class GuildConfigApi
      */
     public record PunishmentConfig(int strikes, String action, int minutes) {}
     
+    /**
+     * 推奨設定を適用したあとの設定。画面は、いまの設定との違いを「適用すると変わるもの」として見せる。
+     */
+    public record RecommendedConfig(List<PunishmentConfig> punishments, AutomodConfig automod) {}
+    
     public record IgnoreConfig(List<String> roleIds, List<String> channelIds) {}
     
     /**
@@ -115,7 +121,7 @@ public class GuildConfigApi
             GeneralConfig general, AutomodConfig automod, List<PunishmentConfig> punishments, List<FilterDefinition> filters,
             IgnoreConfig ignores, List<String> inviteWhitelist, String mutedRoleFallbackName, boolean canResolveLinks, boolean raidMode,
             Map<String,SpamRuleSetting> spamRules, CustomMessagesConfig customMessages, List<EventOption> customMessageEvents,
-            Map<String,Integer> newMemberRestrictions) {}
+            Map<String,Integer> newMemberRestrictions, RecommendedConfig recommended) {}
     
     /**
      * @return その利用者が設定を変更できるサーバー（Botが入っていて、利用者が「サーバー管理」の権限を持つ）
@@ -182,9 +188,10 @@ public class GuildConfigApi
                 .map(role -> new RoleOption(role.getId(), role.getName(), 
                         role.getColors().getPrimary() == null ? null : String.format("#%06x", role.getColors().getPrimaryRaw() & 0xFFFFFF)))
                 .collect(Collectors.toList());
-        List<PunishmentConfig> punishments = config.punishments(guild).stream()
-                .map(punishment -> new PunishmentConfig(punishment.strikes(), punishment.action().name(), punishment.minutes()))
-                .collect(Collectors.toList());
+        List<Punishment> punishments = config.punishments(guild);
+        AutomodConfig automod = config.automod(guild);
+        RecommendedConfig recommended = new RecommendedConfig(toConfig(RecommendedSettings.fillInPunishments(punishments)), 
+                RecommendedSettings.fillInAutomod(automod));
         IgnoreConfig ignores = new IgnoreConfig(
                 config.ignoredRoles(guild).stream().map(Role::getId).collect(Collectors.toList()),
                 config.ignoredChannels(guild).stream().map(GuildChannel::getId).collect(Collectors.toList()));
@@ -194,11 +201,18 @@ public class GuildConfigApi
         Map<String,Integer> newMemberRestrictions = new LinkedHashMap<>();
         for(NewMemberRestriction restriction: NewMemberRestriction.values())
             newMemberRestrictions.put(restriction.key, enabledRestrictions.getOrDefault(restriction, 0));
-        return new GuildConfig(summarize(guild), channels, roles, general, config.automod(guild), punishments, config.filters(guild), ignores,
+        return new GuildConfig(summarize(guild), channels, roles, general, automod, toConfig(punishments), config.filters(guild), ignores,
                 config.inviteWhitelist(guild).stream().map(String::valueOf).collect(Collectors.toList()),
                 mutedRole == null && mutedRoleInUse != null ? mutedRoleInUse.getName() : null,
                 vortex.getAutoMod().canResolveLinks(), settings.isInRaidMode(), spamRules,
-                customMessages.read(guild), CustomMessageApi.eventOptions(vortex.localizer(guild)), newMemberRestrictions);
+                customMessages.read(guild), CustomMessageApi.eventOptions(vortex.localizer(guild)), newMemberRestrictions, recommended);
+    }
+    
+    private static List<PunishmentConfig> toConfig(List<Punishment> punishments)
+    {
+        return punishments.stream()
+                .map(punishment -> new PunishmentConfig(punishment.strikes(), punishment.action().name(), punishment.minutes()))
+                .collect(Collectors.toList());
     }
     
     public void writeGeneral(Guild guild, GeneralConfig general)

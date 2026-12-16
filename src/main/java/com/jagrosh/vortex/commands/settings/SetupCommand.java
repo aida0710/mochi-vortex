@@ -22,10 +22,13 @@ import com.jagrosh.vortex.Vortex;
 import com.jagrosh.vortex.commands.AdminCommand;
 import com.jagrosh.vortex.commands.Replies;
 import com.jagrosh.vortex.i18n.Localizer;
-import com.jagrosh.vortex.database.managers.AutomodManager;
-import com.jagrosh.vortex.database.managers.AutomodManager.AutomodSettings;
+import com.jagrosh.vortex.config.AutomodConfig;
+import com.jagrosh.vortex.config.GuildConfigService;
+import com.jagrosh.vortex.config.GuildConfigService.LogType;
+import com.jagrosh.vortex.config.InvalidSettingException;
 import java.util.ArrayList;
 import java.util.List;
+import net.dv8tion.jda.api.EmbedBuilder;
 import net.dv8tion.jda.api.Permission;
 import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.entities.Role;
@@ -36,7 +39,7 @@ import net.dv8tion.jda.api.interactions.commands.build.SlashCommandData;
 import net.dv8tion.jda.api.interactions.commands.build.SubcommandData;
 
 /**
- * まとめて行う初期設定。AutoModの推奨値の適用と、ミュートロールの作成。
+ * まとめて行う初期設定。推奨設定の適用、ミュートロールの作成、外部アプリの制限。
  */
 public class SetupCommand extends AdminCommand
 {
@@ -46,20 +49,9 @@ public class SetupCommand extends AdminCommand
             Permission.MESSAGE_ADD_REACTION, Permission.CREATE_PUBLIC_THREADS, Permission.CREATE_PRIVATE_THREADS, 
             Permission.VOICE_CONNECT, Permission.VOICE_SPEAK};
     
-    // /setup automod で入れる推奨値
+    private final static String RECOMMENDED_SUBCOMMAND = "recommended";
+    private final static String AUTOMOD_SUBCOMMAND = "automod";
     private final static String EXTERNAL_APPS_SUBCOMMAND = "externalapps";
-    private final static int DEFAULT_INVITE_STRIKES = 2;
-    private final static int DEFAULT_REFERRAL_STRIKES = 3;
-    private final static int DEFAULT_COPYPASTA_STRIKES = 1;
-    private final static int DEFAULT_DUPLICATE_STRIKES = 1;
-    private final static int DEFAULT_DUPLICATE_DELETE_THRESHOLD = 2;
-    private final static int DEFAULT_DUPLICATE_STRIKE_THRESHOLD = 4;
-    private final static int DEFAULT_MAX_MENTIONS = 10;
-    private final static int DEFAULT_MAX_ROLE_MENTIONS = 4;
-    private final static int DEFAULT_MAX_LINES = 10;
-    private final static int DEFAULT_RAID_JOINS = 10;
-    private final static int DEFAULT_RAID_SECONDS = 10;
-    private final static char DEFAULT_DEHOIST_CHARACTER = '!';
     
     public SetupCommand(Vortex vortex)
     {
@@ -70,7 +62,8 @@ public class SetupCommand extends AdminCommand
     public SlashCommandData data()
     {
         return guildCommand("setup", "Sets up a feature with recommended settings").addSubcommands(
-            new SubcommandData("automod", "Enables the recommended automod settings; settings already made are kept"),
+            new SubcommandData(RECOMMENDED_SUBCOMMAND, "Enables the recommended punishments and automod settings; settings already made are kept"),
+            new SubcommandData(AUTOMOD_SUBCOMMAND, "Enables the recommended automod settings; settings already made are kept"),
             new SubcommandData("muterole", "Creates the 'Muted' role (or updates the existing one) and denies it in every channel"),
             new SubcommandData(EXTERNAL_APPS_SUBCOMMAND, "Removes the Use External Apps permission from @everyone to stop spam through user-installed apps")
         );
@@ -80,9 +73,9 @@ public class SetupCommand extends AdminCommand
     public void execute(SlashCommandInteractionEvent event)
     {
         Localizer t = text(event);
-        if(event.getSubcommandName().equals("automod"))
+        if(event.getSubcommandName().equals(RECOMMENDED_SUBCOMMAND) || event.getSubcommandName().equals(AUTOMOD_SUBCOMMAND))
         {
-            event.reply(setUpAutomod(t, event.getGuild())).queue();
+            applyRecommended(event, event.getSubcommandName().equals(RECOMMENDED_SUBCOMMAND));
             return;
         }
         if(event.getSubcommandName().equals(EXTERNAL_APPS_SUBCOMMAND))
@@ -130,62 +123,76 @@ public class SetupCommand extends AdminCommand
                 failure -> event.reply(Replies.error(t.text("setup.externalAppsFailed"))).queue());
     }
     
-    private String setUpAutomod(Localizer t, Guild guild)
+    /**
+     * @param withPunishments 処罰も推奨設定で埋めるならtrue。falseならAutoModだけを設定する
+     */
+    private void applyRecommended(SlashCommandInteractionEvent event, boolean withPunishments)
     {
-        if(!vortex.getDatabase().actions.hasPunishments(guild))
-            return Replies.error(t.text("setup.needsPunishment"));
-        AutomodManager automod = vortex.getDatabase().automod;
-        AutomodSettings current = automod.getSettings(guild);
-        List<String> applied = new ArrayList<>();
-        if(current.inviteStrikes == 0)
+        Localizer t = text(event);
+        Guild guild = event.getGuild();
+        GuildConfigService config = vortex.getGuildConfigService();
+        boolean hadPunishments = vortex.getDatabase().actions.hasPunishments(guild);
+        if(!withPunishments && !hadPunishments)
         {
-            automod.setInviteStrikes(guild, DEFAULT_INVITE_STRIKES);
-            applied.add(t.text("setup.invites", DEFAULT_INVITE_STRIKES));
+            event.reply(Replies.error(t.text("setup.needsPunishment"))).queue();
+            return;
         }
-        if(current.refStrikes == 0)
+        AutomodConfig before = config.automod(guild);
+        try
         {
-            automod.setRefStrikes(guild, DEFAULT_REFERRAL_STRIKES);
-            applied.add(t.text("setup.referrals", DEFAULT_REFERRAL_STRIKES));
+            if(withPunishments)
+                config.applyRecommended(guild);
+            else
+                config.applyRecommendedAutomod(guild);
         }
-        if(!current.useAntiDuplicate())
+        catch(InvalidSettingException invalid)
         {
-            automod.setDupeSettings(guild, DEFAULT_DUPLICATE_STRIKES, DEFAULT_DUPLICATE_DELETE_THRESHOLD, DEFAULT_DUPLICATE_STRIKE_THRESHOLD);
-            applied.add(t.text("setup.duplicates", DEFAULT_DUPLICATE_DELETE_THRESHOLD, DEFAULT_DUPLICATE_STRIKES, DEFAULT_DUPLICATE_STRIKE_THRESHOLD));
+            event.reply(Replies.error(invalid.describe(t))).queue();
+            return;
         }
-        if(current.copypastaStrikes == 0)
+        List<String> enabled = enabledRules(t, before, config.automod(guild));
+        if(enabled.isEmpty() && hadPunishments)
         {
-            automod.setCopypastaStrikes(guild, DEFAULT_COPYPASTA_STRIKES);
-            applied.add(t.text("setup.copypastas", DEFAULT_COPYPASTA_STRIKES));
+            event.reply(Replies.success(t.text("setup.nothingToChange"))).queue();
+            return;
         }
-        if(current.maxMentions == 0)
-        {
-            automod.setMaxMentions(guild, DEFAULT_MAX_MENTIONS);
-            applied.add(t.text("setup.maxMentions", DEFAULT_MAX_MENTIONS));
-        }
-        if(current.maxRoleMentions == 0)
-        {
-            automod.setMaxRoleMentions(guild, DEFAULT_MAX_ROLE_MENTIONS);
-            applied.add(t.text("setup.maxRoleMentions", DEFAULT_MAX_ROLE_MENTIONS));
-        }
-        if(current.maxLines == 0)
-        {
-            automod.setMaxLines(guild, DEFAULT_MAX_LINES);
-            applied.add(t.text("setup.maxLines", DEFAULT_MAX_LINES));
-        }
-        if(!current.useAutoRaidMode())
-        {
-            automod.setAutoRaidMode(guild, DEFAULT_RAID_JOINS, DEFAULT_RAID_SECONDS);
-            applied.add(t.text("setup.autoRaid", DEFAULT_RAID_JOINS, DEFAULT_RAID_SECONDS));
-        }
-        if(current.dehoistChar == (char)0)
-        {
-            automod.setDehoistChar(guild, DEFAULT_DEHOIST_CHARACTER);
-            applied.add(t.text("setup.dehoist", DEFAULT_DEHOIST_CHARACTER));
-        }
-        StringBuilder message = new StringBuilder(t.text("setup.automodComplete"));
-        applied.forEach(line -> message.append("\n").append(Constants.SUCCESS).append(" ").append(line));
+        StringBuilder message = new StringBuilder(t.text(withPunishments ? "setup.recommendedComplete" : "setup.automodComplete"));
+        enabled.forEach(line -> message.append("\n").append(Constants.SUCCESS).append(" ").append(line));
         message.append("\n").append(Constants.WARNING).append(" ").append(t.text("setup.automodSkipped"));
-        return message.toString();
+        if(withPunishments && config.logChannel(guild, LogType.MOD) == null)
+            message.append("\n").append(Constants.WARNING).append(" ").append(t.text("setup.noModLog"));
+        event.reply(message.toString())
+                .setEmbeds(new EmbedBuilder().setColor(guild.getSelfMember().getColor())
+                        .addField(vortex.getDatabase().actions.getAllPunishmentsDisplay(guild, t))
+                        .build())
+                .queue();
+    }
+    
+    /**
+     * @return before では無効で、after で有効になったルールの説明
+     */
+    private static List<String> enabledRules(Localizer t, AutomodConfig before, AutomodConfig after)
+    {
+        List<String> enabled = new ArrayList<>();
+        if(before.inviteStrikes() != after.inviteStrikes())
+            enabled.add(t.text("setup.invites", after.inviteStrikes()));
+        if(before.referralStrikes() != after.referralStrikes())
+            enabled.add(t.text("setup.referrals", after.referralStrikes()));
+        if(before.duplicateStrikes() != after.duplicateStrikes())
+            enabled.add(t.text("setup.duplicates", after.duplicateDeleteThreshold(), after.duplicateStrikes(), after.duplicateStrikeThreshold()));
+        if(before.copypastaStrikes() != after.copypastaStrikes())
+            enabled.add(t.text("setup.copypastas", after.copypastaStrikes()));
+        if(before.maxMentions() != after.maxMentions())
+            enabled.add(t.text("setup.maxMentions", after.maxMentions()));
+        if(before.maxRoleMentions() != after.maxRoleMentions())
+            enabled.add(t.text("setup.maxRoleMentions", after.maxRoleMentions()));
+        if(before.maxLines() != after.maxLines())
+            enabled.add(t.text("setup.maxLines", after.maxLines()));
+        if(before.raidJoins() != after.raidJoins())
+            enabled.add(t.text("setup.autoRaid", after.raidJoins(), after.raidSeconds()));
+        if(!before.dehoistCharacter().equals(after.dehoistCharacter()))
+            enabled.add(t.text("setup.dehoist", after.dehoistCharacter()));
+        return enabled;
     }
     
     /**

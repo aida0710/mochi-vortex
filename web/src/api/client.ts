@@ -97,6 +97,11 @@ export function saveGeneral(guildId: string, general: GeneralConfig): Promise<Gu
   return put(`/api/guilds/${guildId}/general`, general);
 }
 
+/** 処罰とAutoModの、まだ設定されていない項目を推奨設定で埋める */
+export function applyRecommended(guildId: string): Promise<GuildConfig> {
+  return request<GuildConfig>(`/api/guilds/${guildId}/recommended`, { method: 'POST', headers: CSRF_HEADER });
+}
+
 export function saveAutomod(guildId: string, automod: AutomodConfig): Promise<GuildConfig> {
   return put(`/api/guilds/${guildId}/automod`, automod);
 }

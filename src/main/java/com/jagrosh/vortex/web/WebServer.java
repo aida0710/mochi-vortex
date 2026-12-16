@@ -108,6 +108,7 @@ public class WebServer
             });
             javalin.routes.put("/api/guilds/{guildId}/general", context -> 
                     save(context, guild -> api.writeGeneral(guild, context.bodyAsClass(GeneralConfig.class))));
+            javalin.routes.post("/api/guilds/{guildId}/recommended", context -> save(context, guild -> api.config().applyRecommended(guild)));
             javalin.routes.put("/api/guilds/{guildId}/automod", context -> 
                     save(context, guild -> api.config().setAutomod(guild, context.bodyAsClass(AutomodConfig.class))));
             javalin.routes.put("/api/guilds/{guildId}/spam-rules", context -> 

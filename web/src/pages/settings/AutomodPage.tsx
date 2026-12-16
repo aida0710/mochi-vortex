@@ -24,7 +24,7 @@ const MAX_RAID_SECONDS = 3600;
 // 名前の先頭にあると直す対象になる記号（OtherUtil.DEHOIST_ORIGINAL）。後ろの文字ほど対象が広い
 const DEHOIST_CHARACTERS = ['!', '"', '#', '$', '%', '&', "'", '(', ')', '*', '+', ',', '-', '.', '/'];
 
-// スイッチをオンにしたときに入れる値（/setup automod の推奨値）
+// スイッチをオンにしたときに入れる値（サーバーの RecommendedSettings と同じ。@everyone は推奨に含まれないので画面だけの値）
 const DEFAULTS = {
   inviteStrikes: 2,
   referralStrikes: 3,
