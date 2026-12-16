@@ -260,6 +260,7 @@ Webページでの認証を設定する
 
 推奨設定で機能を有効にする
 
+- `/setup recommended`: 処罰とAutoModを推奨設定で有効にする（設定済みの項目は変更しない）
 - `/setup automod`: AutoModを推奨設定で有効にする（設定済みの項目は変更しない）
 - `/setup muterole`: 「Muted」ロールを作成または更新し、全チャンネルでの発言を禁止する
 - `/setup externalapps`: @everyoneから「外部のアプリを使用」の権限を外し、外部のアプリによるスパムを防ぐ

@@ -45,6 +45,9 @@ export type PunishmentAction = (typeof PUNISHMENT_ACTIONS)[number];
 /** minutes は MUTE と BAN の期間（分）。0 は無期限 */
 export type Punishment = { strikes: number; action: PunishmentAction; minutes: number };
 
+/** 推奨設定を適用したあとの設定。設定済みの項目は、いまの値のまま入る */
+export type RecommendedConfig = { punishments: Punishment[]; automod: AutomodConfig };
+
 export type FilterDefinition = { name: string; strikes: number; content: string };
 
 export type IgnoreConfig = { roleIds: string[]; channelIds: string[] };
@@ -139,4 +142,5 @@ export type GuildConfig = {
   customMessages: CustomMessagesConfig;
   customMessageEvents: CustomMessageEventOption[];
   newMemberRestrictions: NewMemberRestrictions;
+  recommended: RecommendedConfig;
 };

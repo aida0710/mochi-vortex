@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { LOG_TYPES } from '../../api/types';
 import { formatMinutes } from '../../config/duration';
 import { useGuildConfig } from '../../config/GuildConfigContext';
@@ -5,7 +6,7 @@ import { isTimedAction } from '../../config/punishmentAction';
 import { Card } from '../../ui/Card';
 import { PageHeader } from '../../ui/PageHeader';
 import { useI18n } from '../../i18n/I18nContext';
-import { NoPunishmentsCallout } from './NoPunishmentsCallout';
+import { RecommendedCard } from './RecommendedCard';
 
 // AutoModの基本ルールの数（招待、リファラル、連投、行数、メンション、@everyone、コピペ、自動レイドモード、名前）
 const BASIC_RULE_COUNT = 9;
@@ -14,6 +15,9 @@ export function OverviewPage() {
   const { config } = useGuildConfig();
   const { t } = useI18n();
   const { automod, general } = config;
+  // 設定を始めていないサーバーでは一番上に、意図して無効にしているルールがあるサーバーでは一番下に出す。
+  // 適用の結果を同じ場所に出せるよう、ページを開いたときに決める
+  const [isRecommendedFirst] = useState(config.punishments.length === 0);
   const enabledRules = [
     automod.inviteStrikes > 0,
     automod.referralStrikes > 0,
@@ -29,7 +33,7 @@ export function OverviewPage() {
   return (
     <>
       <PageHeader title={t.overview.title} lead={t.overview.lead(config.guild.name)} />
-      <NoPunishmentsCallout />
+      {isRecommendedFirst && <RecommendedCard />}
       <div className="stat-grid">
         <Card>
           <div className="stat-number">
@@ -103,6 +107,7 @@ export function OverviewPage() {
           </table>
         </Card>
       )}
+      {!isRecommendedFirst && <RecommendedCard />}
     </>
   );
 }

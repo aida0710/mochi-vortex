@@ -323,6 +323,27 @@ public class GuildConfigService
             throw new InvalidSettingException("linkResolverUnavailable");
     }
     
+    // ---- 推奨設定
+    
+    /**
+     * 処罰とAutoModの、まだ設定されていない項目を推奨設定で埋める。
+     */
+    public void applyRecommended(Guild guild)
+    {
+        // 処罰が無いとAutoModの検査を有効にできないので、処罰を先に入れる
+        if(!vortex.getDatabase().actions.hasPunishments(guild))
+            replacePunishments(guild, RecommendedSettings.fillInPunishments(punishments(guild)));
+        applyRecommendedAutomod(guild);
+    }
+    
+    /**
+     * AutoModの、まだ有効にされていない検査を推奨値で有効にする。
+     */
+    public void applyRecommendedAutomod(Guild guild)
+    {
+        setAutomod(guild, RecommendedSettings.fillInAutomod(automod(guild)));
+    }
+    
     // ---- 追加の検査
     
     /**
