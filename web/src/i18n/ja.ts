@@ -23,6 +23,7 @@ export const ja = {
       '処罰が設定されていません。ストライクが累積しても処罰は実行されず、ストライクを付与するルールも新たに有効にできません。',
     setPunishments: '処罰を設定',
     missingPermissions: '（権限不足）',
+    hiddenChannel: '（閲覧権限のないチャンネル）',
   },
   save: {
     dirty: '未保存の変更があります',
@@ -141,7 +142,6 @@ export const ja = {
     event: 'イベント',
     channel: '送信先',
     chooseChannel: 'チャンネルを選択',
-    hiddenChannel: '（閲覧権限のないチャンネル）',
     directMessage: '参加した本人へのDM',
     directMessageNote: 'DMの受信を許可していないメンバーには届きません。レイドモード中は送信しません。',
     template: 'メッセージ',

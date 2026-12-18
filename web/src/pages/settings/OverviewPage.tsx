@@ -64,10 +64,12 @@ export function OverviewPage() {
           </thead>
           <tbody>
             <tr>
-              <td>{modLogChannel ? `#${modLogChannel.name}` : '—'}</td>
+              <td>{modLogChannel ? `#${modLogChannel.name}` : general.modLogChannelId ? t.common.hiddenChannel : '—'}</td>
               <td>
-                {!modLogChannel ? (
+                {!general.modLogChannelId ? (
                   <span className="badge off">{t.overview.logNotSet}</span>
+                ) : !modLogChannel ? (
+                  '—'
                 ) : modLogChannel.canHoldLog ? (
                   <span className="badge">{t.overview.logEnabled}</span>
                 ) : (

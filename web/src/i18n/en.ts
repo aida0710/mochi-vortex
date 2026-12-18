@@ -23,6 +23,7 @@ export const en: Catalog = {
     noPunishments: 'No punishments are set. Strikes have no effect, and rules that give strikes cannot be newly enabled.',
     setPunishments: 'Set up punishments',
     missingPermissions: ' (missing permissions)',
+    hiddenChannel: '(a channel you cannot view)',
   },
   save: {
     dirty: 'You have unsaved changes',
@@ -141,7 +142,6 @@ export const en: Catalog = {
     event: 'Event',
     channel: 'Channel',
     chooseChannel: 'Choose a channel',
-    hiddenChannel: '(a channel you cannot view)',
     directMessage: 'Direct message to the new member',
     directMessageNote: 'Members who do not accept direct messages will not receive it. Nothing is sent while raid mode is on.',
     template: 'Message',

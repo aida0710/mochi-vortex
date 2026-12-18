@@ -73,7 +73,7 @@ export function CustomMessageEditor({ number, message, onChange, onDelete }: Cus
           <select value={message.directMessage ? DIRECT_MESSAGE : (message.channelId ?? '')} onChange={(event) => changeDestination(event.target.value)}>
             <option value="">{c.chooseChannel}</option>
             {message.event === DIRECT_MESSAGE_EVENT && <option value={DIRECT_MESSAGE}>{c.directMessage}</option>}
-            {isChannelHidden && <option value={message.channelId!}>{c.hiddenChannel}</option>}
+            {isChannelHidden && <option value={message.channelId!}>{t.common.hiddenChannel}</option>}
             <TextChannelOptions channels={config.channels} />
           </select>
         </label>
