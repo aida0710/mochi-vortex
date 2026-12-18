@@ -78,7 +78,7 @@ docker compose up -d
 docker compose logs -f
 ```
 
-ログに`Registered 48 slash commands`のような行が出力されれば、起動は完了です。データベース、ログ、アバターの画像は、Dockerのボリューム（`vortex-data`、`vortex-logs`、`vortex-avatars`）に保存されます。
+ログに`Registered 49 slash commands`のような行が出力されれば、起動は完了です。データベース、ログ、アバターの画像は、Dockerのボリューム（`vortex-data`、`vortex-logs`、`vortex-avatars`）に保存されます。
 
 ### サーバーへのデプロイ
 

@@ -20,6 +20,7 @@ import com.jagrosh.vortex.custommessage.CustomMessage;
 import com.jagrosh.vortex.custommessage.CustomMessageEvent;
 import com.jagrosh.vortex.custommessage.CustomMessageService;
 import com.jagrosh.vortex.custommessage.MessageTemplate;
+import com.jagrosh.vortex.custommessage.StandardLogGroup;
 import com.jagrosh.vortex.i18n.Localizer;
 import java.util.Arrays;
 import java.util.List;
@@ -59,6 +60,14 @@ public class CustomMessageApi
      */
     public record EventOption(String event, List<String> variables, String initialTemplate) {}
     
+    /**
+     * 設定画面の「標準のログ」で選ぶ、記録する内容。
+     *
+     * @param group  StandardLogGroup の key
+     * @param events まとめて追加するイベント（CustomMessageEvent の key）
+     */
+    public record StandardLogGroupOption(String group, List<String> events) {}
+    
     public CustomMessagesConfig read(Guild guild)
     {
         List<CustomMessageConfig> messages = service.messages(guild).stream()
@@ -74,7 +83,14 @@ public class CustomMessageApi
         return Arrays.stream(CustomMessageEvent.values())
                 .map(event -> new EventOption(event.key, 
                         event.variables.stream().map(variable -> variable.name).collect(Collectors.toList()), 
-                        t.text("custommessage.initial." + event.key)))
+                        event.initialTemplate(t).text()))
+                .collect(Collectors.toList());
+    }
+    
+    public static List<StandardLogGroupOption> standardLogGroups()
+    {
+        return Arrays.stream(StandardLogGroup.values())
+                .map(group -> new StandardLogGroupOption(group.key, group.events.stream().map(event -> event.key).collect(Collectors.toList())))
                 .collect(Collectors.toList());
     }
     

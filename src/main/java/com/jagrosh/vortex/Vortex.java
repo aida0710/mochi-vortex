@@ -37,6 +37,7 @@ import com.jagrosh.vortex.i18n.Language;
 import com.jagrosh.vortex.i18n.Localizer;
 import com.jagrosh.vortex.i18n.Messages;
 import com.jagrosh.vortex.custommessage.CustomMessageDispatcher;
+import com.jagrosh.vortex.custommessage.CustomMessageService;
 import com.jagrosh.vortex.logging.MessageCache;
 import com.jagrosh.vortex.logging.ModLogger;
 import com.jagrosh.vortex.moderation.ModerationService;
@@ -84,6 +85,7 @@ public class Vortex
     private final ShardManager shards;
     private final ModLogger modlog;
     private final CustomMessageDispatcher customMessageDispatcher;
+    private final CustomMessageService customMessageService;
     private final MessageCache messages;
     private final AutoMod automod;
     private final StrikeHandler strikehandler;
@@ -113,6 +115,7 @@ public class Vortex
                                        config.getString("database.password"));
         modlog = new ModLogger(this);
         customMessageDispatcher = new CustomMessageDispatcher(this, config);
+        customMessageService = new CustomMessageService(database.customMessages, database.toggles);
         messages = new MessageCache();
         automod = new AutoMod(this, config);
         strikehandler = new StrikeHandler(this);
@@ -165,6 +168,7 @@ public class Vortex
         commands.add(new VoiceMoveCommand(vortex));
         commands.add(new SettingsCommand(vortex));
         commands.add(new ModLogChannelCommand(vortex));
+        commands.add(new CustomMessageCommand(vortex));
         commands.add(new TimezoneCommand(vortex));
         commands.add(new ModeratorRoleCommand(vortex));
         commands.add(new MutedRoleCommand(vortex));
@@ -206,6 +210,11 @@ public class Vortex
     public ModLogger getModLogger()
     {
         return modlog;
+    }
+    
+    public CustomMessageService getCustomMessageService()
+    {
+        return customMessageService;
     }
     
     public CustomMessageDispatcher getCustomMessageDispatcher()

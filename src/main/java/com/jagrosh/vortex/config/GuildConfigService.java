@@ -347,6 +347,14 @@ public class GuildConfigService
     // ---- 新規メンバーの制限
     
     /**
+     * @return 有効な制限から、禁止する時間（分）への対応。無効な制限は入らない
+     */
+    public Map<NewMemberRestriction, Integer> newMemberRestrictions(Guild guild)
+    {
+        return vortex.getDatabase().newMemberRestrictions.getMinutes(guild);
+    }
+    
+    /**
      * @param minutes 参加してから禁止する時間（分）。0か、入っていない制限は無効にする
      */
     public void replaceNewMemberRestrictions(Guild guild, Map<NewMemberRestriction, Integer> minutes)

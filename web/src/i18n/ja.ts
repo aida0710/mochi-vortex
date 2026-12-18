@@ -1,5 +1,10 @@
-import type { CustomMessageEventName, NewMemberRestrictionName, PunishmentAction, TemplateVariableName } from '../api/types';
-import type { StandardLogGroupName } from '../config/standardLogs';
+import type {
+  CustomMessageEventName,
+  NewMemberRestrictionName,
+  PunishmentAction,
+  StandardLogGroupName,
+  TemplateVariableName,
+} from '../api/types';
 
 /** 画面の文言（日本語）。ほかの言語の一覧は、この形（Catalog）に合わせる */
 export const ja = {

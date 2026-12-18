@@ -108,6 +108,12 @@ export type CustomMessageEventOption = {
   initialTemplate: string;
 };
 
+/** 標準のログの、記録する内容の名前（サーバーの StandardLogGroup の key） */
+export type StandardLogGroupName = 'messages' | 'members' | 'voice' | 'avatar';
+
+/** 標準のログで、記録する内容ごとに追加するイベント。並びは追加する順で、画面のチェックボックスの並び */
+export type StandardLogGroupOption = { group: StandardLogGroupName; events: CustomMessageEventName[] };
+
 /** 新規メンバーの制限の名前（サーバーの NewMemberRestriction の key） */
 export const NEW_MEMBER_RESTRICTIONS = ['messages', 'links', 'attachments', 'mentions'] as const;
 export type NewMemberRestrictionName = (typeof NEW_MEMBER_RESTRICTIONS)[number];
@@ -139,6 +145,7 @@ export type GuildConfig = {
   spamRules: SpamRules;
   customMessages: CustomMessagesConfig;
   customMessageEvents: CustomMessageEventOption[];
+  standardLogGroups: StandardLogGroupOption[];
   newMemberRestrictions: NewMemberRestrictions;
   recommended: RecommendedConfig;
 };

@@ -1,5 +1,10 @@
-import type { CustomMessageEventName, NewMemberRestrictionName, PunishmentAction, TemplateVariableName } from '../api/types';
-import type { StandardLogGroupName } from '../config/standardLogs';
+import type {
+  CustomMessageEventName,
+  NewMemberRestrictionName,
+  PunishmentAction,
+  StandardLogGroupName,
+  TemplateVariableName,
+} from '../api/types';
 import type { Catalog } from './ja';
 
 /** 画面の文言（英語） */

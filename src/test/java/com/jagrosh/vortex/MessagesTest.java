@@ -130,7 +130,10 @@ public class MessagesTest
         for(Action action: LOGGED_ACTIONS)
             keys.add("logverb." + action.name());
         for(CustomMessageEvent event: CustomMessageEvent.values())
+        {
             keys.add("custommessage.initial." + event.key);
+            keys.add("custommessage.event." + event.key);
+        }
         for(NewMemberRestriction restriction: NewMemberRestriction.values())
         {
             keys.add("newMember.name." + restriction.key);

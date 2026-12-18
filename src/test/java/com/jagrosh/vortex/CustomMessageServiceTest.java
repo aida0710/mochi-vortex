@@ -20,9 +20,15 @@ import com.jagrosh.vortex.custommessage.CustomMessage;
 import com.jagrosh.vortex.custommessage.CustomMessageEvent;
 import com.jagrosh.vortex.custommessage.CustomMessageService;
 import com.jagrosh.vortex.custommessage.MessageTemplate;
+import com.jagrosh.vortex.custommessage.StandardLogGroup;
 import com.jagrosh.vortex.database.Database;
+import com.jagrosh.vortex.i18n.Language;
+import com.jagrosh.vortex.i18n.Localizer;
+import com.jagrosh.vortex.i18n.Messages;
 import java.lang.reflect.Proxy;
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -48,6 +54,7 @@ public class CustomMessageServiceTest
     private final Member editor = memberWith(Set.of(Permission.VIEW_CHANNEL));
     private final Member editorWhoCanMention = memberWith(Set.of(Permission.VIEW_CHANNEL, Permission.MESSAGE_MENTION_EVERYONE));
     private final Guild guild = guild();
+    private final Localizer japanese = new Localizer(new Messages(), Language.JAPANESE);
     private Database database;
     private CustomMessageService service;
     
@@ -140,6 +147,100 @@ public class CustomMessageServiceTest
             service.replaceMessages(guild, editor, List.of());
         }
         service.replaceMessages(guild, editor, List.of(join("{mention} <@&" + MENTIONABLE_ROLE_ID + ">")));
+    }
+    
+    @Test
+    public void oneMessageCanBeAddedReplacedAndRemovedByItsNumber()
+    {
+        service.addMessage(guild, editor, join("{user}"));
+        service.addMessage(guild, editor, message(CustomMessageEvent.MEMBER_LEAVE, "{roles}"));
+        assertEquals(join("{user}"), service.message(guild, 1));
+        
+        service.replaceMessage(guild, editor, 1, join("{user}"), join("{mention}"));
+        assertEquals(List.of(join("{mention}"), message(CustomMessageEvent.MEMBER_LEAVE, "{roles}")), service.messages(guild));
+        
+        assertEquals(join("{mention}"), service.removeMessage(guild, 1));
+        assertEquals(List.of(message(CustomMessageEvent.MEMBER_LEAVE, "{roles}")), service.messages(guild));
+        assertThrows(InvalidSettingException.class, () -> service.removeMessage(guild, 2));
+        assertThrows(InvalidSettingException.class, () -> service.message(guild, 0));
+    }
+    
+    @Test
+    public void replacingIsRejectedWhenTheMessageChangedMeanwhile()
+    {
+        service.replaceMessages(guild, editor, List.of(join("{user}"), join("{server}")));
+        // 1件目を変えようとしているあいだに、別の操作で1件目が消えた
+        service.removeMessage(guild, 1);
+        assertThrows(InvalidSettingException.class, () -> service.replaceMessage(guild, editor, 1, join("{user}"), join("{mention}")));
+        assertThrows(InvalidSettingException.class, () -> service.replaceMessage(guild, editor, 2, join("{user}"), join("{mention}")));
+        assertEquals(List.of(join("{server}")), service.messages(guild));
+    }
+    
+    @Test
+    public void oneStaleMessageDoesNotBlockChangesToTheOthers()
+    {
+        // 保存したあとでチャンネルが削除された登録
+        CustomMessage stale = new CustomMessage(CustomMessageEvent.MEMBER_JOIN, DELETED_CHANNEL_ID, false, new MessageTemplate("{user}"));
+        database.customMessages.replaceMessages(guild, List.of(stale, join("{user}")));
+        service.addMessage(guild, editor, join("{mention}"));
+        service.replaceMessage(guild, editor, 2, join("{user}"), join("{server}"));
+        service.addStandardLogs(guild, editor, CHANNEL_ID, EnumSet.of(StandardLogGroup.AVATAR), japanese);
+        assertEquals(List.of(stale, join("{server}"), join("{mention}"), message(CustomMessageEvent.AVATAR_CHANGE, 
+                CustomMessageEvent.AVATAR_CHANGE.initialTemplate(japanese).text())), service.messages(guild));
+    }
+    
+    @Test
+    public void addedMessageIsValidatedLikeTheSettingsPage()
+    {
+        assertThrows(InvalidSettingException.class, () -> service.addMessage(guild, editor, join("{roles}")));
+        assertThrows(InvalidSettingException.class, () -> service.addMessage(guild, editor, direct(CustomMessageEvent.MEMBER_LEAVE)));
+        assertEquals(List.of(), service.messages(guild));
+    }
+    
+    @Test
+    public void everythingButTheTextIsCheckedBeforeTheTextIsEntered()
+    {
+        service.checkExceptTemplate(guild, editor, join(""), 1);
+        service.checkExceptTemplate(guild, editor, direct(CustomMessageEvent.MEMBER_JOIN), 1);
+        assertThrows(InvalidSettingException.class, () -> service.checkExceptTemplate(guild, editor, direct(CustomMessageEvent.VOICE_JOIN), 1));
+        assertThrows(InvalidSettingException.class, () -> service.checkExceptTemplate(guild, memberWith(Set.of()), join(""), 1));
+        assertThrows(InvalidSettingException.class, 
+                () -> service.checkExceptTemplate(guild, editor, join(""), CustomMessageService.MAX_MESSAGES + 1));
+    }
+    
+    @Test
+    public void standardLogsAreAddedInOrderWithTheInitialTexts()
+    {
+        List<CustomMessage> added = service.addStandardLogs(guild, editor, CHANNEL_ID, EnumSet.of(StandardLogGroup.VOICE, StandardLogGroup.MESSAGES), japanese);
+        List<CustomMessageEvent> expected = new ArrayList<>(StandardLogGroup.MESSAGES.events);
+        expected.addAll(StandardLogGroup.VOICE.events);
+        assertEquals(expected, added.stream().map(CustomMessage::event).toList());
+        assertEquals(added, service.messages(guild));
+        for(CustomMessage message: added)
+            assertEquals(message.event().initialTemplate(japanese), message.template());
+    }
+    
+    @Test
+    public void standardLogsAlreadyRegisteredForTheChannelAreSkipped()
+    {
+        service.replaceMessages(guild, editor, List.of(message(CustomMessageEvent.VOICE_JOIN, "{user} {channel}"), direct(CustomMessageEvent.MEMBER_JOIN)));
+        List<CustomMessage> added = service.addStandardLogs(guild, editor, CHANNEL_ID, EnumSet.of(StandardLogGroup.VOICE, StandardLogGroup.MEMBERS), japanese);
+        // 本人へのDMは別の送信先なので、チャンネルへの参加のログは足す
+        assertEquals(List.of(CustomMessageEvent.MEMBER_JOIN, CustomMessageEvent.MEMBER_LEAVE, CustomMessageEvent.NAME_CHANGE, 
+                CustomMessageEvent.DISPLAY_NAME_CHANGE, CustomMessageEvent.VOICE_MOVE, CustomMessageEvent.VOICE_LEAVE), 
+                added.stream().map(CustomMessage::event).toList());
+        assertEquals(List.of(), service.addStandardLogs(guild, editor, CHANNEL_ID, EnumSet.of(StandardLogGroup.VOICE), japanese));
+    }
+    
+    @Test
+    public void standardLogsOverTheLimitAreNotAddedAtAll()
+    {
+        List<CustomMessage> saved = Collections.nCopies(CustomMessageService.MAX_MESSAGES - 1, join("{user}"));
+        service.replaceMessages(guild, editor, saved);
+        assertThrows(InvalidSettingException.class, 
+                () -> service.addStandardLogs(guild, editor, CHANNEL_ID, EnumSet.of(StandardLogGroup.VOICE), japanese));
+        assertEquals(saved, service.messages(guild));
+        assertEquals(1, service.addStandardLogs(guild, editor, CHANNEL_ID, EnumSet.of(StandardLogGroup.AVATAR), japanese).size());
     }
     
     private void assertRejected(Member editor, List<CustomMessage> messages)
