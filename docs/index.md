@@ -14,7 +14,7 @@ Mochi Vortexは、Discordサーバーの荒らし対策とモデレーション�
 ## 初期設定
 
 1. [導入](setup.md)の手順で、Botをサーバーに追加します。
-2. `/log`でモデレーションログの出力先を設定します（例: `/log type:Moderation Logs channel:#mod-log`）。
+2. `/modlog`でモデレーションログの出力先を設定します（例: `/modlog channel:#mod-log`）。メッセージの編集・削除やメンバーの参加・退出も記録する場合は、Webの設定画面の「カスタムメッセージ」で[標準のログ](logs.md#標準のログ)を追加します。
 3. `/setup recommended`で、処罰とAutoModを[推奨設定](automod.md#推奨設定)で有効にします。Webの設定画面の「概要」からも適用できます。
 4. `/settings`で現在の設定を確認します。
 
