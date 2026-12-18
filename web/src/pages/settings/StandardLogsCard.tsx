@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import type { CustomMessage } from '../../api/types';
+import type { CustomMessage, StandardLogGroupName } from '../../api/types';
 import { useGuildConfig } from '../../config/GuildConfigContext';
-import { STANDARD_LOG_GROUP_NAMES, buildStandardLogMessages, type StandardLogGroupName } from '../../config/standardLogs';
+import { buildStandardLogMessages } from '../../config/standardLogs';
 import { toggled } from '../../config/toggled';
 import { Card } from '../../ui/Card';
 import { SettingRow } from '../../ui/SettingRow';
@@ -23,10 +23,18 @@ export function StandardLogsCard({ messages, maxMessages, onAdd }: StandardLogsC
   const c = t.customMessages;
   const s = c.standardLogs;
   const [channelId, setChannelId] = useState('');
-  const [groups, setGroups] = useState<StandardLogGroupName[]>(STANDARD_LOG_GROUP_NAMES);
+  const [groups, setGroups] = useState<StandardLogGroupName[]>(() => config.standardLogGroups.map((option) => option.group));
   const [addedCount, setAddedCount] = useState<number | null>(null);
 
-  const toAdd = channelId ? buildStandardLogMessages({ groups, channelId, existing: messages, eventOptions: config.customMessageEvents }) : [];
+  const toAdd = channelId
+    ? buildStandardLogMessages({
+        groups,
+        channelId,
+        existing: messages,
+        groupOptions: config.standardLogGroups,
+        eventOptions: config.customMessageEvents,
+      })
+    : [];
   const isAlreadyAdded = channelId !== '' && groups.length > 0 && toAdd.length === 0;
   const isOverLimit = messages.length + toAdd.length > maxMessages;
 
@@ -54,7 +62,7 @@ export function StandardLogsCard({ messages, maxMessages, onAdd }: StandardLogsC
       <fieldset className="standard-log-groups">
         <legend className="setting-label">{s.groups}</legend>
         <div className="check-list wide">
-          {STANDARD_LOG_GROUP_NAMES.map((group) => (
+          {config.standardLogGroups.map(({ group }) => (
             <label key={group}>
               <input
                 type="checkbox"
