@@ -47,7 +47,6 @@ public class LogUtil
     private final static String MODLOG_CASE = " `[%d]`";
     private final static String REASON_HEADING = "\n`[ Reason ]` ";
     
-    private final static String BASICLOG_FORMAT = LOG_TIME + " %s %s";
     
     // Modlog methods
     public static String modlogUserFormat(Localizer t, OffsetDateTime time, ZoneId zone, int caseNum, User moderator, Action action, User target, String reason)
@@ -121,12 +120,6 @@ public class LogUtil
         if(m.getContentRaw().matches(match) && (caseNum!=-1 || m.getContentRaw().endsWith(NO_REASON)))
             return caseNum==-1 ? Integer.parseInt(m.getContentRaw().replaceAll(match, "$1")) : caseNum;
         return 0;
-    }
-    
-    // Basiclog methods
-    public static String basiclogFormat(OffsetDateTime time, ZoneId zone, String emoji, String content)
-    {
-        return String.format(BASICLOG_FORMAT, timeF(time, zone), emoji, content);
     }
     
     public static String logMessagesForwards(String title, List<Message> messages)

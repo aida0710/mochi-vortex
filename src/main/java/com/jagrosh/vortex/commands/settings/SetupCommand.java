@@ -24,7 +24,6 @@ import com.jagrosh.vortex.commands.Replies;
 import com.jagrosh.vortex.i18n.Localizer;
 import com.jagrosh.vortex.config.AutomodConfig;
 import com.jagrosh.vortex.config.GuildConfigService;
-import com.jagrosh.vortex.config.GuildConfigService.LogType;
 import com.jagrosh.vortex.config.InvalidSettingException;
 import java.util.ArrayList;
 import java.util.List;
@@ -159,7 +158,7 @@ public class SetupCommand extends AdminCommand
         StringBuilder message = new StringBuilder(t.text(withPunishments ? "setup.recommendedComplete" : "setup.automodComplete"));
         enabled.forEach(line -> message.append("\n").append(Constants.SUCCESS).append(" ").append(line));
         message.append("\n").append(Constants.WARNING).append(" ").append(t.text("setup.automodSkipped"));
-        if(withPunishments && config.logChannel(guild, LogType.MOD) == null)
+        if(withPunishments && config.modLogChannel(guild) == null)
             message.append("\n").append(Constants.WARNING).append(" ").append(t.text("setup.noModLog"));
         event.reply(message.toString())
                 .setEmbeds(new EmbedBuilder().setColor(guild.getSelfMember().getColor())

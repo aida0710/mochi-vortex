@@ -24,7 +24,6 @@ import com.jagrosh.vortex.Vortex;
 import com.jagrosh.vortex.config.AutomodConfig;
 import com.jagrosh.vortex.config.GuildConfigService;
 import com.jagrosh.vortex.config.GuildConfigService.FilterDefinition;
-import com.jagrosh.vortex.config.GuildConfigService.LogType;
 import com.jagrosh.vortex.config.GuildConfigService.Punishment;
 import com.jagrosh.vortex.config.InvalidSettingException;
 import com.jagrosh.vortex.config.RecommendedSettings;
@@ -81,7 +80,7 @@ public class GuildConfigApi
     
     /**
      * @param type          TEXT、VOICE、FORUM、CATEGORY など
-     * @param canHoldLog    ログの出力先に選べるならtrue（テキストチャンネルで、Botに必要な権限がある）
+     * @param canHoldLog    モデレーションログやカスタムメッセージの送信先に選べるならtrue（テキストチャンネルで、Botに必要な権限がある）
      */
     public record ChannelOption(String id, String name, String type, boolean canHoldLog) {}
     
@@ -91,11 +90,11 @@ public class GuildConfigApi
     public record RoleOption(String id, String name, String color) {}
     
     /**
-     * @param logChannels ログの種類（mod、message、server、voice、avatar）から出力先のチャンネルIDへの対応。出していない種類は入れない
-     * @param timezone    Asia/Tokyo のようなタイムゾーンのID
-     * @param botLanguage Botがこのサーバーで返す文の言語のコード（設定画面の表示の言語とは別）。nullなら変えない
+     * @param timezone        Asia/Tokyo のようなタイムゾーンのID
+     * @param botLanguage     Botがこのサーバーで返す文の言語のコード（設定画面の表示の言語とは別）。nullなら変えない
+     * @param modLogChannelId モデレーションログの出力先のチャンネルID。出していなければnull
      */
-    public record GeneralConfig(List<String> moderatorRoleIds, String mutedRoleId, String timezone, String botLanguage, Map<String,String> logChannels) {}
+    public record GeneralConfig(List<String> moderatorRoleIds, String mutedRoleId, String timezone, String botLanguage, String modLogChannelId) {}
     
     /**
      * @param action MUTE、KICK、SOFTBAN、SILENTBAN、BAN
@@ -164,19 +163,14 @@ public class GuildConfigApi
     public GuildConfig read(Guild guild, Member viewer)
     {
         GuildSettings settings = vortex.getDatabase().settings.getSettings(guild);
-        Map<String,String> logChannels = new LinkedHashMap<>();
-        for(LogType type: LogType.values())
-        {
-            TextChannel channel = config.logChannel(guild, type);
-            if(channel != null)
-                logChannels.put(type.key, channel.getId());
-        }
+        TextChannel modLogChannel = config.modLogChannel(guild);
         List<String> moderatorRoleIds = vortex.getDatabase().selections.getRoles(guild, GuildSelection.MODERATOR_ROLES).stream()
                 .map(Role::getId).collect(Collectors.toList());
         Role mutedRole = settings.getConfiguredMutedRole(guild);
         Role mutedRoleInUse = settings.getMutedRole(guild);
         GeneralConfig general = new GeneralConfig(moderatorRoleIds, 
-                mutedRole == null ? null : mutedRole.getId(), settings.getTimezone().getId(), config.language(guild).code, logChannels);
+                mutedRole == null ? null : mutedRole.getId(), settings.getTimezone().getId(), config.language(guild).code, 
+                modLogChannel == null ? null : modLogChannel.getId());
         
         List<ChannelOption> channels = guild.getChannels().stream()
                 .filter(channel -> viewer.hasPermission(channel, Permission.VIEW_CHANNEL))
@@ -220,16 +214,10 @@ public class GuildConfigApi
         // 先に全部の値を確かめてから保存する（途中まで保存して失敗、を避ける）
         List<Role> moderatorRoles = roles(guild, general.moderatorRoleIds());
         Role mutedRole = roleOrNull(guild, general.mutedRoleId());
-        Map<LogType,TextChannel> logChannels = new LinkedHashMap<>();
-        Map<String,String> requested = general.logChannels() == null ? Map.of() : general.logChannels();
-        for(LogType type: LogType.values())
-        {
-            String channelId = requested.get(type.key);
-            TextChannel channel = channelId == null || channelId.isEmpty() ? null : guild.getTextChannelById(channelId);
-            if(channelId != null && !channelId.isEmpty() && channel == null)
-                throw new InvalidSettingException("entityMissing");
-            logChannels.put(type, channel);
-        }
+        String modLogChannelId = general.modLogChannelId();
+        TextChannel modLogChannel = modLogChannelId == null || modLogChannelId.isEmpty() ? null : guild.getTextChannelById(modLogChannelId);
+        if(modLogChannelId != null && !modLogChannelId.isEmpty() && modLogChannel == null)
+            throw new InvalidSettingException("entityMissing");
         
         Language botLanguage = general.botLanguage() == null ? null : Language.ofCode(general.botLanguage());
         if(general.botLanguage() != null && botLanguage == null)
@@ -240,12 +228,9 @@ public class GuildConfigApi
         if(botLanguage != null)
             config.setLanguage(guild, botLanguage);
         config.setMutedRole(guild, mutedRole);
-        logChannels.forEach((type, channel) -> 
-        {
-            // 変えていない出力先は、権限の検査をやり直さない（権限が足りなくなったチャンネルがあると、ほかの設定まで保存できなくなる）
-            if(!Objects.equals(config.logChannel(guild, type), channel))
-                config.setLogChannel(guild, type, channel);
-        });
+        // 変えていない出力先は、権限の検査をやり直さない（権限が足りなくなったチャンネルがあると、ほかの設定まで保存できなくなる）
+        if(!Objects.equals(config.modLogChannel(guild), modLogChannel))
+            config.setModLogChannel(guild, modLogChannel);
     }
     
     /**

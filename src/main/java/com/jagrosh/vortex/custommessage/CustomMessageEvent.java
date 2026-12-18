@@ -41,7 +41,9 @@ public enum CustomMessageEvent
     VOICE_MOVE("voiceMove", 9, true, BEFORE, AFTER),
     VOICE_LEAVE("voiceLeave", 10, true, CHANNEL),
     /** 変更前と変更後のアバターを、画像で付ける */
-    AVATAR_CHANGE("avatarChange", 11, true);
+    AVATAR_CHANGE("avatarChange", 11, true),
+    /** AutoModが、リンクの転送先に招待リンクや紹介リンクを見つけたとき。転送の経路を、埋め込みで付ける */
+    LINK_REDIRECT("linkRedirect", 12, true, CHANNEL);
     
     /** APIのキーと、文言のキーに使う名前 */
     public final String key;

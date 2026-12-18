@@ -21,7 +21,6 @@ import com.jagrosh.vortex.commands.AdminCommand;
 import com.jagrosh.vortex.commands.Replies;
 import com.jagrosh.vortex.i18n.Localizer;
 import com.jagrosh.vortex.config.GuildConfigService;
-import com.jagrosh.vortex.config.GuildConfigService.LogType;
 import com.jagrosh.vortex.config.InvalidSettingException;
 import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.entities.channel.ChannelType;
@@ -33,14 +32,13 @@ import net.dv8tion.jda.api.interactions.commands.build.OptionData;
 import net.dv8tion.jda.api.interactions.commands.build.SlashCommandData;
 
 /**
- * ログの出力先のチャンネルを、ログの種類ごとに表示・設定する。
+ * モデレーションログの出力先のチャンネルを表示・設定する。
  */
-public class LogChannelCommand extends AdminCommand
+public class ModLogChannelCommand extends AdminCommand
 {
-    private final static String TYPE_OPTION = "type";
     private final static String CHANNEL_OPTION = "channel";
     private final static String OFF_OPTION = "off";
-    public LogChannelCommand(Vortex vortex)
+    public ModLogChannelCommand(Vortex vortex)
     {
         super(vortex);
     }
@@ -48,14 +46,10 @@ public class LogChannelCommand extends AdminCommand
     @Override
     public SlashCommandData data()
     {
-        OptionData type = new OptionData(OptionType.STRING, TYPE_OPTION, "Which log to view or change", true);
-        for(LogType logType: LogType.values())
-            type.addChoice(logType.englishName, logType.key);
-        return guildCommand("log", "Views or sets the channel a log is sent to")
-                .addOptions(type)
-                .addOptions(new OptionData(OptionType.CHANNEL, CHANNEL_OPTION, "Channel to send the log to (shows the current channel if omitted)", false)
+        return guildCommand("modlog", "Views or sets the channel the moderation log is sent to")
+                .addOptions(new OptionData(OptionType.CHANNEL, CHANNEL_OPTION, "Channel to send the moderation log to (shows the current channel if omitted)", false)
                         .setChannelTypes(ChannelType.TEXT))
-                .addOption(OptionType.BOOLEAN, OFF_OPTION, "Stop sending this log", false);
+                .addOption(OptionType.BOOLEAN, OFF_OPTION, "Stop sending the moderation log", false);
     }
 
     @Override
@@ -63,20 +57,17 @@ public class LogChannelCommand extends AdminCommand
     {
         Localizer t = text(event);
         Guild guild = event.getGuild();
-        GuildConfigService config = vortex.getGuildConfigService();
-        LogType type = LogType.of(event.getOption(TYPE_OPTION, OptionMapping::getAsString));
         TextChannel channel = event.getOption(CHANNEL_OPTION, option -> option.getAsChannel().asTextChannel());
         boolean off = event.getOption(OFF_OPTION, false, OptionMapping::getAsBoolean);
         if(!off && channel == null)
         {
-            event.reply(currentState(t, type, guild)).queue();
+            event.reply(currentState(t, guild)).queue();
             return;
         }
         try
         {
-            config.setLogChannel(guild, type, off ? null : channel);
-            String logName = t.text("log." + type.key + ".name");
-            event.reply(Replies.success(off ? t.text("logchannel.off", logName) : t.text("logchannel.set", logName, channel.getAsMention()))).queue();
+            vortex.getGuildConfigService().setModLogChannel(guild, off ? null : channel);
+            event.reply(Replies.success(off ? t.text("modlogchannel.off") : t.text("modlogchannel.set", channel.getAsMention()))).queue();
         }
         catch(InvalidSettingException invalid)
         {
@@ -84,15 +75,14 @@ public class LogChannelCommand extends AdminCommand
         }
     }
     
-    private String currentState(Localizer t, LogType type, Guild guild)
+    private String currentState(Localizer t, Guild guild)
     {
-        String logName = t.text("log." + type.key + ".name");
-        TextChannel current = vortex.getGuildConfigService().logChannel(guild, type);
+        TextChannel current = vortex.getGuildConfigService().modLogChannel(guild);
         if(current == null)
-            return Replies.warning(t.text("logchannel.notEnabled", logName));
-        String state = Replies.success(t.text("logchannel.current", logName, current.getAsMention()));
+            return Replies.warning(t.text("modlogchannel.notEnabled"));
+        String state = Replies.success(t.text("modlogchannel.current", current.getAsMention()));
         if(!guild.getSelfMember().hasPermission(current, GuildConfigService.LOG_CHANNEL_PERMISSIONS))
-            state += "\n" + Replies.warning(t.text("logchannel.missingPermissions", current.getAsMention()));
+            state += "\n" + Replies.warning(t.text("modlogchannel.missingPermissions", current.getAsMention()));
         return state;
     }
 }

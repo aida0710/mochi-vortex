@@ -21,7 +21,6 @@ import com.jagrosh.vortex.automod.SpamRule;
 import com.jagrosh.vortex.commands.CommandDescriptions;
 import com.jagrosh.vortex.commands.SlashCommand;
 import com.jagrosh.vortex.commands.moderation.UserActionCommand;
-import com.jagrosh.vortex.config.GuildConfigService.LogType;
 import com.jagrosh.vortex.custommessage.CustomMessageEvent;
 import com.jagrosh.vortex.i18n.Language;
 import net.dv8tion.jda.api.interactions.commands.build.SlashCommandData;
@@ -130,8 +129,6 @@ public class MessagesTest
             keys.add("punishment.name." + action.name());
         for(Action action: LOGGED_ACTIONS)
             keys.add("logverb." + action.name());
-        for(LogType type: LogType.values())
-            keys.add("log." + type.key + ".name");
         for(CustomMessageEvent event: CustomMessageEvent.values())
             keys.add("custommessage.initial." + event.key);
         for(NewMemberRestriction restriction: NewMemberRestriction.values())

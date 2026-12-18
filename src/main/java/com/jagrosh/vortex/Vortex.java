@@ -164,7 +164,7 @@ public class Vortex
         commands.add(new VoiceKickCommand(vortex));
         commands.add(new VoiceMoveCommand(vortex));
         commands.add(new SettingsCommand(vortex));
-        commands.add(new LogChannelCommand(vortex));
+        commands.add(new ModLogChannelCommand(vortex));
         commands.add(new TimezoneCommand(vortex));
         commands.add(new ModeratorRoleCommand(vortex));
         commands.add(new MutedRoleCommand(vortex));

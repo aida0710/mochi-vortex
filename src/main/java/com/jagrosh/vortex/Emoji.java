@@ -45,10 +45,4 @@ public class Emoji
     public final static String BADGE_STAFF                = "🔧"; // 🔧
     public final static String BADGE_VERIFIED_DEVELOPER   = "💻"; // 💻
     public final static String BADGE_CERTIFIED_MODERATOR  = "👮"; // 👮
-    
-    // logs
-    public final static String VOICE_JOIN   = "🔊"; // 🔊
-    public final static String VOICE_LEAVE  = "🔇"; // 🔇
-    public final static String VOICE_CHANGE = "🔀"; // 🔀
-    public final static String GIF_AVATAR   = "🎞️"; // 🎞️
 }

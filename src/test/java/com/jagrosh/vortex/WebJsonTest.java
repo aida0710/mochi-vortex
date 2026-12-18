@@ -56,12 +56,12 @@ public class WebJsonTest
     public void generalConfigIsReadFromTheWebPage() throws Exception
     {
         GeneralConfig general = mapper.readValue("{\"moderatorRoleIds\":[\"22\",\"23\"],\"mutedRoleId\":null,\"timezone\":\"Asia/Tokyo\","
-                + "\"logChannels\":{\"mod\":\"12\",\"message\":\"13\"}}", GeneralConfig.class);
+                + "\"modLogChannelId\":\"12\"}", GeneralConfig.class);
         assertEquals(List.of("22", "23"), general.moderatorRoleIds());
         assertNull(general.mutedRoleId());
         assertEquals("Asia/Tokyo", general.timezone());
         assertNull(general.botLanguage());
-        assertEquals("12", general.logChannels().get("mod"));
+        assertEquals("12", general.modLogChannelId());
     }
     
     @Test

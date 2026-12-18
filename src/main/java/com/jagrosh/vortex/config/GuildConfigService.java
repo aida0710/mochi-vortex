@@ -26,7 +26,6 @@ import com.jagrosh.vortex.database.Database;
 import com.jagrosh.vortex.database.managers.AutomodManager;
 import com.jagrosh.vortex.database.managers.FilterManager;
 import com.jagrosh.vortex.database.managers.GuildSelectionManager.GuildSelection;
-import com.jagrosh.vortex.database.managers.GuildSettingsDataManager.GuildSettings;
 import com.jagrosh.vortex.database.managers.PunishmentManager;
 import com.jagrosh.vortex.i18n.Language;
 import com.jagrosh.vortex.i18n.MessageRef;
@@ -61,7 +60,7 @@ public class GuildConfigService
     public final static int MAX_DUPLICATE_THRESHOLD = 100;
     // 行数の上限として指定できる最大値。Discordのメッセージは最大4000文字
     public final static int MAX_LINES_LIMIT = 4000;
-    // Botがログを書くのに、出力先のチャンネルで必要な権限
+    // Botがモデレーションログやカスタムメッセージを書くのに、送信先のチャンネルで必要な権限
     public final static Permission[] LOG_CHANNEL_PERMISSIONS = {Permission.VIEW_CHANNEL, Permission.MESSAGE_SEND, 
             Permission.MESSAGE_EMBED_LINKS, Permission.MESSAGE_ATTACH_FILES, Permission.MESSAGE_HISTORY};
     // 複数選べる設定で、選べるロールやチャンネルの数。/settings の1つの欄（1024文字）に収まる数にする
@@ -78,37 +77,6 @@ public class GuildConfigService
     }
     
     /**
-     * ログの種類。
-     */
-    public enum LogType
-    {
-        MOD("mod", "Moderation Logs"),
-        MESSAGE("message", "Message Logs"),
-        SERVER("server", "Server Logs"),
-        VOICE("voice", "Voice Logs"),
-        AVATAR("avatar", "Avatar Logs");
-        
-        /** 設定やAPIでの名前。文言のキー（log.&lt;key&gt;.name）にも使う */
-        public final String key;
-        /** コマンドの選択肢に出す英語の名前（選択肢は全サーバー共通なので、サーバーの言語にはできない） */
-        public final String englishName;
-        
-        LogType(String key, String englishName)
-        {
-            this.key = key;
-            this.englishName = englishName;
-        }
-        
-        public static LogType of(String key)
-        {
-            for(LogType type: values())
-                if(type.key.equals(key))
-                    return type;
-            throw new InvalidSettingException("unknownLogType", key);
-        }
-    }
-    
-    /**
      * @param action  処罰の種類（MUTE、KICK、SOFTBAN、SILENTBAN、BAN）
      * @param minutes MUTEとBANの期間（分）。0なら無期限。ほかの処罰では0
      */
@@ -116,43 +84,28 @@ public class GuildConfigService
     
     public record FilterDefinition(String name, int strikes, String content) {}
     
-    // ---- ログの出力先
+    // ---- モデレーションログの出力先
     
-    public TextChannel logChannel(Guild guild, LogType type)
+    public TextChannel modLogChannel(Guild guild)
     {
-        GuildSettings settings = vortex.getDatabase().settings.getSettings(guild);
-        return switch(type)
-        {
-            case MOD -> settings.getModLogChannel(guild);
-            case MESSAGE -> settings.getMessageLogChannel(guild);
-            case SERVER -> settings.getServerLogChannel(guild);
-            case VOICE -> settings.getVoiceLogChannel(guild);
-            case AVATAR -> settings.getAvatarLogChannel(guild);
-        };
+        return vortex.getDatabase().settings.getSettings(guild).getModLogChannel(guild);
     }
     
     /**
-     * @param channel 出力先。nullならそのログを止める
+     * @param channel 出力先。nullならモデレーションログを止める
      */
-    public void setLogChannel(Guild guild, LogType type, TextChannel channel)
+    public void setModLogChannel(Guild guild, TextChannel channel)
     {
         if(channel != null)
         {
             if(!guild.getSelfMember().hasPermission(channel, LOG_CHANNEL_PERMISSIONS))
                 throw new InvalidSettingException("logChannelPermissions", channel.getAsMention());
-            if(type == LogType.MOD && !guild.getSelfMember().hasPermission(Permission.VIEW_AUDIT_LOGS))
+            // 処罰の実行者と理由を、監査ログから読み取って書く
+            if(!guild.getSelfMember().hasPermission(Permission.VIEW_AUDIT_LOGS))
                 throw new InvalidSettingException("logAuditPermission");
         }
-        var settings = vortex.getDatabase().settings;
-        switch(type)
-        {
-            case MOD -> settings.setModLogChannel(guild, channel);
-            case MESSAGE -> settings.setMessageLogChannel(guild, channel);
-            case SERVER -> settings.setServerLogChannel(guild, channel);
-            case VOICE -> settings.setVoiceLogChannel(guild, channel);
-            case AVATAR -> settings.setAvatarLogChannel(guild, channel);
-        }
-        if(type == LogType.MOD && channel != null)
+        vortex.getDatabase().settings.setModLogChannel(guild, channel);
+        if(channel != null)
             vortex.getModLogger().setNeedUpdate(guild);
     }
     

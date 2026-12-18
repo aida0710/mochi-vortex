@@ -84,13 +84,14 @@ public class SettingsRoundTripTest
     /** 全部の項目に、既定とは違う値を入れた設定 */
     private final static String EDITED_CONFIG = """
             {"punishments": [{"strikes": 3, "action": "MUTE", "minutes": 10}, {"strikes": 9, "action": "BAN", "minutes": 0}],
-             "general": {"moderatorRoleIds": ["%2$s"], "mutedRoleId": "%2$s", "timezone": "Asia/Tokyo", "botLanguage": "en", "logChannels": {"mod": "%1$s", "voice": "%1$s"}},
+             "general": {"moderatorRoleIds": ["%2$s"], "mutedRoleId": "%2$s", "timezone": "Asia/Tokyo", "botLanguage": "en", "modLogChannelId": "%1$s"},
              "automod": {"inviteStrikes": 1, "referralStrikes": 2, "copypastaStrikes": 3, "everyoneStrikes": 4, "maxLines": 5, "maxMentions": 6, "maxRoleMentions": 7,
                          "duplicateStrikes": 8, "duplicateDeleteThreshold": 9, "duplicateStrikeThreshold": 10, "dehoistCharacter": "#", "raidJoins": 11, "raidSeconds": 12, "resolveLinks": true},
              "spamRules": {"emojis": {"limit": 10, "strikes": 1}, "caps": {"limit": 70, "strikes": 2}, "zalgo": {"limit": 0, "strikes": 3},
                            "links": {"limit": 0, "strikes": 0}, "attachments": {"limit": 5, "strikes": 4}, "flood": {"limit": 7, "strikes": 5}},
              "customMessages": {"messages": [{"event": "memberJoin", "channelId": null, "directMessage": true, "template": "ようこそ 🎉\\n{server}"},
-                                             {"event": "memberLeave", "channelId": "%1$s", "directMessage": false, "template": "{user}"}], "pauseJoinsInRaid": true},
+                                             {"event": "memberLeave", "channelId": "%1$s", "directMessage": false, "template": "{user}"},
+                                             {"event": "linkRedirect", "channelId": "%1$s", "directMessage": false, "template": "{user} {channel}"}], "pauseJoinsInRaid": true},
              "newMemberRestrictions": {"messages": 10, "links": 60, "attachments": 0, "mentions": 1440},
              "filters": [{"name": "暴言", "strikes": 2, "content": "ばか* \\"a b\\""}],
              "ignores": {"roleIds": ["%2$s"], "channelIds": ["%1$s"]},

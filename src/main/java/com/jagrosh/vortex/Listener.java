@@ -112,9 +112,6 @@ public class Listener implements EventListener
         }
         else if (event instanceof GuildMemberJoinEvent joined)
         {
-            // Log the join
-            vortex.getBasicLogger().logGuildJoin(joined);
-            
             // Perform automod on the newly-joined member
             vortex.getAutoMod().memberJoin(joined);
             
