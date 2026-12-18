@@ -6,6 +6,7 @@ import { PageHeader } from '../../ui/PageHeader';
 import { RoleCheckList } from '../../ui/RoleCheckList';
 import { SaveBar } from '../../ui/SaveBar';
 import { SettingRow } from '../../ui/SettingRow';
+import { TextChannelOptions } from '../../ui/TextChannelOptions';
 import { LANGUAGES, useI18n } from '../../i18n/I18nContext';
 
 // サーバー側の上限（GuildConfigService.MAX_SELECTED）
@@ -25,6 +26,18 @@ export function GeneralPage() {
   return (
     <>
       <PageHeader title={t.general.title} lead={t.general.lead} />
+      <Card title={t.general.logs} description={t.general.otherLogsNote}>
+        <SettingRow label={t.general.modLog} hint={t.general.modLogHint}>
+          <select
+            aria-label={t.general.modLog}
+            value={draft.value.modLogChannelId ?? ''}
+            onChange={(event) => draft.setValue({ ...draft.value, modLogChannelId: event.target.value || null })}
+          >
+            <option value="">{t.general.noModLog}</option>
+            <TextChannelOptions channels={config.channels} />
+          </select>
+        </SettingRow>
+      </Card>
       <Card>
         <SettingRow label={t.general.mutedRole} hint={t.general.mutedRoleHint}>
           <select

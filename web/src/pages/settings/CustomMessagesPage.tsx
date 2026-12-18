@@ -8,6 +8,7 @@ import { SaveBar } from '../../ui/SaveBar';
 import { SettingRow } from '../../ui/SettingRow';
 import { useI18n } from '../../i18n/I18nContext';
 import { CustomMessageEditor } from './CustomMessageEditor';
+import { StandardLogsCard } from './StandardLogsCard';
 
 // サーバー側の上限（CustomMessageService.MAX_MESSAGES）
 const MAX_MESSAGES = 30;
@@ -30,6 +31,7 @@ export function CustomMessagesPage() {
   return (
     <>
       <PageHeader title={t.customMessages.title} lead={t.customMessages.lead} />
+      <StandardLogsCard messages={messages} maxMessages={MAX_MESSAGES} onAdd={(added) => setMessages([...messages, ...added])} />
       {messages.map((message, index) => (
         <CustomMessageEditor
           key={index}

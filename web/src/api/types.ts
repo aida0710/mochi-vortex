@@ -8,17 +8,14 @@ export type ChannelOption = { id: string; name: string; type: string; canHoldLog
 
 export type RoleOption = { id: string; name: string; color: string | null };
 
-export const LOG_TYPES = ['mod', 'message', 'server', 'voice', 'avatar'] as const;
-export type LogType = (typeof LOG_TYPES)[number];
-
 export type GeneralConfig = {
   moderatorRoleIds: string[];
   mutedRoleId: string | null;
   timezone: string;
   /** Botがこのサーバーで返す文の言語（設定画面の表示の言語とは別） */
   botLanguage: string;
-  /** ログの種類から出力先のチャンネルIDへの対応。出していない種類は入らない */
-  logChannels: Partial<Record<LogType, string>>;
+  /** モデレーションログの出力先のチャンネルID。出していなければ null */
+  modLogChannelId: string | null;
 };
 
 /** 0（dehoistCharacter は空文字）は、その検査が無効であることを表す */
@@ -71,7 +68,8 @@ export type CustomMessageEventName =
   | 'voiceJoin'
   | 'voiceMove'
   | 'voiceLeave'
-  | 'avatarChange';
+  | 'avatarChange'
+  | 'linkRedirect';
 
 /** 文面で使える変数の名前（サーバーの TemplateVariable の name） */
 export type TemplateVariableName =
