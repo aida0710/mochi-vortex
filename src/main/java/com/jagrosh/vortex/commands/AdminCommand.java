@@ -17,6 +17,7 @@ package com.jagrosh.vortex.commands;
 
 import com.jagrosh.vortex.Vortex;
 import net.dv8tion.jda.api.Permission;
+import net.dv8tion.jda.api.entities.Member;
 import net.dv8tion.jda.api.events.interaction.command.SlashCommandInteractionEvent;
 
 /**
@@ -33,6 +34,11 @@ public abstract class AdminCommand extends ModeratorCommand
     @Override
     public boolean isAllowed(SlashCommandInteractionEvent event)
     {
-        return event.getMember().hasPermission(Permission.MANAGE_SERVER);
+        return canManageServer(event.getMember());
+    }
+    
+    protected static boolean canManageServer(Member member)
+    {
+        return member.hasPermission(Permission.MANAGE_SERVER);
     }
 }

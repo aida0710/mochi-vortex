@@ -22,6 +22,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.jagrosh.vortex.Vortex;
 import com.jagrosh.vortex.automod.AutoMod;
 import com.jagrosh.vortex.config.GuildConfigService;
+import com.jagrosh.vortex.custommessage.CustomMessageService;
 import com.jagrosh.vortex.database.Database;
 import com.jagrosh.vortex.i18n.Language;
 import com.jagrosh.vortex.i18n.Localizer;
@@ -148,7 +149,7 @@ public class SettingsRoundTripTest
     public void everySettingTheServerReturnsHasAPlaceToBeSaved() throws Exception
     {
         // 設定を増やしたときに、SECTIONS への追加を忘れるとここで分かる。下は表示のためだけの項目
-        List<String> displayOnly = List.of("guild", "channels", "roles", "mutedRoleFallbackName", "canResolveLinks", "raidMode", "customMessageEvents", "recommended");
+        List<String> displayOnly = List.of("guild", "channels", "roles", "mutedRoleFallbackName", "canResolveLinks", "raidMode", "customMessageEvents", "standardLogGroups", "recommended");
         readConfig().fieldNames().forEachRemaining(name -> assertTrue(name, SECTIONS.containsValue(name) || displayOnly.contains(name)));
     }
     
@@ -206,6 +207,7 @@ public class SettingsRoundTripTest
         when(vortex.getShardManager()).thenReturn(shards);
         when(vortex.getAutoMod()).thenReturn(automod);
         when(vortex.getModLogger()).thenReturn(modLogger);
+        when(vortex.getCustomMessageService()).thenReturn(new CustomMessageService(database.customMessages, database.toggles));
         Messages messages = new Messages();
         when(vortex.getMessageCatalog()).thenReturn(messages);
         when(vortex.getDefaultLanguage()).thenReturn(Language.ofCode("ja"));

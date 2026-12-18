@@ -21,16 +21,19 @@ import com.jagrosh.vortex.Vortex;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.BooleanSupplier;
 import java.util.stream.Collectors;
 import net.dv8tion.jda.api.events.GenericEvent;
+import net.dv8tion.jda.api.events.interaction.ModalInteractionEvent;
 import net.dv8tion.jda.api.events.interaction.command.SlashCommandInteractionEvent;
 import net.dv8tion.jda.api.events.session.ReadyEvent;
 import net.dv8tion.jda.api.hooks.EventListener;
+import net.dv8tion.jda.api.interactions.callbacks.IReplyCallback;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * スラッシュコマンドをDiscordへ登録し、届いた実行を各コマンドへ渡す。
+ * スラッシュコマンドをDiscordへ登録し、届いた実行とモーダルの送信を各コマンドへ渡す。
  */
 public class CommandRegistry implements EventListener
 {
@@ -53,6 +56,8 @@ public class CommandRegistry implements EventListener
             registerCommands(ready);
         else if(event instanceof SlashCommandInteractionEvent interaction)
             onSlashCommand(interaction);
+        else if(event instanceof ModalInteractionEvent modal)
+            onModal(modal);
     }
     
     /**
@@ -82,23 +87,42 @@ public class CommandRegistry implements EventListener
         SlashCommand command = commandsByName.get(event.getName());
         if(command == null)
             return;
+        run(event, "command /" + event.getName(), () -> command.isAllowed(event), () -> command.execute(event));
+    }
+    
+    private void onModal(ModalInteractionEvent event)
+    {
+        String commandName = event.getModalId().split(ModalCommand.MODAL_ID_SEPARATOR, 2)[0];
+        if(!(commandsByName.get(commandName) instanceof ModalCommand command))
+            return;
+        run(event, "modal " + event.getModalId(), () -> command.isAllowed(event), () -> command.onModal(event));
+    }
+    
+    /**
+     * サーバー内からで、使ってよい人のときだけ work を実行する。途中の例外はログに残し、エラーを応答する。
+     *
+     * @param name      ログに出す、実行したものの名前
+     * @param isAllowed サーバー内からと確かめたあとで呼ぶ（実行した人をサーバーのメンバーとして調べるため）
+     */
+    private void run(IReplyCallback event, String name, BooleanSupplier isAllowed, Runnable work)
+    {
         if(!event.isFromGuild())
         {
             event.reply(Replies.error(vortex.getMessageCatalog().text(vortex.getDefaultLanguage(), "command.notInDm"))).setEphemeral(true).queue();
             return;
         }
-        if(!command.isAllowed(event))
+        if(!isAllowed.getAsBoolean())
         {
             event.reply(Replies.error(vortex.localizer(event.getGuild()).text("command.notAllowed"))).setEphemeral(true).queue();
             return;
         }
         try
         {
-            command.execute(event);
+            work.run();
         }
         catch(RuntimeException ex)
         {
-            LOG.error("Exception in command /" + event.getName(), ex);
+            LOG.error("Exception in " + name, ex);
             String message = Replies.error(vortex.localizer(event.getGuild()).text("command.unexpectedError"));
             if(event.isAcknowledged())
                 event.getHook().sendMessage(message).queue();

@@ -27,10 +27,10 @@ import com.jagrosh.vortex.config.GuildConfigService.FilterDefinition;
 import com.jagrosh.vortex.config.GuildConfigService.Punishment;
 import com.jagrosh.vortex.config.InvalidSettingException;
 import com.jagrosh.vortex.config.RecommendedSettings;
-import com.jagrosh.vortex.custommessage.CustomMessageService;
 import com.jagrosh.vortex.i18n.Language;
 import com.jagrosh.vortex.web.CustomMessageApi.CustomMessagesConfig;
 import com.jagrosh.vortex.web.CustomMessageApi.EventOption;
+import com.jagrosh.vortex.web.CustomMessageApi.StandardLogGroupOption;
 import com.jagrosh.vortex.database.managers.GuildSelectionManager.GuildSelection;
 import com.jagrosh.vortex.database.managers.GuildSettingsDataManager.GuildSettings;
 import java.util.ArrayList;
@@ -60,7 +60,7 @@ public class GuildConfigApi
     {
         this.vortex = vortex;
         this.config = vortex.getGuildConfigService();
-        this.customMessages = new CustomMessageApi(new CustomMessageService(vortex.getDatabase().customMessages, vortex.getDatabase().toggles));
+        this.customMessages = new CustomMessageApi(vortex.getCustomMessageService());
     }
     
     /**
@@ -114,12 +114,13 @@ public class GuildConfigApi
      * @param raidMode        いまレイドモード中ならtrue
      * @param spamRules       追加の検査の名前（SpamRule の key）から、その設定への対応。全部の検査が入る
      * @param customMessageEvents カスタムメッセージに選べるイベント
+     * @param standardLogGroups   「標準のログ」で選べる、記録する内容
      * @param newMemberRestrictions 新規メンバーの制限の名前（NewMemberRestriction の key）から、禁止する時間（分）への対応。全部の制限が入り、無効なら0
      */
     public record GuildConfig(GuildSummary guild, List<ChannelOption> channels, List<RoleOption> roles,
             GeneralConfig general, AutomodConfig automod, List<PunishmentConfig> punishments, List<FilterDefinition> filters,
             IgnoreConfig ignores, List<String> inviteWhitelist, String mutedRoleFallbackName, boolean canResolveLinks, boolean raidMode,
-            Map<String,SpamRuleSetting> spamRules, CustomMessagesConfig customMessages, List<EventOption> customMessageEvents,
+            Map<String,SpamRuleSetting> spamRules, CustomMessagesConfig customMessages, List<EventOption> customMessageEvents, List<StandardLogGroupOption> standardLogGroups,
             Map<String,Integer> newMemberRestrictions, RecommendedConfig recommended) {}
     
     /**
@@ -191,7 +192,7 @@ public class GuildConfigApi
                 config.ignoredChannels(guild).stream().map(GuildChannel::getId).collect(Collectors.toList()));
         Map<String,SpamRuleSetting> spamRules = new LinkedHashMap<>();
         config.spamRules(guild).forEach((rule, setting) -> spamRules.put(rule.key, setting));
-        Map<NewMemberRestriction,Integer> enabledRestrictions = vortex.getDatabase().newMemberRestrictions.getMinutes(guild);
+        Map<NewMemberRestriction,Integer> enabledRestrictions = config.newMemberRestrictions(guild);
         Map<String,Integer> newMemberRestrictions = new LinkedHashMap<>();
         for(NewMemberRestriction restriction: NewMemberRestriction.values())
             newMemberRestrictions.put(restriction.key, enabledRestrictions.getOrDefault(restriction, 0));
@@ -199,7 +200,8 @@ public class GuildConfigApi
                 config.inviteWhitelist(guild).stream().map(String::valueOf).collect(Collectors.toList()),
                 mutedRole == null && mutedRoleInUse != null ? mutedRoleInUse.getName() : null,
                 vortex.getAutoMod().canResolveLinks(), settings.isInRaidMode(), spamRules,
-                customMessages.read(guild), CustomMessageApi.eventOptions(vortex.localizer(guild)), newMemberRestrictions, recommended);
+                customMessages.read(guild), CustomMessageApi.eventOptions(vortex.localizer(guild)), CustomMessageApi.standardLogGroups(), 
+                newMemberRestrictions, recommended);
     }
     
     private static List<PunishmentConfig> toConfig(List<Punishment> punishments)

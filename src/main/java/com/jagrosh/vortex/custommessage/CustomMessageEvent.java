@@ -15,6 +15,7 @@
  */
 package com.jagrosh.vortex.custommessage;
 
+import com.jagrosh.vortex.i18n.Localizer;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.Set;
@@ -65,6 +66,15 @@ public enum CustomMessageEvent
             Collections.addAll(usable, USER, DISPLAY_NAME, USER_ID, MENTION);
         Collections.addAll(usable, ownVariables);
         this.variables = Collections.unmodifiableSet(usable);
+    }
+    
+    /**
+     * @param t サーバーのBotの言語
+     * @return 登録を追加したときに入れておく文面。標準のログの文面にも使う
+     */
+    public MessageTemplate initialTemplate(Localizer t)
+    {
+        return new MessageTemplate(t.text("custommessage.initial." + key));
     }
     
     /**
