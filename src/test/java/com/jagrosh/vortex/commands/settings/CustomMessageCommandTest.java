@@ -31,6 +31,8 @@ import static org.mockito.Mockito.*;
 
 public class CustomMessageCommandTest
 {
+    private final Localizer japanese = new Localizer(new Messages(), Language.JAPANESE);
+    
     // Discordのチャンネル名の上限
     private final static int MAX_CHANNEL_NAME_LENGTH = 100;
     
@@ -54,5 +56,30 @@ public class CustomMessageCommandTest
                 assertEquals(id.encode(), modal.getId());
             }
         }
+    }
+    
+    @Test
+    public void changingTheEventReplacesAnUntouchedInitialText()
+    {
+        CustomMessage untouched = new CustomMessage(CustomMessageEvent.MEMBER_JOIN, 1L, false, CustomMessageEvent.MEMBER_JOIN.initialTemplate(japanese));
+        CustomMessage edited = CustomMessageCommand.edited(untouched, CustomMessageEvent.MEMBER_LEAVE, null, japanese);
+        assertEquals(new CustomMessage(CustomMessageEvent.MEMBER_LEAVE, 1L, false, CustomMessageEvent.MEMBER_LEAVE.initialTemplate(japanese)), edited);
+    }
+    
+    @Test
+    public void changingTheEventKeepsAWrittenText()
+    {
+        CustomMessage written = new CustomMessage(CustomMessageEvent.MEMBER_JOIN, 1L, false, new MessageTemplate("ようこそ {mention}"));
+        assertEquals(new CustomMessage(CustomMessageEvent.MEMBER_LEAVE, 1L, false, new MessageTemplate("ようこそ {mention}")), 
+                CustomMessageCommand.edited(written, CustomMessageEvent.MEMBER_LEAVE, null, japanese));
+    }
+    
+    @Test
+    public void omittedOptionsKeepTheCurrentValues()
+    {
+        CustomMessage direct = new CustomMessage(CustomMessageEvent.MEMBER_JOIN, CustomMessage.NO_CHANNEL, true, new MessageTemplate("{mention}"));
+        assertEquals(direct, CustomMessageCommand.edited(direct, null, null, japanese));
+        assertEquals(new CustomMessage(CustomMessageEvent.MEMBER_JOIN, 2L, false, new MessageTemplate("{mention}")), 
+                CustomMessageCommand.edited(direct, null, new CustomMessageCommand.Destination(2L, false), japanese));
     }
 }

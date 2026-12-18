@@ -20,6 +20,7 @@ import com.jagrosh.vortex.custommessage.CustomMessageEvent;
 import com.jagrosh.vortex.custommessage.MessageTemplate;
 import com.jagrosh.vortex.i18n.Localizer;
 import java.util.List;
+import java.util.regex.Pattern;
 
 /**
  * カスタムメッセージの登録を、Discordの返事に載せる文にする。
@@ -32,7 +33,9 @@ final class CustomMessageListing
     private final static String BACKTICK = "`";
     private final static String BACKTICK_LOOKALIKE = "ˋ";
     private final static String CODE_FENCE = "```";
-    // コードブロックの中に ``` があっても閉じないよう、間に挟む幅の無い文字
+    // コードブロックの中でバッククォートが続くと ``` でブロックが閉じるので、続くバッククォートの間に幅の無い文字を挟む。
+    // 1つずつのバッククォート（`[{time}]` など）は変えないので、ふつうの文面は写してそのまま使える
+    private final static Pattern CONSECUTIVE_BACKTICK = Pattern.compile("`(?=`)");
     private final static String ZERO_WIDTH_SPACE = "\u200b";
     
     private CustomMessageListing() {}
@@ -87,10 +90,10 @@ final class CustomMessageListing
     }
     
     /**
-     * @return 文面をそのまま見せるコードブロック
+     * @return 文面をそのまま見せるコードブロック。最も長い文面でも、埋め込みの説明の上限に収まる
      */
     static String codeBlock(String text)
     {
-        return CODE_FENCE + "\n" + text.replace(CODE_FENCE, BACKTICK + ZERO_WIDTH_SPACE + BACKTICK + BACKTICK) + "\n" + CODE_FENCE;
+        return CODE_FENCE + "\n" + CONSECUTIVE_BACKTICK.matcher(text).replaceAll(BACKTICK + ZERO_WIDTH_SPACE) + "\n" + CODE_FENCE;
     }
 }

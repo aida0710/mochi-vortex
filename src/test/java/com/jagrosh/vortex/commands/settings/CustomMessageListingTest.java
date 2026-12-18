@@ -59,8 +59,24 @@ public class CustomMessageListingTest
     @Test
     public void codeBlockIsNotClosedByTheText()
     {
-        String block = CustomMessageListing.codeBlock("a```b");
-        assertEquals(2, block.split("```", -1).length - 1);
+        for(String text: new String[]{"a```b", "````", "``````x``"})
+        {
+            String block = CustomMessageListing.codeBlock(text);
+            assertEquals(block, 2, block.split("```", -1).length - 1);
+        }
+    }
+    
+    @Test
+    public void singleBackticksAreKeptSoTheTextCanBeCopied()
+    {
+        assertEquals("```\n`[{time}]` {user}\n```", CustomMessageListing.codeBlock("`[{time}]` {user}"));
+    }
+    
+    @Test
+    public void codeBlockOfTheLongestTextFitsInAnEmbed()
+    {
+        String block = CustomMessageListing.codeBlock("`".repeat(MessageTemplate.MAX_LENGTH));
+        assertTrue(String.valueOf(block.length()), block.length() <= MessageEmbed.DESCRIPTION_MAX_LENGTH);
     }
     
     @Test

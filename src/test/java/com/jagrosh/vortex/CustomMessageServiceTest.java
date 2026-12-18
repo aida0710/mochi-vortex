@@ -177,6 +177,19 @@ public class CustomMessageServiceTest
     }
     
     @Test
+    public void oneStaleMessageDoesNotBlockChangesToTheOthers()
+    {
+        // 保存したあとでチャンネルが削除された登録
+        CustomMessage stale = new CustomMessage(CustomMessageEvent.MEMBER_JOIN, DELETED_CHANNEL_ID, false, new MessageTemplate("{user}"));
+        database.customMessages.replaceMessages(guild, List.of(stale, join("{user}")));
+        service.addMessage(guild, editor, join("{mention}"));
+        service.replaceMessage(guild, editor, 2, join("{user}"), join("{server}"));
+        service.addStandardLogs(guild, editor, CHANNEL_ID, EnumSet.of(StandardLogGroup.AVATAR), japanese);
+        assertEquals(List.of(stale, join("{server}"), join("{mention}"), message(CustomMessageEvent.AVATAR_CHANGE, 
+                CustomMessageEvent.AVATAR_CHANGE.initialTemplate(japanese).text())), service.messages(guild));
+    }
+    
+    @Test
     public void addedMessageIsValidatedLikeTheSettingsPage()
     {
         assertThrows(InvalidSettingException.class, () -> service.addMessage(guild, editor, join("{roles}")));

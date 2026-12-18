@@ -38,6 +38,7 @@ import net.dv8tion.jda.api.components.textdisplay.TextDisplay;
 import net.dv8tion.jda.api.components.textinput.TextInput;
 import net.dv8tion.jda.api.components.textinput.TextInputStyle;
 import net.dv8tion.jda.api.entities.Guild;
+import net.dv8tion.jda.api.entities.MessageEmbed;
 import net.dv8tion.jda.api.entities.channel.ChannelType;
 import net.dv8tion.jda.api.entities.channel.concrete.TextChannel;
 import net.dv8tion.jda.api.entities.channel.unions.GuildChannelUnion;
@@ -87,7 +88,7 @@ public class CustomMessageCommand extends AdminCommand implements ModalCommand
     /**
      * @param channelId 送信先のチャンネル。本人へのDMなら CustomMessage.NO_CHANNEL
      */
-    private record Destination(long channelId, boolean directMessage) {}
+    record Destination(long channelId, boolean directMessage) {}
     
     public CustomMessageCommand(Vortex vortex)
     {
@@ -97,8 +98,6 @@ public class CustomMessageCommand extends AdminCommand implements ModalCommand
     @Override
     public SlashCommandData data()
     {
-        OptionData event = new OptionData(OptionType.STRING, EVENT_OPTION, "Event that sends the message", true);
-        EVENT_CHOICE_NAMES.forEach((messageEvent, name) -> event.addChoice(name, messageEvent.key));
         SubcommandData standardLogs = new SubcommandData("standardlogs", "Adds logs of edited and deleted messages, joins, leaves and more at once")
                 .addOptions(channel("Channel to send the logs to", true));
         for(StandardLogGroup group: StandardLogGroup.values())
@@ -107,10 +106,11 @@ public class CustomMessageCommand extends AdminCommand implements ModalCommand
                 new SubcommandData("list", "Shows the registered messages"),
                 new SubcommandData("show", "Shows the full text of a message").addOptions(number()),
                 new SubcommandData("add", "Adds a message (enter the text in the window that opens)")
-                        .addOptions(event, channel("Channel to send the message to", false))
+                        .addOptions(event("Event that sends the message", true), channel("Channel to send the message to", false))
                         .addOption(OptionType.BOOLEAN, DM_OPTION, "Send it to the member who joined by DM (member joins only)", false),
-                new SubcommandData("edit", "Changes the text or the destination of a message (enter the text in the window that opens)")
-                        .addOptions(number(), channel("New channel to send the message to (keeps the current one if omitted)", false))
+                new SubcommandData("edit", "Changes the event, destination or text of a message (enter the text in the window that opens)")
+                        .addOptions(number(), event("New event that sends the message (keeps the current one if omitted)", false), 
+                                channel("New channel to send the message to (keeps the current one if omitted)", false))
                         .addOption(OptionType.BOOLEAN, DM_OPTION, "Send it to the member who joined by DM instead (member joins only)", false),
                 new SubcommandData("remove", "Removes a message").addOptions(number()),
                 standardLogs,
@@ -122,6 +122,13 @@ public class CustomMessageCommand extends AdminCommand implements ModalCommand
     {
         return new OptionData(OptionType.INTEGER, NUMBER_OPTION, "Number of the message (as shown by /custommessage list)", true)
                 .setRequiredRange(1, CustomMessageService.MAX_MESSAGES);
+    }
+    
+    private static OptionData event(String description, boolean required)
+    {
+        OptionData event = new OptionData(OptionType.STRING, EVENT_OPTION, description, required);
+        EVENT_CHOICE_NAMES.forEach((messageEvent, name) -> event.addChoice(name, messageEvent.key));
+        return event;
     }
     
     private static OptionData channel(String description, boolean required)
@@ -180,8 +187,8 @@ public class CustomMessageCommand extends AdminCommand implements ModalCommand
     {
         int number = event.getOption(NUMBER_OPTION, OptionMapping::getAsInt);
         CustomMessage message = service().message(event.getGuild(), number);
-        // 文面のメンションを、ここで通知しない
-        event.reply(CustomMessageListing.summary(number, message, t) + "\n" + CustomMessageListing.codeBlock(message.template().text()))
+        event.reply(CustomMessageListing.summary(number, message, t))
+                .setEmbeds(templateEmbed(t.text("custommessage.template"), message.template().text()))
                 .setAllowedMentions(Set.of())
                 .queue();
     }
@@ -189,10 +196,7 @@ public class CustomMessageCommand extends AdminCommand implements ModalCommand
     private void openAddModal(SlashCommandInteractionEvent event, Localizer t)
     {
         Guild guild = event.getGuild();
-        String eventKey = event.getOption(EVENT_OPTION, OptionMapping::getAsString);
-        CustomMessageEvent messageEvent = CustomMessageEvent.ofKey(eventKey);
-        if(messageEvent == null)
-            throw new InvalidSettingException("unknownCustomMessageEvent", eventKey);
+        CustomMessageEvent messageEvent = chosenEvent(event);
         int number = service().messages(guild).size() + 1;
         Destination destination = chosenDestination(event);
         if(destination == null)
@@ -208,12 +212,39 @@ public class CustomMessageCommand extends AdminCommand implements ModalCommand
         Guild guild = event.getGuild();
         int number = event.getOption(NUMBER_OPTION, OptionMapping::getAsInt);
         CustomMessage current = service().message(guild, number);
-        Destination chosen = chosenDestination(event);
-        CustomMessage edited = chosen == null ? current 
-                : new CustomMessage(current.event(), chosen.channelId(), chosen.directMessage(), current.template());
+        CustomMessage edited = edited(current, chosenEvent(event), chosenDestination(event), t);
         service().checkExceptTemplate(guild, event.getMember(), edited, number);
         event.replyModal(templateModal(CustomMessageModalId.forEdit(NAME, number, current, edited), 
                 t.text("custommessage.modal.editTitle", number), edited, guild, t)).queue();
+    }
+    
+    /**
+     * @param newEvent       引数で指定されたイベント。指定が無ければnull
+     * @param newDestination 引数で指定された送信先。指定が無ければnull
+     * @return 引数のとおりに変えた登録。設定画面と同じく、イベントを変えたときに文面が前のイベントの最初の文面のままなら、
+     *         新しいイベントの最初の文面にする
+     */
+    static CustomMessage edited(CustomMessage current, CustomMessageEvent newEvent, Destination newDestination, Localizer t)
+    {
+        boolean isInitialTemplate = current.template().equals(current.event().initialTemplate(t));
+        CustomMessageEvent messageEvent = newEvent == null ? current.event() : newEvent;
+        MessageTemplate template = newEvent != null && isInitialTemplate ? newEvent.initialTemplate(t) : current.template();
+        Destination destination = newDestination == null ? new Destination(current.channelId(), current.directMessage()) : newDestination;
+        return new CustomMessage(messageEvent, destination.channelId(), destination.directMessage(), template);
+    }
+    
+    /**
+     * @return 引数で指定されたイベント。指定が無ければnull
+     */
+    private static CustomMessageEvent chosenEvent(SlashCommandInteractionEvent event)
+    {
+        String eventKey = event.getOption(EVENT_OPTION, OptionMapping::getAsString);
+        if(eventKey == null)
+            return null;
+        CustomMessageEvent messageEvent = CustomMessageEvent.ofKey(eventKey);
+        if(messageEvent == null)
+            throw new InvalidSettingException("unknownCustomMessageEvent", eventKey);
+        return messageEvent;
     }
     
     /**
@@ -243,7 +274,7 @@ public class CustomMessageCommand extends AdminCommand implements ModalCommand
         String summary = t.text("custommessage.modal.summary", CustomMessageListing.eventName(message.event(), t), 
                 destinationName(message, guild, t), variables);
         return Modal.create(id.encode(), title)
-                .addComponents(TextDisplay.of(summary), Label.of(t.text("custommessage.modal.template"), template))
+                .addComponents(TextDisplay.of(summary), Label.of(t.text("custommessage.template"), template))
                 .build();
     }
     
@@ -284,11 +315,20 @@ public class CustomMessageCommand extends AdminCommand implements ModalCommand
         catch(InvalidSettingException invalid)
         {
             // 断ると入力した文面が消えるので、返事に付けて、写して直せるようにする
-            event.reply(Replies.error(invalid.describe(t)) + "\n" + t.text("custommessage.typedText") + "\n" + CustomMessageListing.codeBlock(text))
+            event.reply(Replies.error(invalid.describe(t)))
+                    .setEmbeds(templateEmbed(t.text("custommessage.typedText"), text))
                     .setEphemeral(true)
                     .setAllowedMentions(Set.of())
                     .queue();
         }
+    }
+    
+    /**
+     * 文面の全文を埋め込みに入れる。本文（2000文字まで）では、最も長い文面が収まらないことがあるため。
+     */
+    private static MessageEmbed templateEmbed(String title, String text)
+    {
+        return new EmbedBuilder().setTitle(title).setDescription(CustomMessageListing.codeBlock(text)).build();
     }
     
     /**
