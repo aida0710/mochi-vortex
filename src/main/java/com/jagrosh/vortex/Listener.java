@@ -115,12 +115,11 @@ public class Listener implements EventListener
             // Perform automod on the newly-joined member
             vortex.getAutoMod().memberJoin(joined);
             
-            vortex.getBasicLogger().sendJoinMessages(joined);
+            vortex.getCustomMessageDispatcher().sendJoinMessages(joined);
         }
         else if (event instanceof GuildMemberRemoveEvent removed)
         {
-            // Log the member leaving
-            vortex.getBasicLogger().logGuildLeave(removed);
+            vortex.getCustomMessageDispatcher().sendLeaveMessages(removed);
             
             // Signal the modlogger because someone might have been kicked
             vortex.getModLogger().setNeedUpdate(removed.getGuild());
@@ -157,7 +156,7 @@ public class Listener implements EventListener
         {
             if(!nameChanged.getNewName().equals(nameChanged.getOldName()))
             {
-                vortex.getBasicLogger().logNameChange(nameChanged);
+                vortex.getCustomMessageDispatcher().sendNameChange(nameChanged);
                 dehoistInMutualGuilds(nameChanged.getUser().getMutualGuilds(), nameChanged.getUser().getIdLong());
             }
         }
@@ -165,7 +164,7 @@ public class Listener implements EventListener
         {
             if(!Objects.equals(globalNameChanged.getNewGlobalName(), globalNameChanged.getOldGlobalName()))
             {
-                vortex.getBasicLogger().logGlobalNameChange(globalNameChanged);
+                vortex.getCustomMessageDispatcher().sendDisplayNameChange(globalNameChanged);
                 dehoistInMutualGuilds(globalNameChanged.getUser().getMutualGuilds(), globalNameChanged.getUser().getIdLong());
             }
         }
@@ -175,14 +174,13 @@ public class Listener implements EventListener
         }
         else if (event instanceof UserUpdateAvatarEvent avatarChanged)
         {
-            // Log the avatar change
             if(!avatarChanged.getUser().isBot())
-                vortex.getBasicLogger().logAvatarChange(avatarChanged);
+                vortex.getCustomMessageDispatcher().sendAvatarChange(avatarChanged);
         }
         else if (event instanceof GuildVoiceUpdateEvent voiceUpdated)
         {
             if(!voiceUpdated.getMember().getUser().isBot()) // ignore bots
-                vortex.getBasicLogger().logVoiceUpdate(voiceUpdated);
+                vortex.getCustomMessageDispatcher().sendVoiceUpdate(voiceUpdated);
         }
         else if (event instanceof ChannelUpdateSlowmodeEvent slowmodeChanged)
         {
@@ -230,9 +228,9 @@ public class Listener implements EventListener
             return;
         
         vortex.getAutoMod().performAutomod(m, true);
-        // トークンを含む編集は、編集後の本文をメッセージログに書き写さない
+        // トークンを含む編集は、編集後の本文をカスタムメッセージに書き写さない
         if(!vortex.getAutoMod().containsGuardedToken(m))
-            vortex.getBasicLogger().logMessageEdit(m, old);
+            vortex.getCustomMessageDispatcher().sendMessageEdit(m, old);
     }
     
     /**
@@ -253,7 +251,7 @@ public class Listener implements EventListener
         if(!event.isFromGuild())
             return;
         CachedMessage old = vortex.getMessageCache().pullMessage(event.getGuild(), event.getMessageIdLong());
-        vortex.getBasicLogger().logMessageDelete(old);
+        vortex.getCustomMessageDispatcher().sendMessageDelete(old);
     }
     
     private void onMessageBulkDelete(MessageBulkDeleteEvent event)
@@ -264,7 +262,7 @@ public class Listener implements EventListener
                 .filter(m -> m!=null)
                 .collect(Collectors.toList());
         GuildMessageChannel channel = event.getChannel();
-        vortex.getBasicLogger().logMessageBulkDelete(logged, event.getMessageIds().size(), channel);
+        vortex.getCustomMessageDispatcher().sendBulkDelete(logged, event.getMessageIds().size(), channel);
     }
     
     /**

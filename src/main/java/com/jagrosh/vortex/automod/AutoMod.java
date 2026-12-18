@@ -456,7 +456,7 @@ public class AutoMod
                     int rstrikeTotal = (containsInvite ? settings.inviteStrikes : 0) + (containsRef ? settings.refStrikes : 0);
                     if(rstrikeTotal > 0)
                     {
-                        vortex.getBasicLogger().logRedirectPath(message, llink, redirects);
+                        vortex.getCustomMessageDispatcher().sendLinkRedirect(message, llink, redirects);
                         List<String> resolvedReasons = new ArrayList<>();
                         if(containsInvite)
                             resolvedReasons.add(t.text("automod.reason.resolvedInvite"));

@@ -14,7 +14,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.jagrosh.vortex.logging;
+package com.jagrosh.vortex.custommessage;
 
 import com.typesafe.config.Config;
 import java.awt.Color;

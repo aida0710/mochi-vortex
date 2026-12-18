@@ -36,7 +36,7 @@ import com.jagrosh.vortex.database.Database;
 import com.jagrosh.vortex.i18n.Language;
 import com.jagrosh.vortex.i18n.Localizer;
 import com.jagrosh.vortex.i18n.Messages;
-import com.jagrosh.vortex.logging.BasicLogger;
+import com.jagrosh.vortex.custommessage.CustomMessageDispatcher;
 import com.jagrosh.vortex.logging.MessageCache;
 import com.jagrosh.vortex.logging.ModLogger;
 import com.jagrosh.vortex.moderation.ModerationService;
@@ -83,7 +83,7 @@ public class Vortex
     private final Database database;
     private final ShardManager shards;
     private final ModLogger modlog;
-    private final BasicLogger basiclog;
+    private final CustomMessageDispatcher customMessageDispatcher;
     private final MessageCache messages;
     private final AutoMod automod;
     private final StrikeHandler strikehandler;
@@ -112,7 +112,7 @@ public class Vortex
                                        config.getString("database.username"), 
                                        config.getString("database.password"));
         modlog = new ModLogger(this);
-        basiclog = new BasicLogger(this, config);
+        customMessageDispatcher = new CustomMessageDispatcher(this, config);
         messages = new MessageCache();
         automod = new AutoMod(this, config);
         strikehandler = new StrikeHandler(this);
@@ -208,9 +208,9 @@ public class Vortex
         return modlog;
     }
     
-    public BasicLogger getBasicLogger()
+    public CustomMessageDispatcher getCustomMessageDispatcher()
     {
-        return basiclog;
+        return customMessageDispatcher;
     }
     
     public MessageCache getMessageCache()

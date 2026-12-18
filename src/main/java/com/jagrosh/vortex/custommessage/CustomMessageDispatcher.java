@@ -14,13 +14,9 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.jagrosh.vortex.logging;
+package com.jagrosh.vortex.custommessage;
 
 import com.jagrosh.vortex.Vortex;
-import com.jagrosh.vortex.custommessage.CustomMessageEvent;
-import com.jagrosh.vortex.custommessage.CustomMessageSender;
-import com.jagrosh.vortex.custommessage.TemplateValues;
-import com.jagrosh.vortex.custommessage.TemplateVariable;
 import com.jagrosh.vortex.database.managers.GuildToggleManager.GuildToggle;
 import com.jagrosh.vortex.i18n.Localizer;
 import com.jagrosh.vortex.logging.MessageCache.CachedMessage;
@@ -50,10 +46,11 @@ import net.dv8tion.jda.api.utils.FileUpload;
 import net.dv8tion.jda.api.utils.ImageFormat;
 
 /**
+ * Discordのイベントから変数の値と添付（埋め込み・ファイル）を組み立て、そのイベントに登録されたカスタムメッセージを送る。
  *
  * @author John Grosh (john.a.grosh@gmail.com)
  */
-public class BasicLogger
+public class CustomMessageDispatcher
 {
     private final static String REDIR_MID = "\uD83D\uDD39"; // 🔹
     private final static String REDIR_END = "\uD83D\uDD37"; // 🔷
@@ -68,7 +65,7 @@ public class BasicLogger
     private final AvatarSaver avatarSaver;
     private final CustomMessageSender customMessages;
     
-    public BasicLogger(Vortex vortex, Config config)
+    public CustomMessageDispatcher(Vortex vortex, Config config)
     {
         this.vortex = vortex;
         this.avatarSaver = new AvatarSaver(config);
@@ -85,9 +82,9 @@ public class BasicLogger
         return override!=null && override.getDenied().contains(Permission.MESSAGE_HISTORY);
     }
     
-    // Message Logs
+    // ---- メッセージ
     
-    public void logMessageEdit(Message newMessage, CachedMessage oldMessage)
+    public void sendMessageEdit(Message newMessage, CachedMessage oldMessage)
     {
         if(oldMessage==null)
             return;
@@ -115,7 +112,7 @@ public class BasicLogger
                 action -> action.setEmbeds(embed));
     }
     
-    public void logMessageDelete(CachedMessage oldMessage)
+    public void sendMessageDelete(CachedMessage oldMessage)
     {
         if(oldMessage==null)
             return;
@@ -125,10 +122,10 @@ public class BasicLogger
         GuildMessageChannel source = oldMessage.getChannel(guild);
         if(source==null || isMessageLogDisabled(source))
             return;
-        logSingleDelete(source, oldMessage);
+        sendSingleDelete(source, oldMessage);
     }
     
-    private void logSingleDelete(GuildMessageChannel source, CachedMessage deleted)
+    private void sendSingleDelete(GuildMessageChannel source, CachedMessage deleted)
     {
         Guild guild = source.getGuild();
         if(!customMessages.hasMessages(guild, CustomMessageEvent.MESSAGE_DELETE))
@@ -148,7 +145,7 @@ public class BasicLogger
                 action -> action.setEmbeds(embed));
     }
     
-    public void logMessageBulkDelete(List<CachedMessage> messages, int count, GuildMessageChannel source)
+    public void sendBulkDelete(List<CachedMessage> messages, int count, GuildMessageChannel source)
     {
         if(count==0 || messages.isEmpty())
             return;
@@ -156,7 +153,7 @@ public class BasicLogger
             return;
         if(messages.size()==1)
         {
-            logSingleDelete(source, messages.get(0));
+            sendSingleDelete(source, messages.get(0));
             return;
         }
         Guild guild = source.getGuild();
@@ -176,7 +173,7 @@ public class BasicLogger
      * @param link      メッセージに書かれていたリンク
      * @param redirects linkから順にたどった転送先
      */
-    public void logRedirectPath(Message message, String link, List<String> redirects)
+    public void sendLinkRedirect(Message message, String link, List<String> redirects)
     {
         Guild guild = message.getGuild();
         if(!customMessages.hasMessages(guild, CustomMessageEvent.LINK_REDIRECT))
@@ -191,16 +188,16 @@ public class BasicLogger
     }
     
     
-    // Server Logs
+    // ---- メンバー
     
-    public void logNameChange(UserUpdateNameEvent event)
+    public void sendNameChange(UserUpdateNameEvent event)
     {
-        sendNameChange(event.getUser(), CustomMessageEvent.NAME_CHANGE, event.getOldName(), event.getNewName());
+        sendNameChangeInMutualGuilds(event.getUser(), CustomMessageEvent.NAME_CHANGE, event.getOldName(), event.getNewName());
     }
     
-    public void logGlobalNameChange(UserUpdateGlobalNameEvent event)
+    public void sendDisplayNameChange(UserUpdateGlobalNameEvent event)
     {
-        sendNameChange(event.getUser(), CustomMessageEvent.DISPLAY_NAME_CHANGE, event.getOldGlobalName(), event.getNewGlobalName());
+        sendNameChangeInMutualGuilds(event.getUser(), CustomMessageEvent.DISPLAY_NAME_CHANGE, event.getOldGlobalName(), event.getNewGlobalName());
     }
     
     /**
@@ -209,7 +206,7 @@ public class BasicLogger
      * @param before 変更前の名前。設定されていなかったならnull
      * @param after  変更後の名前。設定を外したならnull
      */
-    private void sendNameChange(User user, CustomMessageEvent nameEvent, String before, String after)
+    private void sendNameChangeInMutualGuilds(User user, CustomMessageEvent nameEvent, String before, String after)
     {
         for(Guild guild: user.getMutualGuilds())
         {
@@ -239,7 +236,7 @@ public class BasicLogger
         customMessages.send(guild, CustomMessageEvent.MEMBER_JOIN, customMessages.joinValues(guild, event.getUser()));
     }
     
-    public void logGuildLeave(GuildMemberRemoveEvent event)
+    public void sendLeaveMessages(GuildMemberRemoveEvent event)
     {
         Guild guild = event.getGuild();
         if(customMessages.hasMessages(guild, CustomMessageEvent.MEMBER_LEAVE))
@@ -247,9 +244,9 @@ public class BasicLogger
     }
     
     
-    // Voice Logs
+    // ---- ボイスチャンネル
     
-    public void logVoiceUpdate(GuildVoiceUpdateEvent event)
+    public void sendVoiceUpdate(GuildVoiceUpdateEvent event)
     {
         Guild guild = event.getGuild();
         AudioChannel left = event.getChannelLeft();
@@ -267,9 +264,9 @@ public class BasicLogger
     }
     
     
-    // Avatar Logs
+    // ---- アバター
     
-    public void logAvatarChange(UserUpdateAvatarEvent event)
+    public void sendAvatarChange(UserUpdateAvatarEvent event)
     {
         List<Guild> guilds = event.getUser().getMutualGuilds().stream()
             .filter(guild -> customMessages.hasMessages(guild, CustomMessageEvent.AVATAR_CHANGE))
