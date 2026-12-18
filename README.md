@@ -14,7 +14,7 @@
 
 - 上流の[JDA](https://github.com/discord-jda/JDA) 6系を使います（本家はJDA 4.4.1のフォーク）。
 - コマンドはスラッシュコマンドだけです。`>>ban`のようなプレフィックス付きのコマンドはありません。
-- スレッド、フォーラムの投稿、ボイスチャンネル内チャットも、AutoModとメッセージログの対象です。
+- スレッド、フォーラムの投稿、ボイスチャンネル内チャットも、AutoModと、メッセージの編集・削除のログの対象です。
 - ミュートロールを設定していないサーバーでは、ミュートにDiscordのタイムアウトを使います。
 - Botが返す文と設定画面は、日本語と英語に対応しています。
 - ブラウザから設定を変更できる、Webの設定画面があります。
@@ -101,7 +101,7 @@ Discordで`/`を入力すると一覧が出ます。引数の説明は[コマン
 
 - 処罰: `/ban` `/silentban` `/softban` `/unban` `/kick` `/mute` `/unmute` `/strike` `/pardon` `/check` `/bans` `/reason`
 - チャンネルの管理: `/clean` `/slowmode` `/lockdown` `/raidmode` `/voicemove` `/voicekick` `/announce`
-- 設定: `/settings` `/language` `/log` `/timezone` `/modrole` `/muterole` `/punishment` `/setup`
+- 設定: `/settings` `/language` `/modlog` `/timezone` `/modrole` `/muterole` `/punishment` `/setup`
 - AutoMod: `/automod` `/filter` `/ignore` `/invitewhitelist`
 - 荒らし対策: `/joingate` `/honeypot` `/nukealert` `/botgate` `/verification`
 - ツール: `/audit` `/lookup` `/backup` `/dehoist` `/export` `/inviteprune` `/reload`

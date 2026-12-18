@@ -52,9 +52,9 @@ export function RecommendedCard() {
     return (
       <div className="callout success" role="status">
         {r.applied}{' '}
-        {!config.general.logChannels.mod && (
+        {!config.general.modLogChannelId && (
           <>
-            {r.noModLog} <Link to={`/guilds/${config.guild.id}/logs`}>{r.setModLog}</Link>
+            {r.noModLog} <Link to={`/guilds/${config.guild.id}/general`}>{r.setModLog}</Link>
           </>
         )}
       </div>

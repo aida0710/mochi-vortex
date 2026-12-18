@@ -3,6 +3,7 @@ import type { CustomMessage, CustomMessageEventName } from '../../api/types';
 import { useGuildConfig } from '../../config/GuildConfigContext';
 import { Card } from '../../ui/Card';
 import { InsertSelect } from '../../ui/InsertSelect';
+import { TextChannelOptions } from '../../ui/TextChannelOptions';
 import { useI18n } from '../../i18n/I18nContext';
 
 // サーバー側の上限（MessageTemplate.MAX_LENGTH）
@@ -27,8 +28,7 @@ export function CustomMessageEditor({ number, message, onChange, onDelete }: Cus
   const c = t.customMessages;
   const templateInput = useRef<HTMLTextAreaElement>(null);
   const eventOption = config.customMessageEvents.find((option) => option.event === message.event)!;
-  const textChannels = config.channels.filter((channel) => channel.type === 'TEXT');
-  const isChannelHidden = message.channelId !== null && !textChannels.some((channel) => channel.id === message.channelId);
+  const isChannelHidden = message.channelId !== null && !config.channels.some((channel) => channel.type === 'TEXT' && channel.id === message.channelId);
 
   const changeEvent = (event: CustomMessageEventName) => {
     // 文面を編集していなければ、選んだイベントの最初の文面に入れ替える
@@ -73,13 +73,8 @@ export function CustomMessageEditor({ number, message, onChange, onDelete }: Cus
           <select value={message.directMessage ? DIRECT_MESSAGE : (message.channelId ?? '')} onChange={(event) => changeDestination(event.target.value)}>
             <option value="">{c.chooseChannel}</option>
             {message.event === DIRECT_MESSAGE_EVENT && <option value={DIRECT_MESSAGE}>{c.directMessage}</option>}
-            {isChannelHidden && <option value={message.channelId!}>{c.hiddenChannel}</option>}
-            {textChannels.map((channel) => (
-              <option key={channel.id} value={channel.id} disabled={!channel.canHoldLog}>
-                #{channel.name}
-                {channel.canHoldLog ? '' : t.logs.missingPermissions}
-              </option>
-            ))}
+            {isChannelHidden && <option value={message.channelId!}>{t.common.hiddenChannel}</option>}
+            <TextChannelOptions channels={config.channels} />
           </select>
         </label>
       </div>

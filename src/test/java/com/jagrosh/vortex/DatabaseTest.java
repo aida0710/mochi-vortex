@@ -23,6 +23,7 @@ import com.jagrosh.vortex.database.managers.GuildSelectionManager.GuildSelection
 import com.jagrosh.vortex.database.managers.GuildToggleManager.GuildToggle;
 import com.jagrosh.vortex.database.managers.ProtectionManager.ProtectionSettings;
 import java.lang.reflect.Proxy;
+import java.sql.ResultSet;
 import java.sql.Statement;
 import java.util.List;
 import java.util.Map;
@@ -33,6 +34,9 @@ import static org.junit.Assert.*;
 
 public class DatabaseTest
 {
+    /** カスタムメッセージに置き換えて消した、ログの出力先の列 */
+    private final static List<String> OLD_LOG_CHANNEL_COLUMNS = List.of("SERVERLOG_ID", "MESSAGELOG_ID", "VOICELOG_ID", "AVATARLOG_ID");
+    
     @Test
     public void allTablesAreCreatedOnEmptyDatabase() throws Exception
     {
@@ -122,6 +126,33 @@ public class DatabaseTest
             assertEquals(Set.of(), database.selections.getIds(guildWithId(5678L), GuildSelection.MODERATOR_ROLES));
             assertEquals(3, database.protection.getSettings(guild).honeypotStrikes());
             assertEquals(55L, database.settings.getSettingsJson(guild).getLong("muteRole"));
+            database.shutdown();
+        }
+    }
+    
+    @Test
+    public void logChannelsOtherThanTheModLogAreRemovedFromAnOlderDatabase() throws Exception
+    {
+        String url = "mem:vortex-log-channel-removal;DB_CLOSE_DELAY=-1";
+        Database fresh = new Database(url, "sa", "");
+        try(Statement statement = fresh.getConnection().createStatement())
+        {
+            for(String column: OLD_LOG_CHANNEL_COLUMNS)
+                statement.execute("ALTER TABLE GUILD_SETTINGS ADD " + column + " BIGINT DEFAULT 0 NOT NULL");
+            statement.execute("INSERT INTO GUILD_SETTINGS (GUILD_ID, MODLOG_ID, SERVERLOG_ID, MESSAGELOG_ID, VOICELOG_ID, AVATARLOG_ID) "
+                    + "VALUES (1234, 11, 12, 13, 14, 15)");
+        }
+        fresh.shutdown();
+        
+        for(int start = 0; start < 2; start++)
+        {
+            Database database = new Database(url, "sa", "");
+            for(String column: OLD_LOG_CHANNEL_COLUMNS)
+                try(ResultSet columns = database.getConnection().getMetaData().getColumns(null, null, "GUILD_SETTINGS", column))
+                {
+                    assertFalse(column + " is left", columns.next());
+                }
+            assertEquals(11L, database.settings.getSettingsJson(guildWithId(1234L)).getLong("modlog"));
             database.shutdown();
         }
     }

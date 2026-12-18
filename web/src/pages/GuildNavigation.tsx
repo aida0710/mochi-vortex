@@ -11,7 +11,6 @@ export function GuildNavigation({ config }: { config: GuildConfig | null }) {
         {t.nav.overview}
       </NavLink>
       <NavLink to="general">{t.nav.general}</NavLink>
-      <NavLink to="logs">{t.nav.logs}</NavLink>
       <NavLink to="custom-messages">
         {t.nav.customMessages} {config && <span className="badge off">{config.customMessages.messages.length}</span>}
       </NavLink>

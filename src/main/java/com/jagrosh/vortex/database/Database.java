@@ -28,7 +28,7 @@ public class Database extends DatabaseConnector
     public final AutomodManager automod; // automod settings
     public final NewMemberRestrictionManager newMemberRestrictions; // 参加から一定時間の制限
     public final GuildSelectionManager selections; // 複数選べるロールとチャンネル（モデレーターロールなど）
-    public final GuildSettingsDataManager settings; // logs and other settings
+    public final GuildSettingsDataManager settings; // モデレーションログの出力先、ミュートロール、タイムゾーンなど
     public final IgnoreManager ignores; // ignored roles and channels
     public final AuditCacheManager auditcache; // cache of latest audit logs
     public final StrikeManager strikes; // strike counts for members
@@ -71,5 +71,6 @@ public class Database extends DatabaseConnector
         
         init();
         new SingleSelectionMigration(getConnection()).run();
+        new LogChannelRemovalMigration(getConnection()).run();
     }
 }

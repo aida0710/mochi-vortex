@@ -808,6 +808,11 @@ td {
   gap: 6px 16px;
 }
 
+/* 項目名が長い一覧。狭い画面では1列にする（min で画面の幅を超えないようにする） */
+.check-list.wide {
+  grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
+}
+
 .check-list label {
   display: flex;
   align-items: center;
@@ -896,6 +901,22 @@ td {
 
 .message-actions .button {
   margin-left: auto;
+}
+
+.standard-log-groups {
+  border: none;
+  padding: 0;
+  margin: 12px 0 0;
+}
+
+.standard-log-groups legend {
+  padding: 0;
+  margin-bottom: 8px;
+}
+
+.message-actions .setting-hint {
+  margin: 0;
+  align-self: center;
 }
 
 /* ---- 保存バー */

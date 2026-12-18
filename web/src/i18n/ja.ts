@@ -1,4 +1,5 @@
-import type { CustomMessageEventName, LogType, NewMemberRestrictionName, PunishmentAction, TemplateVariableName } from '../api/types';
+import type { CustomMessageEventName, NewMemberRestrictionName, PunishmentAction, TemplateVariableName } from '../api/types';
+import type { StandardLogGroupName } from '../config/standardLogs';
 
 /** 画面の文言（日本語）。ほかの言語の一覧は、この形（Catalog）に合わせる */
 export const ja = {
@@ -21,6 +22,8 @@ export const ja = {
     noPunishments:
       '処罰が設定されていません。ストライクが累積しても処罰は実行されず、ストライクを付与するルールも新たに有効にできません。',
     setPunishments: '処罰を設定',
+    missingPermissions: '（権限不足）',
+    hiddenChannel: '（閲覧権限のないチャンネル）',
   },
   save: {
     dirty: '未保存の変更があります',
@@ -71,7 +74,6 @@ export const ja = {
   nav: {
     overview: '概要',
     general: '基本設定',
-    logs: 'ログ',
     customMessages: 'カスタムメッセージ',
     punishments: '処罰',
     groupAutomod: 'AutoMod',
@@ -90,8 +92,7 @@ export const ja = {
     punishmentCount: '処罰',
     filters: 'フィルター',
     raidMode: 'レイドモード',
-    logChannels: 'ログの出力先',
-    logType: '種類',
+    modLog: 'モデレーションログ',
     channel: 'チャンネル',
     logStatus: '状態',
     logEnabled: '有効',
@@ -113,37 +114,34 @@ export const ja = {
     applied: '推奨設定を適用しました。',
     failed: (detail: string) => `適用できませんでした: ${detail}`,
     noModLog: 'モデレーションログの出力先が未設定です。',
-    setModLog: 'ログを設定',
-  },
-  logs: {
-    title: 'ログ',
-    lead: 'ログの種類ごとに、出力先のチャンネルを設定します。',
-    description:
-      'Botに「チャンネルを見る」「メッセージを送信」「埋め込みリンク」「ファイルを添付」「メッセージ履歴を読む」の権限があるテキストチャンネルのみ選択できます。',
-    customMessagesNote: '参加・退出などのイベントごとに送信先とメッセージを設定する場合は、カスタムメッセージを使用します。',
-    openCustomMessages: 'カスタムメッセージを設定',
-    destinationOf: (logName: string) => `${logName}ログの出力先`,
-    noOutput: '出力しない',
-    missingPermissions: '（権限不足）',
-    types: {
-      mod: { name: 'モデレーション', description: 'BAN、キック、ミュート、ストライクなど' },
-      message: { name: 'メッセージ', description: 'メッセージの編集・削除' },
-      server: { name: 'サーバー', description: 'メンバーの参加・退出、名前の変更' },
-      voice: { name: 'ボイス', description: 'ボイスチャンネルへの参加・移動・退出' },
-      avatar: { name: 'アバター', description: 'アバターの変更' },
-    } satisfies Record<LogType, { name: string; description: string }>,
+    setModLog: '出力先を設定',
   },
   customMessages: {
     title: 'カスタムメッセージ',
     lead: 'メンバーの参加や退出などのイベントごとに、送信先のチャンネルとメッセージを設定します。同じイベントに複数登録できます。',
     add: 'メッセージを追加',
+    standardLogs: {
+      title: '標準のログ',
+      description: 'メッセージの編集・削除やメンバーの参加・退出などを記録するメッセージを、まとめて追加します。追加後に保存すると送信が始まります。',
+      channel: '送信先',
+      groups: '記録する内容',
+      groupNames: {
+        messages: 'メッセージ（編集・削除・一括削除・リンクの転送先）',
+        members: 'メンバー（参加・退出・ユーザー名と表示名の変更）',
+        voice: 'ボイスチャンネル（参加・移動・退出）',
+        avatar: 'アバターの変更',
+      } satisfies Record<StandardLogGroupName, string>,
+      add: 'まとめて追加',
+      added: (count: number) => `${count}件のメッセージを追加しました。保存すると送信が始まります。`,
+      alreadyAdded: '選択した内容は、この送信先に追加済みです。',
+      overLimit: (max: number) => `追加すると上限の${max}件を超えます。不要なメッセージを削除してから追加してください。`,
+    },
     pauseJoinsInRaid: 'レイドモード中は参加メッセージを停止',
     pauseJoinsInRaidHint: 'レイドモードが有効な間、「サーバーへの参加」のメッセージを送信しません。',
     messageTitle: (number: number) => `メッセージ ${number}`,
     event: 'イベント',
     channel: '送信先',
     chooseChannel: 'チャンネルを選択',
-    hiddenChannel: '（閲覧権限のないチャンネル）',
     directMessage: '参加した本人へのDM',
     directMessageNote: 'DMの受信を許可していないメンバーには届きません。レイドモード中は送信しません。',
     template: 'メッセージ',
@@ -161,12 +159,14 @@ export const ja = {
       voiceMove: 'ボイスチャンネルの移動',
       voiceLeave: 'ボイスチャンネルからの退出',
       avatarChange: 'アバターの変更',
+      linkRedirect: 'リンクの転送先の検出（AutoMod）',
     } satisfies Record<CustomMessageEventName, string>,
     attachments: {
       messageEdit: '編集前と編集後の本文が、埋め込みで付きます。',
       messageDelete: '削除された本文が、埋め込みで付きます。',
       messageBulkDelete: '削除された本文が、テキストファイルで付きます。',
       avatarChange: '変更前と変更後のアバターが、画像で付きます。',
+      linkRedirect: 'リンクの転送の経路が、埋め込みで付きます。AutoModの「短縮URLの展開」で、転送先に招待リンクやリファラルリンクが見つかったときに送信します。',
     } as Partial<Record<CustomMessageEventName, string>>,
     variables: {
       server: 'サーバー名',
@@ -191,7 +191,13 @@ export const ja = {
   },
   general: {
     title: '基本設定',
-    lead: 'モデレーション用のロール、タイムゾーン、Botの言語を設定します。',
+    lead: 'モデレーションログの出力先、モデレーション用のロール、タイムゾーン、Botの言語を設定します。',
+    logs: 'ログ',
+    modLog: 'モデレーションログ',
+    modLogHint:
+      'BAN、キック、ミュート、ストライクなどの記録を送信します。Botに「チャンネルを見る」「メッセージを送信」「埋め込みリンク」「ファイルを添付」「メッセージ履歴を読む」の権限があるテキストチャンネルのみ選択できます。',
+    noModLog: '出力しない',
+    otherLogsNote: 'メッセージの編集・削除やメンバーの参加・退出などのログは、カスタムメッセージで設定します。',
     moderatorRoles: 'モデレーターロール',
     moderatorRolesDescription: (max: number) =>
       `選択したロールのメンバーは、Discordの権限がなくてもモデレーションのコマンドを使用できます。${max}個まで選択できます。`,

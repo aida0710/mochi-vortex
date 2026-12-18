@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { LOG_TYPES } from '../../api/types';
 import { formatMinutes } from '../../config/duration';
 import { useGuildConfig } from '../../config/GuildConfigContext';
 import { isTimedAction } from '../../config/punishmentAction';
@@ -15,6 +14,7 @@ export function OverviewPage() {
   const { config } = useGuildConfig();
   const { t } = useI18n();
   const { automod, general } = config;
+  const modLogChannel = config.channels.find((channel) => channel.id === general.modLogChannelId);
   // 設定を始めていないサーバーでは一番上に、意図して無効にしているルールがあるサーバーでは一番下に出す。
   // 適用の結果を同じ場所に出せるよう、ページを開いたときに決める
   const [isRecommendedFirst] = useState(config.punishments.length === 0);
@@ -54,34 +54,29 @@ export function OverviewPage() {
           <div className="stat-title">{t.overview.raidMode}</div>
         </Card>
       </div>
-      <Card title={t.overview.logChannels}>
+      <Card title={t.overview.modLog}>
         <table>
           <thead>
             <tr>
-              <th>{t.overview.logType}</th>
               <th>{t.overview.channel}</th>
               <th>{t.overview.logStatus}</th>
             </tr>
           </thead>
           <tbody>
-            {LOG_TYPES.map((type) => {
-              const channel = config.channels.find((candidate) => candidate.id === general.logChannels[type]);
-              return (
-                <tr key={type}>
-                  <td>{t.logs.types[type].name}</td>
-                  <td>{channel ? `#${channel.name}` : '—'}</td>
-                  <td>
-                    {!channel ? (
-                      <span className="badge off">{t.overview.logNotSet}</span>
-                    ) : channel.canHoldLog ? (
-                      <span className="badge">{t.overview.logEnabled}</span>
-                    ) : (
-                      <span className="badge warning">{t.overview.logMissingPermissions}</span>
-                    )}
-                  </td>
-                </tr>
-              );
-            })}
+            <tr>
+              <td>{modLogChannel ? `#${modLogChannel.name}` : general.modLogChannelId ? t.common.hiddenChannel : '—'}</td>
+              <td>
+                {!general.modLogChannelId ? (
+                  <span className="badge off">{t.overview.logNotSet}</span>
+                ) : !modLogChannel ? (
+                  '—'
+                ) : modLogChannel.canHoldLog ? (
+                  <span className="badge">{t.overview.logEnabled}</span>
+                ) : (
+                  <span className="badge warning">{t.overview.logMissingPermissions}</span>
+                )}
+              </td>
+            </tr>
           </tbody>
         </table>
       </Card>

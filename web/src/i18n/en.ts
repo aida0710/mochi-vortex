@@ -1,4 +1,5 @@
-import type { CustomMessageEventName, LogType, NewMemberRestrictionName, PunishmentAction, TemplateVariableName } from '../api/types';
+import type { CustomMessageEventName, NewMemberRestrictionName, PunishmentAction, TemplateVariableName } from '../api/types';
+import type { StandardLogGroupName } from '../config/standardLogs';
 import type { Catalog } from './ja';
 
 /** 画面の文言（英語） */
@@ -21,6 +22,8 @@ export const en: Catalog = {
     switchGuild: 'Switch server',
     noPunishments: 'No punishments are set. Strikes have no effect, and rules that give strikes cannot be newly enabled.',
     setPunishments: 'Set up punishments',
+    missingPermissions: ' (missing permissions)',
+    hiddenChannel: '(a channel you cannot view)',
   },
   save: {
     dirty: 'You have unsaved changes',
@@ -71,7 +74,6 @@ export const en: Catalog = {
   nav: {
     overview: 'Overview',
     general: 'General',
-    logs: 'Logs',
     customMessages: 'Custom messages',
     punishments: 'Punishments',
     groupAutomod: 'AutoMod',
@@ -90,8 +92,7 @@ export const en: Catalog = {
     punishmentCount: 'Punishments',
     filters: 'Filters',
     raidMode: 'Raid mode',
-    logChannels: 'Log channels',
-    logType: 'Type',
+    modLog: 'Moderation log',
     channel: 'Channel',
     logStatus: 'Status',
     logEnabled: 'Enabled',
@@ -113,37 +114,34 @@ export const en: Catalog = {
     applied: 'The recommended settings have been applied.',
     failed: (detail: string) => `Could not apply: ${detail}`,
     noModLog: 'No channel is set for moderation logs.',
-    setModLog: 'Set up logs',
-  },
-  logs: {
-    title: 'Logs',
-    lead: 'Choose the channel each log is sent to.',
-    description:
-      'You can choose text channels where the bot has the View Channel, Send Messages, Embed Links, Attach Files and Read Message History permissions.',
-    customMessagesNote: 'To use a separate channel or your own text for each event, such as joining and leaving, use custom messages.',
-    openCustomMessages: 'Set up custom messages',
-    destinationOf: (logName: string) => `Channel for ${logName} logs`,
-    noOutput: 'Do not send',
-    missingPermissions: ' (missing permissions)',
-    types: {
-      mod: { name: 'Moderation', description: 'Bans, kicks, mutes, strikes and other actions' },
-      message: { name: 'Message', description: 'Edited and deleted messages' },
-      server: { name: 'Server', description: 'Members joining and leaving, and name changes' },
-      voice: { name: 'Voice', description: 'Joining, moving between and leaving voice channels' },
-      avatar: { name: 'Avatar', description: 'Avatar changes' },
-    } satisfies Record<LogType, { name: string; description: string }>,
+    setModLog: 'Choose a channel',
   },
   customMessages: {
     title: 'Custom Messages',
     lead: 'Choose a channel and a message for events such as members joining or leaving. An event can have several messages.',
     add: 'Add a message',
+    standardLogs: {
+      title: 'Standard logs',
+      description: 'Adds messages that log edited and deleted messages, members joining and leaving, and more in one step. They are sent once you save.',
+      channel: 'Channel',
+      groups: 'What to log',
+      groupNames: {
+        messages: 'Messages (edits, deletions, bulk deletions, link redirects)',
+        members: 'Members (joins, leaves, username and display name changes)',
+        voice: 'Voice channels (joins, moves, leaves)',
+        avatar: 'Avatar changes',
+      } satisfies Record<StandardLogGroupName, string>,
+      add: 'Add',
+      added: (count: number) => `Added ${count} messages. They are sent once you save.`,
+      alreadyAdded: 'The selected logs are already added for this channel.',
+      overLimit: (max: number) => `Adding these would exceed the limit of ${max} messages. Delete messages you do not need first.`,
+    },
     pauseJoinsInRaid: 'Pause join messages in raid mode',
     pauseJoinsInRaidHint: 'While raid mode is on, messages for "Member joins" are not sent.',
     messageTitle: (number: number) => `Message ${number}`,
     event: 'Event',
     channel: 'Channel',
     chooseChannel: 'Choose a channel',
-    hiddenChannel: '(a channel you cannot view)',
     directMessage: 'Direct message to the new member',
     directMessageNote: 'Members who do not accept direct messages will not receive it. Nothing is sent while raid mode is on.',
     template: 'Message',
@@ -161,12 +159,15 @@ export const en: Catalog = {
       voiceMove: 'Member moves between voice channels',
       voiceLeave: 'Member leaves a voice channel',
       avatarChange: 'Avatar changes',
+      linkRedirect: 'Link redirects found (AutoMod)',
     } satisfies Record<CustomMessageEventName, string>,
     attachments: {
       messageEdit: 'The text before and after the edit is attached as an embed.',
       messageDelete: 'The deleted text is attached as an embed.',
       messageBulkDelete: 'The deleted messages are attached as a text file.',
       avatarChange: 'The old and new avatars are attached as an image.',
+      linkRedirect:
+        'The redirect path of the link is attached as an embed. Sent when "Also follow shortened links" in AutoMod finds an invite or a referral link.',
     },
     variables: {
       server: 'Server name',
@@ -191,7 +192,13 @@ export const en: Catalog = {
   },
   general: {
     title: 'General',
-    lead: 'Moderation roles, the timezone and the bot language.',
+    lead: 'The moderation log channel, moderation roles, the timezone and the bot language.',
+    logs: 'Logs',
+    modLog: 'Moderation log',
+    modLogHint:
+      'Bans, kicks, mutes, strikes and other actions are logged here. You can choose text channels where the bot has the View Channel, Send Messages, Embed Links, Attach Files and Read Message History permissions.',
+    noModLog: 'Do not send',
+    otherLogsNote: 'Logs for edited and deleted messages, members joining and leaving, and similar events are set up under Custom messages.',
     moderatorRoles: 'Moderator roles',
     moderatorRolesDescription: (max: number) =>
       `Members with a selected role can use moderation commands without the permissions. You can select up to ${max}.`,

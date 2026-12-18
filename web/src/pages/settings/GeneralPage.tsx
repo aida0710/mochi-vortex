@@ -6,6 +6,7 @@ import { PageHeader } from '../../ui/PageHeader';
 import { RoleCheckList } from '../../ui/RoleCheckList';
 import { SaveBar } from '../../ui/SaveBar';
 import { SettingRow } from '../../ui/SettingRow';
+import { TextChannelOptions } from '../../ui/TextChannelOptions';
 import { LANGUAGES, useI18n } from '../../i18n/I18nContext';
 
 // サーバー側の上限（GuildConfigService.MAX_SELECTED）
@@ -15,6 +16,9 @@ export function GeneralPage() {
   const { config } = useGuildConfig();
   const { t } = useI18n();
   const draft = useDraft(config.general, (general) => saveGeneral(config.guild.id, general));
+  const { modLogChannelId } = draft.value;
+  // 設定を変える人が閲覧できないチャンネルは、一覧に無い。「出力しない」と見誤らないよう、別の選択肢で示す
+  const isModLogChannelHidden = modLogChannelId !== null && !config.channels.some((channel) => channel.id === modLogChannelId);
 
   const roleOptions = config.roles.map((role) => (
     <option key={role.id} value={role.id}>
@@ -25,6 +29,19 @@ export function GeneralPage() {
   return (
     <>
       <PageHeader title={t.general.title} lead={t.general.lead} />
+      <Card title={t.general.logs} description={t.general.otherLogsNote}>
+        <SettingRow label={t.general.modLog} hint={t.general.modLogHint}>
+          <select
+            aria-label={t.general.modLog}
+            value={modLogChannelId ?? ''}
+            onChange={(event) => draft.setValue({ ...draft.value, modLogChannelId: event.target.value || null })}
+          >
+            <option value="">{t.general.noModLog}</option>
+            {isModLogChannelHidden && <option value={modLogChannelId}>{t.common.hiddenChannel}</option>}
+            <TextChannelOptions channels={config.channels} />
+          </select>
+        </SettingRow>
+      </Card>
       <Card>
         <SettingRow label={t.general.mutedRole} hint={t.general.mutedRoleHint}>
           <select

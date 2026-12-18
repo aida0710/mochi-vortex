@@ -53,10 +53,6 @@ public class GuildSettingsDataManager extends DataManager
     public final static SQLColumn<Long> MuTE_ROLE_ID = new LongColumn("MUTE_ROLE_ID",false,0L);
     
     public final static SQLColumn<Long> MODLOG_ID = new LongColumn("MODLOG_ID",false,0L);
-    public final static SQLColumn<Long> SERVERLOG_ID = new LongColumn("SERVERLOG_ID",false,0L);
-    public final static SQLColumn<Long> MESSAGELOG_ID = new LongColumn("MESSAGELOG_ID",false,0L);
-    public final static SQLColumn<Long> VOICELOG_ID = new LongColumn("VOICELOG_ID",false,0L);
-    public final static SQLColumn<Long> AVATARLOG_ID = new LongColumn("AVATARLOG_ID",false,0L);
     
     public final static SQLColumn<String> TIMEZONE = new StringColumn("TIMEZONE",true,null,32);
     // Botが返す文の言語（Language.code）。nullならBotの既定の言語
@@ -101,10 +97,6 @@ public class GuildSettingsDataManager extends DataManager
                 t.text("display.server.modRole", moderatorRoles.isEmpty() ? none : moderatorRoles.stream().map(Role::getAsMention).collect(Collectors.joining(" ")))
                 + "\n" + t.text("display.server.mutedRole", mutedRole==null ? none : mutedRole.getAsMention())
                 + "\n" + t.text("display.server.modLog", mentionOrNone(settings.getModLogChannel(guild), none))
-                + "\n" + t.text("display.server.messageLog", mentionOrNone(settings.getMessageLogChannel(guild), none))
-                + "\n" + t.text("display.server.voiceLog", mentionOrNone(settings.getVoiceLogChannel(guild), none))
-                + "\n" + t.text("display.server.avatarLog", mentionOrNone(settings.getAvatarLogChannel(guild), none))
-                + "\n" + t.text("display.server.serverLog", mentionOrNone(settings.getServerLogChannel(guild), none))
                 + "\n" + t.text("display.server.timezone", settings.timezone)
                 + "\n" + t.text("display.server.language", t.language().displayName) + "\n\u200B", true);
     }
@@ -118,14 +110,10 @@ public class GuildSettingsDataManager extends DataManager
     {
         GuildSettings settings = getSettings(guild);
         return new JSONObject()
-                .put("avatarlog", settings.avatarlog)
-                .put("messagelog", settings.messagelog)
                 .put("modlog", settings.modlog)
                 .put("muteRole", settings.muteRole)
                 .put("raidMode", settings.raidMode)
-                .put("serverlog", settings.serverlog)
-                .put("timezone", settings.timezone)
-                .put("voicelog", settings.voicelog);
+                .put("timezone", settings.timezone);
     }
     
     public boolean hasSettings(Guild guild)
@@ -149,101 +137,6 @@ public class GuildSettingsDataManager extends DataManager
                 rs.moveToInsertRow();
                 GUILD_ID.updateValue(rs, guild.getIdLong());
                 MODLOG_ID.updateValue(rs, tc==null ? 0L : tc.getIdLong());
-                rs.insertRow();
-            }
-        });
-    }
-    
-    public void setServerLogChannel(Guild guild, TextChannel tc)
-    {
-        setServerLogChannel(guild.getIdLong(), tc);
-    }
-    
-    public void setServerLogChannel(long guildId, TextChannel tc)
-    {
-        invalidateCache(guildId);
-        readWrite(select(GUILD_ID.is(guildId), GUILD_ID, SERVERLOG_ID), rs -> 
-        {
-            if(rs.next())
-            {
-                SERVERLOG_ID.updateValue(rs, tc==null ? 0L : tc.getIdLong());
-                rs.updateRow();
-            }
-            else
-            {
-                rs.moveToInsertRow();
-                GUILD_ID.updateValue(rs, guildId);
-                SERVERLOG_ID.updateValue(rs, tc==null ? 0L : tc.getIdLong());
-                rs.insertRow();
-            }
-        });
-    }
-    
-    public void setMessageLogChannel(Guild guild, TextChannel tc)
-    {
-        invalidateCache(guild);
-        readWrite(select(GUILD_ID.is(guild.getIdLong()), GUILD_ID, MESSAGELOG_ID), rs -> 
-        {
-            if(rs.next())
-            {
-                MESSAGELOG_ID.updateValue(rs, tc==null ? 0L : tc.getIdLong());
-                rs.updateRow();
-            }
-            else
-            {
-                rs.moveToInsertRow();
-                GUILD_ID.updateValue(rs, guild.getIdLong());
-                MESSAGELOG_ID.updateValue(rs, tc==null ? 0L : tc.getIdLong());
-                rs.insertRow();
-            }
-        });
-    }
-    
-    public void setVoiceLogChannel(Guild guild, TextChannel tc)
-    {
-        setVoiceLogChannel(guild.getIdLong(), tc);
-    }
-    
-    public void setVoiceLogChannel(long guildId, TextChannel tc)
-    {
-        invalidateCache(guildId);
-        readWrite(select(GUILD_ID.is(guildId), GUILD_ID, VOICELOG_ID), rs -> 
-        {
-            if(rs.next())
-            {
-                VOICELOG_ID.updateValue(rs, tc==null ? 0L : tc.getIdLong());
-                rs.updateRow();
-            }
-            else
-            {
-                rs.moveToInsertRow();
-                GUILD_ID.updateValue(rs, guildId);
-                VOICELOG_ID.updateValue(rs, tc==null ? 0L : tc.getIdLong());
-                rs.insertRow();
-            }
-        });
-    }
-    
-    public void setAvatarLogChannel(Guild guild, TextChannel tc)
-    {
-        setAvatarLogChannel(guild.getIdLong(), tc);
-    }
-    
-    public void setAvatarLogChannel(long guildId, TextChannel tc)
-    {
-        invalidateCache(guildId);
-        readWrite(select(GUILD_ID.is(guildId), GUILD_ID, AVATARLOG_ID), rs -> 
-        {
-            if(rs.next())
-            {
-                AVATARLOG_ID.updateValue(rs, tc==null ? 0L : tc.getIdLong());
-                rs.updateRow();
-            }
-            else
-            {
-                rs.moveToInsertRow();
-                GUILD_ID.updateValue(rs, guildId);
-                AVATARLOG_ID.updateValue(rs, tc==null ? 0L : tc.getIdLong());
                 rs.insertRow();
             }
         });
@@ -370,7 +263,7 @@ public class GuildSettingsDataManager extends DataManager
     
     public class GuildSettings
     {
-        private final long muteRole, modlog, serverlog, messagelog, voicelog, avatarlog;
+        private final long muteRole, modlog;
         private final ZoneId timezone;
         private final Language language;
         private final int raidMode;
@@ -379,10 +272,6 @@ public class GuildSettingsDataManager extends DataManager
         {
             this.modlog = 0;
             this.muteRole = 0;
-            this.serverlog = 0;
-            this.messagelog = 0;
-            this.voicelog = 0;
-            this.avatarlog = 0;
             this.timezone = DEFAULT_TIMEZONE;
             this.language = null;
             this.raidMode = -2;
@@ -392,10 +281,6 @@ public class GuildSettingsDataManager extends DataManager
         {
             this.muteRole = MuTE_ROLE_ID.getValue(rs);
             this.modlog = MODLOG_ID.getValue(rs);
-            this.serverlog = SERVERLOG_ID.getValue(rs);
-            this.messagelog = MESSAGELOG_ID.getValue(rs);
-            this.voicelog = VOICELOG_ID.getValue(rs);
-            this.avatarlog = AVATARLOG_ID.getValue(rs);
             String str = TIMEZONE.getValue(rs);
             ZoneId zid;
             if(str == null)
@@ -435,26 +320,6 @@ public class GuildSettingsDataManager extends DataManager
         public TextChannel getModLogChannel(Guild guild)
         {
             return guild.getTextChannelById(modlog);
-        }
-        
-        public TextChannel getServerLogChannel(Guild guild)
-        {
-            return guild.getTextChannelById(serverlog);
-        }
-        
-        public TextChannel getMessageLogChannel(Guild guild)
-        {
-            return guild.getTextChannelById(messagelog);
-        }
-        
-        public TextChannel getVoiceLogChannel(Guild guild)
-        {
-            return guild.getTextChannelById(voicelog);
-        }
-        
-        public TextChannel getAvatarLogChannel(Guild guild)
-        {
-            return guild.getTextChannelById(avatarlog);
         }
         
         /**
