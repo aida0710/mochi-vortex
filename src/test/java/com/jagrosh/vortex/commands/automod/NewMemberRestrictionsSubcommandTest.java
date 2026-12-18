@@ -22,20 +22,26 @@ import static org.junit.Assert.*;
 public class NewMemberRestrictionsSubcommandTest
 {
     @Test
-    public void durationIsReadLikeTheSettingsPage()
+    public void durationIsReadLikeTheOtherCommands()
     {
         assertEquals(30, NewMemberRestrictionsSubcommand.parseMinutes("30m"));
-        assertEquals(90, NewMemberRestrictionsSubcommand.parseMinutes("90"));
         assertEquals(12 * 60, NewMemberRestrictionsSubcommand.parseMinutes(" 12H "));
         assertEquals(7 * 24 * 60, NewMemberRestrictionsSubcommand.parseMinutes("7d"));
-        assertEquals(2 * 60, NewMemberRestrictionsSubcommand.parseMinutes("2時間"));
+        assertEquals(90, NewMemberRestrictionsSubcommand.parseMinutes("1h30m"));
         assertEquals(0, NewMemberRestrictionsSubcommand.parseMinutes("0"));
+    }
+    
+    @Test
+    public void durationShorterThanAMinuteBecomesOneMinute()
+    {
+        // 単位を省いた数は、ほかのコマンドと同じく秒
+        assertEquals(1, NewMemberRestrictionsSubcommand.parseMinutes("30"));
     }
     
     @Test
     public void unreadableDurationIsRejected()
     {
-        for(String unreadable: new String[]{"", "off", "1h30m", "-5", "99999999999"})
+        for(String unreadable: new String[]{"", "off", "-5", "99999999999"})
             assertThrows(unreadable, InvalidSettingException.class, () -> NewMemberRestrictionsSubcommand.parseMinutes(unreadable));
     }
 }

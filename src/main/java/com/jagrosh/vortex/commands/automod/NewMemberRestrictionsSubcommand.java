@@ -20,10 +20,10 @@ import com.jagrosh.vortex.config.GuildConfigService;
 import com.jagrosh.vortex.config.InvalidSettingException;
 import com.jagrosh.vortex.i18n.Localizer;
 import com.jagrosh.vortex.utils.FormatUtil;
+import com.jagrosh.vortex.utils.OtherUtil;
+import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.Map;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.events.interaction.command.SlashCommandInteractionEvent;
@@ -38,11 +38,7 @@ import net.dv8tion.jda.api.interactions.commands.build.SubcommandData;
 final class NewMemberRestrictionsSubcommand
 {
     final static String NAME = "newmembers";
-    private final static int MINUTES_PER_HOUR = 60;
-    private final static int MINUTES_PER_DAY = 24 * MINUTES_PER_HOUR;
     private final static int SECONDS_PER_MINUTE = 60;
-    // 設定画面の入力欄と同じ書き方（30m、12h、7d、単位を省くと分）。web/src/config/duration.ts の parseMinutes と同じ
-    private final static Pattern DURATION = Pattern.compile("(\\d{1,9})\\s*(m|h|d|分|時間|日)?");
     // 引数の説明（英語。日本語訳は command_descriptions_ja.properties）
     private final static Map<NewMemberRestriction, String> OPTION_DESCRIPTIONS = new EnumMap<>(Map.of(
             NewMemberRestriction.MESSAGES, "How long after joining all messages are blocked (e.g. 30m, 12h, 7d; 0 to turn off)",
@@ -83,23 +79,16 @@ final class NewMemberRestrictionsSubcommand
     }
     
     /**
+     * ほかのコマンド（/punishment など）と同じく OtherUtil.parseTime で読む。単位を省くと秒で、1分に満たない時間は1分にする。
+     *
      * @return 分。0なら無効
      */
     static int parseMinutes(String duration)
     {
-        Matcher matcher = DURATION.matcher(duration.trim().toLowerCase());
-        if(!matcher.matches())
+        int seconds = OtherUtil.parseTime(duration);
+        if(seconds < 0)
             throw new InvalidSettingException("invalidTime");
-        long amount = Long.parseLong(matcher.group(1));
-        String unit = matcher.group(2) == null ? "m" : matcher.group(2);
-        long result = switch(unit)
-        {
-            case "h", "時間" -> amount * MINUTES_PER_HOUR;
-            case "d", "日" -> amount * MINUTES_PER_DAY;
-            default -> amount;
-        };
-        // 上限を大きく超える値も int に収め、保存のときに範囲外として断る
-        return (int)Math.min(result, Integer.MAX_VALUE);
+        return seconds == 0 ? 0 : Math.max(1, seconds / SECONDS_PER_MINUTE);
     }
     
     /**
@@ -110,9 +99,11 @@ final class NewMemberRestrictionsSubcommand
         String heading = t.text(isChanged ? "newMember.command.changed" : "newMember.command.current");
         if(enabled.isEmpty())
             return heading + "\n" + t.text("newMember.command.none");
-        return heading + "\n" + enabled.entrySet().stream()
-                .map(entry -> t.text("newMember.command.line", t.text("newMember.name." + entry.getKey().key), 
-                        FormatUtil.secondsToTime(entry.getValue() * SECONDS_PER_MINUTE, t)))
+        // 表示の順を、設定画面の並びにそろえる
+        return heading + "\n" + Arrays.stream(NewMemberRestriction.values())
+                .filter(enabled::containsKey)
+                .map(restriction -> t.text("newMember.command.line", t.text("newMember.name." + restriction.key), 
+                        FormatUtil.secondsToTime(enabled.get(restriction) * (long)SECONDS_PER_MINUTE, t)))
                 .collect(Collectors.joining("\n"));
     }
 }
