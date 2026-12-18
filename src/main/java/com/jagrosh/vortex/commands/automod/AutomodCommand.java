@@ -103,6 +103,7 @@ public class AutomodCommand extends AdminCommand
             new SubcommandData("resolvelinks", "Sets whether links are followed to find invites and referral links behind redirects")
                     .addOption(OptionType.BOOLEAN, ENABLED_OPTION, "Whether to resolve links", true)
         );
+        command.addSubcommands(NewMemberRestrictionsSubcommand.data());
         command.addSubcommands(new SubcommandData(TOKENS_SUBCOMMAND, "Sets whether messages containing a Discord token are deleted (no strikes)")
                 .addOption(OptionType.BOOLEAN, ENABLED_OPTION, "Whether to delete messages that contain a Discord token", true));
         for(SpamRule rule: SpamRule.values())
@@ -134,6 +135,11 @@ public class AutomodCommand extends AdminCommand
                 boolean enabled = event.getOption(ENABLED_OPTION, OptionMapping::getAsBoolean);
                 vortex.getDatabase().toggles.setEnabled(event.getGuild(), GuildToggle.TOKEN_GUARD, enabled);
                 event.reply(Replies.success(t.text(enabled ? "automod.tokensOn" : "automod.tokensOff"))).queue();
+                return;
+            }
+            if(event.getSubcommandName().equals(NewMemberRestrictionsSubcommand.NAME))
+            {
+                event.reply(Replies.success(NewMemberRestrictionsSubcommand.execute(event, vortex.getGuildConfigService(), t))).queue();
                 return;
             }
             if(spamRule != null)
