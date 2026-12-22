@@ -358,22 +358,24 @@ public class AutoMod
         // detect status of different automod features
         String shownText = shownText(message);
         String linkText = withDecodedCopy(shownText);
+        // 投稿したときだけ意味がある検査をするか。Discordが送るお知らせ（スレッドの作成など）は、本人の投稿として数えない
+        boolean isPost = !isEdit && !message.getType().isSystem();
         Localizer t = vortex.localizer(message.getGuild());
         AutomodStatus currentStatus = new AutomodStatus(t);
         if(preventSpam)
         {
-            if(!isEdit)
+            if(isPost)
                 runAntiDuplicate(settings, currentStatus, message, shownText);
             runMaxLines(settings, currentStatus, message.getContentRaw());
             runAntiCopypasta(settings, currentStatus, shownText);
-            if(!isEdit)
+            if(isPost)
                 runAntiEveryone(settings, currentStatus, message);
         }
         if(preventInvites)
         {
             runAntiInvite(settings, currentStatus, message.getGuild(), linkText, inviteWhitelist);
         }
-        if(!isEdit)
+        if(isPost)
         {
             runAntiMention(settings, currentStatus, message);
             runAntiMentionRoles(settings, currentStatus, message);
@@ -381,7 +383,7 @@ public class AutoMod
         runAntiReferral(settings, currentStatus, linkText);
         runFilters(currentStatus, linkText, filters);
         if(preventSpam)
-            runSpamRules(currentStatus, message, shownText, isEdit);
+            runSpamRules(currentStatus, message, shownText, isPost);
         restrictNewMember(currentStatus, message, linkText);
         
         // delete the message if applicable
@@ -420,6 +422,9 @@ public class AutoMod
     
     private void strikeSender(Message message, int strikes, String reasons)
     {
+        // スレッドの作成のお知らせは、本文がスレッドの名前になっている。ストライクは checkNewThreadName で与える
+        if(message.getType() == MessageType.THREAD_CREATED)
+            return;
         if(message.getGuildChannel() instanceof ThreadChannel thread && !threadCreationStrikes.claimForMessage(thread, message.getMember()))
             return;
         vortex.getStrikeHandler().applyStrikes(message.getGuild().getSelfMember(), latestTime(message), message.getAuthor(), strikes, reasons);
@@ -768,11 +773,11 @@ public class AutoMod
                 });
     }
     
-    private void runSpamRules(AutomodStatus currentStatus, Message message, String text, boolean isEdit)
+    private void runSpamRules(AutomodStatus currentStatus, Message message, String text, boolean isPost)
     {
         vortex.getDatabase().spamRules.getRules(message.getGuild()).forEach((rule, setting) -> 
         {
-            Object[] reasonArgs = spamRuleViolation(rule, setting.limit(), message, text, isEdit);
+            Object[] reasonArgs = spamRuleViolation(rule, setting.limit(), message, text, isPost);
             if(reasonArgs == null)
                 return;
             currentStatus.addStrikes(setting.strikes());
@@ -784,7 +789,7 @@ public class AutoMod
     /**
      * @return 違反していれば、理由の文に差し込む値。違反していなければnull
      */
-    private Object[] spamRuleViolation(SpamRule rule, int limit, Message message, String text, boolean isEdit)
+    private Object[] spamRuleViolation(SpamRule rule, int limit, Message message, String text, boolean isPost)
     {
         switch(rule)
         {
@@ -800,10 +805,10 @@ public class AutoMod
                 return SpamDetectors.containsLink(text) ? new Object[0] : null;
             case ATTACHMENTS:
                 // 編集では添付は増えないので、投稿のときだけ数える
-                return isEdit || message.getAttachments().isEmpty() ? null 
-                        : rateViolation(recentAttachments, message, message.getAttachments().size(), limit);
+                return isPost && !message.getAttachments().isEmpty() 
+                        ? rateViolation(recentAttachments, message, message.getAttachments().size(), limit) : null;
             case FLOOD:
-                return isEdit ? null : rateViolation(recentMessages, message, 1, limit);
+                return isPost ? rateViolation(recentMessages, message, 1, limit) : null;
             default:
                 return null;
         }

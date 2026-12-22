@@ -23,13 +23,22 @@ import com.jagrosh.vortex.i18n.Localizer;
 import com.jagrosh.vortex.i18n.Messages;
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.function.Consumer;
+import net.dv8tion.jda.api.Permission;
+import net.dv8tion.jda.api.audit.AuditLogChange;
+import net.dv8tion.jda.api.audit.AuditLogEntry;
+import net.dv8tion.jda.api.audit.AuditLogKey;
 import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.entities.Member;
 import net.dv8tion.jda.api.entities.Message;
 import net.dv8tion.jda.api.entities.MessageType;
 import net.dv8tion.jda.api.entities.SelfMember;
+import net.dv8tion.jda.api.entities.channel.ChannelType;
 import net.dv8tion.jda.api.entities.channel.concrete.ThreadChannel;
+import net.dv8tion.jda.api.entities.channel.middleman.GuildChannel;
 import net.dv8tion.jda.api.entities.channel.unions.GuildMessageChannelUnion;
+import net.dv8tion.jda.api.events.channel.update.ChannelUpdateNameEvent;
+import net.dv8tion.jda.api.requests.restaction.pagination.AuditLogPaginationAction;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
@@ -123,6 +132,53 @@ final class GuildStandIn implements AutoCloseable
         // JDAは、削除できない種類のメッセージではこの例外を投げる
         when(notice.delete()).thenThrow(new IllegalStateException("Cannot delete messages of type CHANNEL_NAME_CHANGE"));
         return notice;
+    }
+    
+    /**
+     * @return テキストチャンネルでスレッドを作成したときに、Discordが親チャンネルに送るお知らせ。本文はスレッドの名前で、送信者は作成者になる
+     */
+    Message creationNotice(ThreadChannel thread, Member creator)
+    {
+        Message notice = message(creator, thread.getName());
+        when(notice.getType()).thenReturn(MessageType.THREAD_CREATED);
+        return notice;
+    }
+    
+    void grantBotPermissions()
+    {
+        when(guild.getSelfMember().hasPermission(any(Permission[].class))).thenReturn(true);
+        when(guild.getSelfMember().hasPermission(any(GuildChannel.class), any(Permission[].class))).thenReturn(true);
+    }
+    
+    /**
+     * 監査ログに、スレッドの名前を変えた人を残す。問い合わせには、その場で応答する。
+     */
+    void recordRenameInAuditLog(ThreadChannel thread, Member renamer)
+    {
+        long threadId = thread.getIdLong();
+        long renamerId = renamer.getIdLong();
+        AuditLogChange nameChange = mock(AuditLogChange.class);
+        AuditLogEntry entry = mock(AuditLogEntry.class);
+        when(entry.getTargetIdLong()).thenReturn(threadId);
+        when(entry.getUserIdLong()).thenReturn(renamerId);
+        when(entry.getChangeByKey(AuditLogKey.THREAD_NAME)).thenReturn(nameChange);
+        when(guild.getMemberById(renamerId)).thenReturn(renamer);
+        AuditLogPaginationAction auditLogs = mock(AuditLogPaginationAction.class, RETURNS_SELF);
+        doAnswer(query -> 
+        {
+            query.<Consumer<List<AuditLogEntry>>>getArgument(0).accept(List.of(entry));
+            return null;
+        }).when(auditLogs).queue(any(), any());
+        when(guild.retrieveAuditLogs()).thenReturn(auditLogs);
+    }
+    
+    ChannelUpdateNameEvent renamed(ThreadChannel thread, String oldName)
+    {
+        ChannelUpdateNameEvent event = mock(ChannelUpdateNameEvent.class, RETURNS_DEEP_STUBS);
+        when(event.getChannelType()).thenReturn(ChannelType.GUILD_PUBLIC_THREAD);
+        when(event.getChannel().asThreadChannel()).thenReturn(thread);
+        when(event.getOldValue()).thenReturn(oldName);
+        return event;
     }
     
     @Override
