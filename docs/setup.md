@@ -157,7 +157,7 @@ Dockerを使用しない場合は、[`link-proxy/squid.conf`](https://github.com
 
 `lists/`には、AutoModが使用するリストがあります。編集後、サーバーの管理者が`/reload`を実行すると反映されます。
 
-- `referral_domains.txt`: リファラルリンク・詐欺サイトとして扱うドメイン
+- `referral_domains.txt`: リファラルリンク・詐欺サイトとして扱うドメイン（サブドメインを含む）
 - `copypastas.txt`: コピペとして検出する文章
 
 `referral_domains.txt`と`copypastas.txt`は本家から引き継いだもので、2021年頃の内容です。詐欺リンクの対策には、Discord標準のAutoModの併用を推奨します。

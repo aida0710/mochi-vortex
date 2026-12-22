@@ -95,7 +95,7 @@ public class AutoMod
     
     private final Vortex vortex;
     
-    private String[] refLinkList;
+    private DomainList referralDomains;
     // プロキシが設定されていなければnull
     private final RedirectInspector redirectInspector;
     private final InviteResolver inviteResolver = new InviteResolver();
@@ -121,7 +121,7 @@ public class AutoMod
     
     public final void loadReferralDomains()
     {
-        this.refLinkList = OtherUtil.readLines("referral_domains");
+        this.referralDomains = new DomainList(List.of(OtherUtil.readLines("referral_domains")));
     }
     
     /**
@@ -677,21 +677,7 @@ public class AutoMod
     {
         if(settings.refStrikes <= 0)
             return;
-        Matcher m = REF.matcher(text);
-        boolean found = false;
-        if(m.find())
-            found = true;
-        else
-        {
-            String lower = text.toLowerCase();
-            for(String reflink: refLinkList)
-                if(lower.contains(reflink))
-                {
-                    found = true;
-                    break;
-                }
-        }
-        if(found)
+        if(REF.matcher(text).find() || referralDomains.isAnyWrittenIn(text))
         {
             currentStatus.addStrikes(settings.refStrikes);
             currentStatus.appendReason("automod.reason.referral");
