@@ -32,6 +32,14 @@ public class LinkExtractorTest
     }
     
     @Test
+    public void linkIsFoundBeforeAMessageLongRunOfMarks()
+    {
+        // Discordの投稿は最長4000文字
+        for(String mark: List.of("!", "。", "**", "__", "~~"))
+            assertEquals(mark, List.of(LINK), LinkExtractor.linksIn(LINK + mark.repeat(2000)));
+    }
+    
+    @Test
     public void balancedParenthesesAndSymbolsInsideLinksAreKept()
     {
         String article = "https://ja.wikipedia.org/wiki/Vortex_(曖昧さ回避)";

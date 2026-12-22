@@ -28,8 +28,10 @@ final class LinkExtractor
 {
     // 「|」はURLに現れない文字で、スポイラー（||…||）の終わりの印になる
     private final static Pattern LINK = Pattern.compile("https?://[^\\s<>|]+", Pattern.CASE_INSENSITIVE);
-    // リンクの直後に書かれた句読点と、太字（**）・取り消し線（~~）・下線（__）の印
-    private final static Pattern TRAILING_MARKS = Pattern.compile("(?:[.,:;!\"'\\]*]|~~|__|[。、！？」』）])+$");
+    // リンクの直後に書かれた句読点と、太字（**）の印
+    private final static String TRAILING_MARKS = ".,:;!\"']*。、！？」』）";
+    // 取り消し線と下線の印。1文字だけなら、リンクの一部のことがある
+    private final static List<String> TRAILING_PAIRS = List.of("~~", "__");
     
     private LinkExtractor() {}
     
@@ -44,7 +46,7 @@ final class LinkExtractor
         while(matcher.find(searchFrom))
         {
             String link = beforeUnbalancedParenthesis(matcher.group());
-            links.add(TRAILING_MARKS.matcher(link).replaceFirst(""));
+            links.add(withoutTrailingMarks(link));
             // [文字](リンク) の後ろに、空白を挟まずに続くリンクも拾う
             searchFrom = matcher.start() + link.length();
         }
@@ -66,5 +68,24 @@ final class LinkExtractor
                 return link.substring(0, i);
         }
         return link;
+    }
+    
+    /**
+     * 正規表現の繰り返しで書くと、記号が数千個続く本文でスタックを使い切るので、後ろから1つずつ外す。
+     */
+    private static String withoutTrailingMarks(String link)
+    {
+        int end = link.length();
+        while(end > 0)
+        {
+            int pairStart = end - 2;
+            if(TRAILING_MARKS.indexOf(link.charAt(end - 1)) != -1)
+                end--;
+            else if(TRAILING_PAIRS.stream().anyMatch(pair -> link.startsWith(pair, pairStart)))
+                end = pairStart;
+            else
+                break;
+        }
+        return link.substring(0, end);
     }
 }
