@@ -16,6 +16,7 @@
  */
 package com.jagrosh.vortex;
 
+import com.jagrosh.vortex.automod.ThreadRenameHistory;
 import com.jagrosh.vortex.logging.MessageCache.CachedMessage;
 import java.time.Duration;
 import java.time.OffsetDateTime;
@@ -76,6 +77,7 @@ public class Listener implements EventListener
     private final Vortex vortex;
     private final List<String> pruneTerms;
     private final GuildWelcome guildWelcome;
+    private final ThreadRenameHistory threadRenames = new ThreadRenameHistory();
     
     public Listener(Vortex vortex)
     {
@@ -281,12 +283,13 @@ public class Listener implements EventListener
     }
     
     /**
-     * 名前が違反する形に変えられたスレッドは、変えた人にストライクを与えて元の名前に戻す
+     * 名前が違反する形に変えられたスレッドは、変えた人にストライクを与えて、違反する前の名前に戻す
      * （メッセージの溜まったスレッドを丸ごと消さないため、削除はしない）。
      * 誰が変えたかはイベントに入っていないので、監査ログで確かめる。分からなければ何もしない。
      */
     private void onThreadRename(ThreadChannel thread, String oldName)
     {
+        ThreadRenameHistory.Rename rename = threadRenames.add(thread.getIdLong(), oldName);
         Guild guild = thread.getGuild();
         if(!guild.getSelfMember().hasPermission(Permission.VIEW_AUDIT_LOGS))
             return;
@@ -301,8 +304,9 @@ public class Listener implements EventListener
                 return;
             vortex.getAutoMod().checkRenamedThread(thread, renamer, () -> 
             {
-                if(oldName != null && guild.getSelfMember().hasPermission(thread, Permission.MANAGE_THREADS))
-                    thread.getManager().setName(oldName).reason("Automod").queue(success -> {}, failure -> {});
+                String nameToRestore = rename.reject();
+                if(nameToRestore != null && guild.getSelfMember().hasPermission(thread, Permission.MANAGE_THREADS))
+                    thread.getManager().setName(nameToRestore).reason("Automod").queue(success -> {}, failure -> {});
             });
         }, failure -> {});
     }

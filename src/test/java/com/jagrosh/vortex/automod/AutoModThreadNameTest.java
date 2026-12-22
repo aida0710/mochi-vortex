@@ -15,6 +15,8 @@
  */
 package com.jagrosh.vortex.automod;
 
+import com.jagrosh.vortex.Listener;
+import com.jagrosh.vortex.config.SpamRuleSetting;
 import com.typesafe.config.ConfigFactory;
 import net.dv8tion.jda.api.entities.Member;
 import net.dv8tion.jda.api.entities.Message;
@@ -22,6 +24,8 @@ import net.dv8tion.jda.api.entities.channel.concrete.ThreadChannel;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
+import org.mockito.ArgumentCaptor;
+import static org.junit.Assert.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.*;
@@ -94,6 +98,43 @@ public class AutoModThreadNameTest
         automod.performAutomod(discord.renameNoticeIn(thread, sender), false);
         automod.checkRenamedThread(thread, sender, () -> {});
         verifyStrikesGiven(1);
+    }
+    
+    @Test
+    public void noticeOfAViolatingNewThreadIsDeletedWithoutAnotherStrike()
+    {
+        automod.checkNewThreadName(thread, sender, () -> {});
+        Message notice = discord.creationNotice(thread, sender);
+        automod.performAutomod(notice, false);
+        verify(notice).delete();
+        verifyStrikesGiven(1);
+    }
+    
+    @Test
+    public void threadCreationNoticesAreNotCountedAsFlooding()
+    {
+        discord.database.spamRules.setRule(discord.guild, SpamRule.FLOOD, new SpamRuleSetting(1, 1));
+        when(thread.getName()).thenReturn("雑談");
+        automod.performAutomod(discord.message(sender, "作りました"), false);
+        Message notice = discord.creationNotice(thread, sender);
+        automod.performAutomod(notice, false);
+        verify(notice, never()).delete();
+        assertDeletedAndStruck(discord.message(sender, "見てください"), 1);
+    }
+    
+    @Test
+    public void nameBeforeTheFirstViolationIsRestoredWhenRenamedTwiceInARow()
+    {
+        when(discord.vortex.getConfig()).thenReturn(ConfigFactory.parseString("prune-terms = []"));
+        when(discord.vortex.getAutoMod()).thenReturn(automod);
+        discord.grantBotPermissions();
+        discord.recordRenameInAuditLog(thread, sender);
+        Listener listener = new Listener(discord.vortex);
+        listener.onEvent(discord.renamed(thread, "雑談"));
+        listener.onEvent(discord.renamed(thread, "配布 scam.example"));
+        ArgumentCaptor<String> restoredNames = ArgumentCaptor.forClass(String.class);
+        verify(thread.getManager(), atLeastOnce()).setName(restoredNames.capture());
+        assertEquals("雑談", restoredNames.getAllValues().getLast());
     }
     
     private void assertDeletedAndStruck(Message message, int strikesGivenSoFar)
