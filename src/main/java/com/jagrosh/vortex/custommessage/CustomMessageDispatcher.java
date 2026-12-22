@@ -17,6 +17,7 @@
 package com.jagrosh.vortex.custommessage;
 
 import com.jagrosh.vortex.Vortex;
+import com.jagrosh.vortex.automod.RedirectChain;
 import com.jagrosh.vortex.database.managers.GuildToggleManager.GuildToggle;
 import com.jagrosh.vortex.i18n.Localizer;
 import com.jagrosh.vortex.logging.MessageCache.CachedMessage;
@@ -30,6 +31,8 @@ import java.util.stream.Collectors;
 import net.dv8tion.jda.api.EmbedBuilder;
 import net.dv8tion.jda.api.Permission;
 import net.dv8tion.jda.api.entities.Guild;
+import net.dv8tion.jda.api.entities.IMentionable;
+import net.dv8tion.jda.api.entities.Member;
 import net.dv8tion.jda.api.entities.Message;
 import net.dv8tion.jda.api.entities.MessageEmbed;
 import net.dv8tion.jda.api.entities.PermissionOverride;
@@ -52,6 +55,8 @@ import net.dv8tion.jda.api.utils.ImageFormat;
  */
 public class CustomMessageDispatcher
 {
+    // 転送先を何段たどっても、埋め込みの説明の上限（4,096字）に収まる長さ
+    private final static int MAX_SHOWN_URL_LENGTH = 300;
     private final static String REDIR_MID = "\uD83D\uDD39"; // 🔹
     private final static String REDIR_END = "\uD83D\uDD37"; // 🔷
     
@@ -170,21 +175,26 @@ public class CustomMessageDispatcher
     }
     
     /**
-     * @param link      メッセージに書かれていたリンク
-     * @param redirects linkから順にたどった転送先
+     * @param channel リンクが書かれたチャンネル
      */
-    public void sendLinkRedirect(Message message, String link, List<String> redirects)
+    public void sendLinkRedirect(Member sender, IMentionable channel, RedirectChain chain)
     {
-        Guild guild = message.getGuild();
+        Guild guild = sender.getGuild();
         if(!customMessages.hasMessages(guild, CustomMessageEvent.LINK_REDIRECT))
             return;
-        StringBuilder sb = new StringBuilder(REDIR_END+" **"+link+"**");
+        List<String> redirects = chain.redirects();
+        StringBuilder sb = new StringBuilder(REDIR_END+" **"+shortened(chain.link())+"**");
         for(int i=0; i<redirects.size(); i++)
-            sb.append("\n").append(redirects.size()-1==i ? REDIR_END + " **" : REDIR_MID).append(redirects.get(i)).append(redirects.size()-1==i ? "**" : "");
+            sb.append("\n").append(redirects.size()-1==i ? REDIR_END + " **" : REDIR_MID).append(shortened(redirects.get(i))).append(redirects.size()-1==i ? "**" : "");
         MessageEmbed embed = new EmbedBuilder().setColor(Color.BLUE.brighter().brighter()).appendDescription(sb.toString()).build();
         customMessages.send(guild, CustomMessageEvent.LINK_REDIRECT, 
-                customMessages.userValues(guild, message.getAuthor()).put(TemplateVariable.CHANNEL, message.getGuildChannel().getAsMention()), 
+                customMessages.userValues(guild, sender.getUser()).put(TemplateVariable.CHANNEL, channel.getAsMention()), 
                 action -> action.setEmbeds(embed));
+    }
+    
+    private static String shortened(String url)
+    {
+        return url.length() <= MAX_SHOWN_URL_LENGTH ? url : url.substring(0, MAX_SHOWN_URL_LENGTH) + "…";
     }
     
     

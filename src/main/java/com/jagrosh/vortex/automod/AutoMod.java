@@ -28,7 +28,6 @@ import com.jagrosh.vortex.automod.InviteResolver.ResolvedInvite;
 import com.jagrosh.vortex.database.managers.AutomodManager.AutomodSettings;
 import com.jagrosh.vortex.i18n.Localizer;
 import com.jagrosh.vortex.logging.MessageCache.CachedMessage;
-import com.jagrosh.vortex.automod.URLResolver.*;
 import com.jagrosh.vortex.utils.FixedCache;
 import com.jagrosh.vortex.utils.FormatUtil;
 import com.jagrosh.vortex.utils.OtherUtil;
@@ -40,6 +39,7 @@ import java.time.OffsetDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
+import java.util.function.BiConsumer;
 import java.util.function.Predicate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -84,10 +84,8 @@ public class AutoMod
     static final Pattern INVITES = Pattern.compile("discord\\s?(?:(?:\\.|dot|\\(\\.\\)|\\(dot\\))\\s?gg|(?:app)?\\s?\\.\\s?com\\s?\\/\\s?invite)\\s?\\/\\s?([A-Z0-9-]{2,"+INVITE_CODE_MAX_LENGTH+"})",
             Pattern.CASE_INSENSITIVE);
     
-    private static final Pattern REF = Pattern.compile("https?:\\/\\/\\S+(?:\\/ref\\/|[?&#]ref(?:errer|erral)?=)\\S+", Pattern.CASE_INSENSITIVE);
-    
-    private static final Pattern LINK       = Pattern.compile("https?:\\/\\/\\S+", Pattern.CASE_INSENSITIVE);
-    private static final String INVITE_LINK = "https?:\\/\\/discord(?:app\\.com\\/invite|\\.com\\/invite|\\.gg)\\/(\\S+)";
+    // Amazonの共有ボタンが付ける「ref=cm_sw_…」は、共有した場所を表す値で、紹介コードではない
+    static final Pattern REF = Pattern.compile("https?:\\/\\/\\S+(?:\\/ref\\/|[?&#]ref(?:errer|erral)?=(?!cm_sw_))\\S+", Pattern.CASE_INSENSITIVE);
     
     private static final String CONDENSER = "(.+?)\\s*(\\1\\s*)+";
     private static final Logger LOG = LoggerFactory.getLogger("AutoMod");
@@ -101,7 +99,8 @@ public class AutoMod
     private final Vortex vortex;
     
     private String[] refLinkList;
-    private final URLResolver urlResolver;
+    // プロキシが設定されていなければnull
+    private final RedirectInspector redirectInspector;
     private final InviteResolver inviteResolver = new InviteResolver();
     private final CopypastaResolver copypastaResolver = new CopypastaResolver();
     private final FixedCache<String,DupeStatus> spams = new FixedCache<>(3000);
@@ -113,7 +112,8 @@ public class AutoMod
     public AutoMod(Vortex vortex, Config config)
     {
         this.vortex = vortex;
-        this.urlResolver = config.getBoolean("url-resolver.active") ? new ActiveURLResolver(config) : new DummyURLResolver();
+        String linkProxy = config.getString("link-proxy");
+        this.redirectInspector = linkProxy.isEmpty() ? null : RedirectInspector.through(linkProxy);
         loadCopypastas();
         loadReferralDomains();
     }
@@ -123,22 +123,17 @@ public class AutoMod
         this.copypastaResolver.load();
     }
     
-    public final void loadSafeDomains()
-    {
-        this.urlResolver.loadSafeDomains();
-    }
-    
     public final void loadReferralDomains()
     {
         this.refLinkList = OtherUtil.readLines("referral_domains");
     }
     
     /**
-     * @return リンクのリダイレクト先を調べる外部サービスが設定されていればtrue
+     * @return リンクの転送先を調べるときに通るプロキシが設定されていればtrue
      */
     public boolean canResolveLinks()
     {
-        return urlResolver instanceof ActiveURLResolver;
+        return redirectInspector != null;
     }
     
     public Usage getUsage()
@@ -416,81 +411,81 @@ public class AutoMod
                     latestTime(message), message.getAuthor(), currentStatus.strikeTotal, currentStatus.reasons());
         }
         
-        // now, lets resolve links, but async
-        if(!currentStatus.deleteMessage && settings.resolveUrls && (preventInvites || settings.refStrikes>0))
-        {
-            List<String> links = new LinkedList<>();
-            Matcher m = LINK.matcher(linkText);
-            while(m.find())
-                links.add(m.group().endsWith(">") ? m.group().substring(0,m.group().length()-1) : m.group());
-            if(!links.isEmpty())
-                vortex.getThreadpool().execute(() -> 
+        // 本文の検査で消さなかったメッセージは、リンクの転送先も検査する
+        if(!currentStatus.deleteMessage)
+            inspectRedirects(new RedirectCheck(message.getMember(), linkText, settings, preventInvites, inviteWhitelist, filters), (chain, status) -> 
+            {
+                try
                 {
-                    boolean containsInvite = false;
-                    boolean containsRef = false;
-                    String llink = null;
-                    List<String> redirects = null;
-                    for(String link: links)
-                    {
-                        llink = link;
-                        redirects = urlResolver.findRedirects(link);
-                        for(String resolved: redirects)
-                        {
-                            if(preventInvites && resolved.matches(INVITE_LINK))
-                            {
-                                String code = resolved.replaceAll(INVITE_LINK, "$1");
-                                LOG.info("Delayed resolving invite in " + message.getGuild().getId() + ": " + code);
-                                ResolvedInvite invite = inviteResolver.resolve(code, message.getJDA());
-                                if(invite.isAdvertisementIn(message.getGuild().getIdLong(), inviteWhitelist))
-                                    containsInvite = true;
-                            }
-                            if(settings.refStrikes>0)
-                            {
-                                if(resolved.matches(REF.pattern()) || Arrays.stream(refLinkList).anyMatch(reflink -> resolved.contains(reflink)))
-                                    containsRef = true;
-                            }
-                        }
-                        if((containsInvite || !preventInvites) && (containsRef || settings.refStrikes<1))
-                            break;
-                    }
-                    int rstrikeTotal = (containsInvite ? settings.inviteStrikes : 0) + (containsRef ? settings.refStrikes : 0);
-                    if(rstrikeTotal > 0)
-                    {
-                        vortex.getCustomMessageDispatcher().sendLinkRedirect(message, llink, redirects);
-                        List<String> resolvedReasons = new ArrayList<>();
-                        if(containsInvite)
-                            resolvedReasons.add(t.text("automod.reason.resolvedInvite"));
-                        if(containsRef)
-                            resolvedReasons.add(t.text("automod.reason.resolvedReferral"));
-                        String rreason = String.join(t.text("automod.reason.separator"), resolvedReasons);
-                        try
-                        {
-                            message.delete().reason("Automod").queue(v->{}, f->{});
-                        }catch(PermissionException ignore){}
-                        vortex.getStrikeHandler().applyStrikes(message.getGuild().getSelfMember(), 
-                            latestTime(message), message.getAuthor(), rstrikeTotal, rreason);
-                    }
-                });
+                    message.delete().reason("Automod").queue(v->{}, f->{});
+                }catch(PermissionException ignore){}
+                if(status.strikeTotal > 0)
+                    vortex.getStrikeHandler().applyStrikes(message.getGuild().getSelfMember(), latestTime(message), message.getAuthor(), 
+                            status.strikeTotal, t.text("automod.reason.redirect", status.reasons()));
+                vortex.getCustomMessageDispatcher().sendLinkRedirect(message.getMember(), message.getGuildChannel(), chain);
+            });
+    }
+    
+    /**
+     * 転送先を検査する文と、適用する設定。
+     *
+     * @param sender 文を書いた人
+     */
+    private record RedirectCheck(Member sender, String text, AutomodSettings settings, boolean preventInvites, 
+            List<Long> inviteWhitelist, List<Filter> filters)
+    {
+        private boolean isNeeded()
+        {
+            return settings.resolveUrls && ((preventInvites && settings.inviteStrikes > 0) || settings.refStrikes > 0 || !filters.isEmpty());
         }
+    }
+    
+    /**
+     * 文の中のリンクの転送先に、招待・リファラル・フィルターの検査を適用する。接続を待つので、別のスレッドで進める。
+     *
+     * @param onViolation 違反が見つかったときに1回だけ、別のスレッドで呼ばれる
+     */
+    private void inspectRedirects(RedirectCheck check, BiConsumer<RedirectChain, AutomodStatus> onViolation)
+    {
+        if(redirectInspector == null || !check.isNeeded())
+            return;
+        Guild guild = check.sender().getGuild();
+        String sender = guild.getId() + ":" + check.sender().getId();
+        redirectInspector.inspect(sender, LinkExtractor.linksIn(check.text()), chain -> 
+        {
+            AutomodStatus status = new AutomodStatus(vortex.localizer(guild));
+            String redirectText = withDecodedCopy(chain.redirectText());
+            if(check.preventInvites())
+                runAntiInvite(check.settings(), status, guild, redirectText, check.inviteWhitelist());
+            runAntiReferral(check.settings(), status, chain.redirectTextOnOtherSites());
+            runFilters(status, redirectText, check.filters());
+            if(!status.deleteMessage)
+                return false;
+            onViolation.accept(chain, status);
+            return true;
+        });
     }
     
     /**
      * スレッド名（フォーラムの投稿のタイトル）の検査。招待・リファラル・コピペ・フィルターを、メッセージと同じ設定で調べる。
      *
      * @param responsible 名前を付けた人（スレッドの作成者、または名前を変えた人）
-     * @return 違反していて、responsible にストライクを与えたならtrue。呼び出し側がスレッドを削除するか名前を戻す
+     * @param onPunished  違反していて、responsible にストライクを与えたあとに呼ばれる。スレッドを削除するか名前を戻す。
+     *                    リンクの転送先の違反では、あとから別のスレッドで呼ばれる
      */
-    public boolean punishThreadName(ThreadChannel thread, Member responsible)
+    public void checkThreadName(ThreadChannel thread, Member responsible, Runnable onPunished)
     {
         if(!shouldPerformAutomod(responsible, thread))
-            return false;
+            return;
         Guild guild = thread.getGuild();
         AutomodSettings settings = vortex.getDatabase().automod.getSettings(guild);
         if(settings==null)
-            return false;
+            return;
         String topic = topicOf(thread);
         boolean preventSpam = topic==null || !topic.toLowerCase().contains("{spam}");
         boolean preventInvites = topic==null || !topic.toLowerCase().contains("{invites}");
+        List<Long> inviteWhitelist = vortex.getDatabase().inviteWhitelist.readWhitelist(guild);
+        List<Filter> filters = vortex.getDatabase().filters.getFilters(guild);
         String name = withDecodedCopy(thread.getName());
         
         Localizer t = vortex.localizer(guild);
@@ -498,20 +493,35 @@ public class AutoMod
         if(preventSpam)
             runAntiCopypasta(settings, status, name);
         if(preventInvites)
-            runAntiInvite(settings, status, guild, name, vortex.getDatabase().inviteWhitelist.readWhitelist(guild));
+            runAntiInvite(settings, status, guild, name, inviteWhitelist);
         runAntiReferral(settings, status, name);
-        runFilters(status, name, vortex.getDatabase().filters.getFilters(guild));
-        if(status.strikeTotal <= 0)
-            return false;
-        
+        runFilters(status, name, filters);
+        if(status.strikeTotal > 0)
+        {
+            punishThreadName(thread, responsible, status.strikeTotal, status.reasons());
+            onPunished.run();
+            return;
+        }
+        inspectRedirects(new RedirectCheck(responsible, name, settings, preventInvites, inviteWhitelist, filters), (chain, redirectStatus) -> 
+        {
+            if(redirectStatus.strikeTotal <= 0)
+                return;
+            punishThreadName(thread, responsible, redirectStatus.strikeTotal, t.text("automod.reason.redirect", redirectStatus.reasons()));
+            onPunished.run();
+            vortex.getCustomMessageDispatcher().sendLinkRedirect(responsible, thread.getParentChannel(), chain);
+        });
+    }
+    
+    private void punishThreadName(ThreadChannel thread, Member responsible, int strikes, String reasons)
+    {
+        Guild guild = thread.getGuild();
         usage.increment(guild.getIdLong());
         synchronized(punishedThreadNames)
         {
             punishedThreadNames.put(thread.getIdLong(), Boolean.TRUE);
         }
         vortex.getStrikeHandler().applyStrikes(guild.getSelfMember(), OffsetDateTime.now(), responsible.getUser(), 
-                status.strikeTotal, t.text("automod.reason.threadTitle", status.reasons()));
-        return true;
+                strikes, vortex.localizer(guild).text("automod.reason.threadTitle", reasons));
     }
     
     private boolean wasPunishedForName(long channelId)

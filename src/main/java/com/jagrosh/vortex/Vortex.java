@@ -73,7 +73,7 @@ public class Vortex
     private final static int VERIFICATION_CLEANUP_HOURS = 24;
     
     private final static String CONFIG_FILE = "application.conf";
-    // 定期処理とリンク解決に使うスレッド数。AutoModのリンク解決が同時に走っても詰まらない程度
+    // 定期処理に使うスレッド数
     private final static int THREADPOOL_SIZE = 16;
     // 期限切れの一時BANを解除する間隔
     private final static int UNBAN_CHECK_MINUTES = 2;
