@@ -24,7 +24,9 @@ import java.net.Proxy;
 import java.net.UnknownHostException;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import okhttp3.Call;
 import okhttp3.HttpUrl;
@@ -51,9 +53,12 @@ class RedirectResolver
     private final static Duration LINK_TIMEOUT = Duration.ofSeconds(15);
     // meta refreshはHTMLの先頭（head要素）に書くので、全体は読まない
     private final static long MAX_HTML_BYTES = 64 * 1024;
+    // 転送先のURLを、違反の検査と控えに使う長さ。長いURLを大量に返すサイトで、メモリを使い切られないようにする
+    private final static int MAX_URL_LENGTH = 2000;
     private final static String USER_AGENT = "Mozilla/5.0 (compatible; MochiVortex; +https://github.com/aida0710/mochi-vortex)";
     
-    private final static int CACHE_SIZE = 5000;
+    // 1件は最大でMAX_REDIRECTS×MAX_URL_LENGTH文字なので、全部が最大でも20MBほど
+    private final static int CACHE_SIZE = 1000;
     // 短縮URLの転送先は、あとから変えられる。古い結果で見逃さないよう、長くは控えない
     private final static Duration CACHE_DURATION = Duration.ofMinutes(10);
     // 接続の失敗は一時的なことが多いので、連投で何度も接続しない程度だけ控える
@@ -79,7 +84,7 @@ class RedirectResolver
     /**
      * 接続が終わるまで待つので、専用のスレッドから呼ぶ。
      *
-     * @return たどった順の転送先。途中で接続に失敗したら、それまでに分かったもの
+     * @return たどった順の転送先。途中で接続に失敗したら、それまでに分かったもの。長いURLは、MAX_URL_LENGTH文字までで切る
      */
     List<String> findRedirects(String link)
     {
@@ -115,13 +120,15 @@ class RedirectResolver
     private void follow(String link, List<String> redirects) throws IOException
     {
         long deadlineNanos = System.nanoTime() + LINK_TIMEOUT.toNanos();
+        Set<HttpUrl> visited = new HashSet<>();
         HttpUrl current = HttpUrl.parse(link);
         while(current != null && redirects.size() < MAX_REDIRECTS)
         {
             HttpUrl next = nextOf(current, deadlineNanos);
-            if(next == null || next.equals(current) || redirects.contains(next.toString()))
+            if(next == null || next.equals(current) || !visited.add(next))
                 return;
-            redirects.add(next.toString());
+            String url = next.toString();
+            redirects.add(url.substring(0, Math.min(url.length(), MAX_URL_LENGTH)));
             current = next;
         }
     }

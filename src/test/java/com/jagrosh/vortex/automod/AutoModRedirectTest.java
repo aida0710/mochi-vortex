@@ -24,6 +24,7 @@ import com.jagrosh.vortex.i18n.Messages;
 import com.typesafe.config.ConfigFactory;
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
 import java.util.regex.Matcher;
 import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.entities.Member;
@@ -47,6 +48,7 @@ import static org.mockito.Mockito.*;
 public class AutoModRedirectTest
 {
     private final static long GUILD_ID = 100000000000000001L;
+    private final static long POST_ID = 200000000000000001L;
     // 検査は別のスレッドで進むので、終わるまで待つ時間の上限
     private final static int WAIT_MILLIS = 10_000;
     private final static String LINK = "http://short.example/a";
@@ -151,6 +153,29 @@ public class AutoModRedirectTest
         automod.checkThreadName(thread, sender, onPunished);
         verify(onPunished, timeout(WAIT_MILLIS)).run();
         verify(strikes).applyStrikes(any(), any(), any(), eq(2), eq("フィルター「詐欺」（リンクの転送先）（スレッドのタイトル）"));
+    }
+    
+    @Test
+    public void forumPostIsStruckOnceWhenBothItsTitleAndItsMessageViolate()
+    {
+        database.filters.addFilter(guild, Filter.parseFilter("詐欺", 2, "*scam.example*"));
+        String titleLink = "http://short.example/title";
+        CountDownLatch titleReleased = new CountDownLatch(1);
+        web.redirect(LINK, "http://scam.example/login").redirect(titleLink, "http://scam.example/login").holdBack(titleLink, titleReleased);
+        ThreadChannel post = mock(ThreadChannel.class, RETURNS_DEEP_STUBS);
+        when(post.getGuild()).thenReturn(guild);
+        when(post.getName()).thenReturn("無料配布 " + titleLink);
+        when(post.getIdLong()).thenReturn(POST_ID);
+        Message firstMessage = message(LINK);
+        when(firstMessage.getGuildChannel().getIdLong()).thenReturn(POST_ID);
+        Runnable onPunished = mock(Runnable.class);
+        
+        automod.checkThreadName(post, sender, onPunished);
+        automod.performAutomod(firstMessage, false);
+        verify(strikes, timeout(WAIT_MILLIS)).applyStrikes(any(), any(), any(), eq(2), eq("フィルター「詐欺」（リンクの転送先）"));
+        titleReleased.countDown();
+        verify(onPunished, timeout(WAIT_MILLIS)).run();
+        verify(strikes, times(1)).applyStrikes(any(), any(), any(), anyInt(), any());
     }
     
     @Test

@@ -106,6 +106,9 @@ public class AutoMod
     private final FixedCache<String,DupeStatus> spams = new FixedCache<>(3000);
     // 名前の違反で処罰したスレッドのID。そのスレッドの最初のメッセージを二重に処罰しないために覚えておく
     private final FixedCache<Long,Boolean> punishedThreadNames = new FixedCache<>(PUNISHED_THREADS_REMEMBERED);
+    // スレッドの中のメッセージを、リンクの転送先の違反で処罰した人（スレッドのID:ユーザーのID）。スレッド名の転送先の検査は並行して進み、
+    // どちらが先に終わるか決まっていないので、スレッド名のほうがあとになったときに、重ねてストライクを与えないために覚えておく
+    private final FixedCache<String,Boolean> punishedInThreads = new FixedCache<>(PUNISHED_THREADS_REMEMBERED);
     private final HashMap<Long,OffsetDateTime> latestGuildJoin = new HashMap<>();
     private final Usage usage = new Usage();
     
@@ -415,8 +418,7 @@ public class AutoMod
         if(!currentStatus.deleteMessage)
             inspectRedirects(new RedirectCheck(message.getMember(), linkText, settings, preventInvites, inviteWhitelist, filters), (chain, status) -> 
             {
-                // フォーラムの投稿のタイトルに同じリンクがあり、そちらで処罰したあとなら、重ねて処罰しない
-                if(wasPunishedForName(channel.getIdLong()))
+                if(!claimMessagePunishment(message.getMember(), channel))
                     return;
                 try
                 {
@@ -483,6 +485,8 @@ public class AutoMod
         AutomodSettings settings = vortex.getDatabase().automod.getSettings(guild);
         if(settings==null)
             return;
+        // 重ねて処罰しないのは、この検査と並行して処罰したメッセージだけ。前に処罰したメッセージは関係が無い
+        punishedInThreads.pull(threadMemberKey(thread, responsible));
         String topic = topicOf(thread);
         boolean preventSpam = topic==null || !topic.toLowerCase().contains("{spam}");
         boolean preventInvites = topic==null || !topic.toLowerCase().contains("{invites}");
@@ -521,9 +525,32 @@ public class AutoMod
         synchronized(punishedThreadNames)
         {
             punishedThreadNames.put(thread.getIdLong(), Boolean.TRUE);
+            if(punishedInThreads.contains(threadMemberKey(thread, responsible)))
+                return;
         }
         vortex.getStrikeHandler().applyStrikes(guild.getSelfMember(), OffsetDateTime.now(), responsible.getUser(), 
                 strikes, vortex.localizer(guild).text("automod.reason.threadTitle", reasons));
+    }
+    
+    /**
+     * リンクの転送先の違反でメッセージを処罰する前に呼び、処罰することを記録する。
+     *
+     * @return 処罰してよいならtrue。そのスレッドを名前の違反で既に処罰していたらfalse
+     */
+    private boolean claimMessagePunishment(Member sender, GuildMessageChannel channel)
+    {
+        synchronized(punishedThreadNames)
+        {
+            if(wasPunishedForName(channel.getIdLong()))
+                return false;
+            punishedInThreads.put(threadMemberKey(channel, sender), Boolean.TRUE);
+            return true;
+        }
+    }
+    
+    private static String threadMemberKey(GuildMessageChannel thread, Member member)
+    {
+        return thread.getIdLong() + ":" + member.getIdLong();
     }
     
     private boolean wasPunishedForName(long channelId)

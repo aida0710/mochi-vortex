@@ -77,9 +77,10 @@ class PerGuildExecutor
             {
                 task.run();
             }
-            catch(RuntimeException ex)
+            // Errorでもここで止める。抜けると動いている数が減らず、そのサーバーの処理が二度と動かなくなる
+            catch(Throwable failure)
             {
-                LOG.error("A task failed in guild " + guildId, ex);
+                LOG.error("A task failed in guild " + guildId, failure);
             }
         }
     }

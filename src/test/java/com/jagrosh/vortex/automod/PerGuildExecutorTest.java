@@ -44,7 +44,7 @@ public class PerGuildExecutorTest
     public void waitingTasksRunInOrderEvenAfterAFailure()
     {
         for(int i = 0; i < PerGuildExecutor.MAX_RUNNING; i++)
-            executor.execute(BUSY_GUILD, () -> { throw new IllegalStateException("テスト用の失敗"); });
+            executor.execute(BUSY_GUILD, () -> { throw new StackOverflowError("テスト用の失敗"); });
         executor.execute(BUSY_GUILD, () -> finished.add("first"));
         executor.execute(BUSY_GUILD, () -> finished.add("second"));
         threads.remove(0).run();

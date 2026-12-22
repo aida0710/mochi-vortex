@@ -23,8 +23,9 @@ import java.util.regex.Pattern;
  */
 final class RefreshDirective
 {
-    private final static Pattern META_ELEMENT = Pattern.compile("<meta\\b[^>]*>", Pattern.CASE_INSENSITIVE);
-    private final static Pattern IS_REFRESH = Pattern.compile("\\bhttp-equiv\\s*=\\s*[\"']?\\s*refresh\\b", Pattern.CASE_INSENSITIVE);
+    // 検査を遅らせるために作られたHTMLでも時間がかからないよう、要素の長さに上限を付け、後戻りをしない形（*+ など）にする
+    private final static Pattern META_ELEMENT = Pattern.compile("<meta\\b[^>]{0,4000}+>", Pattern.CASE_INSENSITIVE);
+    private final static Pattern IS_REFRESH = Pattern.compile("\\bhttp-equiv\\s*+=\\s*+[\"']?+\\s*+refresh\\b", Pattern.CASE_INSENSITIVE);
     private final static Pattern CONTENT = Pattern.compile("\\bcontent\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)')", Pattern.CASE_INSENSITIVE);
     // 「0; url=https://example.com/」の形。url= と引用符は省ける
     private final static Pattern DIRECTIVE = Pattern.compile("\\s*[\\d.]+\\s*[;,]\\s*(?:url\\s*=\\s*)?[\"']?([^\"'\\s]+)[\"']?\\s*", Pattern.CASE_INSENSITIVE);

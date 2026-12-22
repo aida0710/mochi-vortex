@@ -73,6 +73,19 @@ public class RedirectResolverTest
     }
     
     @Test
+    public void overlongUrlsAreCutButStillFollowed()
+    {
+        String padding = "a".repeat(5000);
+        web.redirect("http://short.example/a", "http://long.example/" + padding + "1")
+                .redirect("http://long.example/" + padding + "1", "http://long.example/" + padding + "2")
+                .redirect("http://long.example/" + padding + "2", "http://landing.example/");
+        List<String> redirects = resolver.findRedirects("http://short.example/a");
+        assertEquals(3, redirects.size());
+        assertEquals(2000, redirects.get(0).length());
+        assertEquals("http://landing.example/", redirects.get(2));
+    }
+    
+    @Test
     public void nonWebTargetsAreNotFollowed()
     {
         web.redirect("http://short.example/app", "discord://-/invite/abc").redirect("http://short.example/file", "file:///etc/passwd");
