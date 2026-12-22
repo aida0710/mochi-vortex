@@ -172,7 +172,7 @@ export const en: Catalog = {
       messageBulkDelete: 'The deleted messages are attached as a text file.',
       avatarChange: 'The old and new avatars are attached as an image.',
       linkRedirect:
-        'The redirect path of the link is attached as an embed. Sent when "Also follow shortened links" in AutoMod finds an invite, a referral link or a filter violation.',
+        'The redirect path of the link is attached as an embed. Sent when "Check link redirects" in AutoMod finds an invite, a referral link or a filter violation.',
     },
     variables: {
       server: 'Server name',
@@ -271,7 +271,7 @@ export const en: Catalog = {
     invites: 'Invite links',
     invitesHint: 'Invites to servers under Allowed invites are exempt',
     referrals: 'Referral and scam links',
-    resolveLinks: 'Also follow shortened links',
+    resolveLinks: 'Check link redirects',
     resolveLinksHint: 'The bot opens every posted link and also checks where it redirects for invites, referral links and filters',
     spam: 'Spam',
     duplicates: 'Duplicate messages',

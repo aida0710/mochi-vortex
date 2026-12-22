@@ -17,36 +17,27 @@ package com.jagrosh.vortex.automod;
 
 import java.net.InetSocketAddress;
 import java.util.List;
-import java.util.concurrent.ArrayBlockingQueue;
-import java.util.concurrent.Executor;
-import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Predicate;
+import net.dv8tion.jda.api.entities.Member;
 import okhttp3.HttpUrl;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 /**
  * リンクの転送先の検査を、AutoModの処理を待たせずに進める。
- * 投稿するだけでBotから好きな宛先へ大量に接続させられないよう、同時に接続する数と、1人あたりのリンクの数を制限する。
+ * 投稿するだけでBotから好きな宛先へ大量に接続させられないよう、サーバーごとの同時に接続する数と、1人あたりのリンクの数を制限する。
  */
 class RedirectInspector
 {
-    private final static Logger LOG = LoggerFactory.getLogger(RedirectInspector.class);
-    
-    // 同時に接続する数。応答の遅いリンクがいくつかあっても、ほかのメッセージの検査が進む程度
-    private final static int THREADS = 16;
-    // 順番待ちのメッセージの上限。超えた分は検査しない
-    private final static int MAX_WAITING_MESSAGES = 500;
     private final static int LINK_WINDOW_SECONDS = 60;
-    // 1人がLINK_WINDOW_SECONDSの間に検査させられるリンクの数。1通のメッセージに書けるリンクは、普通の投稿なら多くても10個ほど
-    static final int MAX_LINKS_PER_SENDER = 60;
+    // 1人がLINK_WINDOW_SECONDSの間に検査させられるリンクの数。普通の投稿なら、1通に多くても10個ほど
+    static final int MAX_LINKS_PER_SENDER = 30;
     
     private final RedirectResolver resolver;
-    private final Executor executor;
+    private final PerGuildExecutor executor;
     private final RateWindow recentLinks = new RateWindow(TimeUnit.SECONDS.toMillis(LINK_WINDOW_SECONDS));
     
-    RedirectInspector(RedirectResolver resolver, Executor executor)
+    RedirectInspector(RedirectResolver resolver, PerGuildExecutor executor)
     {
         this.resolver = resolver;
         this.executor = executor;
@@ -58,11 +49,7 @@ class RedirectInspector
      */
     static RedirectInspector through(String proxy)
     {
-        ThreadPoolExecutor executor = new ThreadPoolExecutor(THREADS, THREADS, 1, TimeUnit.MINUTES, 
-                new ArrayBlockingQueue<>(MAX_WAITING_MESSAGES), 
-                task -> new Thread(task, "redirect-inspector"), 
-                (task, full) -> LOG.warn("Too many links are waiting; skipped a message"));
-        executor.allowCoreThreadTimeOut(true);
+        PerGuildExecutor executor = new PerGuildExecutor(Executors.newCachedThreadPool(task -> new Thread(task, "redirect-inspector")));
         return new RedirectInspector(new RedirectResolver(parseProxy(proxy)), executor);
     }
     
@@ -78,32 +65,26 @@ class RedirectInspector
     /**
      * リンクを書かれている順に調べる。
      *
-     * @param sender      サーバーと投稿者を合わせた、リンクを数える単位の名前
+     * @param sender      リンクを書いた人
      * @param isViolation 転送されたリンクごとに、別のスレッドで呼ばれる。違反として処理したらtrueを返し、残りのリンクを調べずに終える
      */
-    void inspect(String sender, List<String> links, Predicate<RedirectChain> isViolation)
+    void inspect(Member sender, List<String> links, Predicate<RedirectChain> isViolation)
     {
         if(links.isEmpty())
             return;
-        int sentRecently = recentLinks.add(sender, System.currentTimeMillis(), links.size());
+        long guildId = sender.getGuild().getIdLong();
+        int sentRecently = recentLinks.add(guildId + ":" + sender.getId(), System.currentTimeMillis(), links.size());
         int alreadySent = sentRecently - links.size();
         int allowed = Math.min(links.size(), MAX_LINKS_PER_SENDER - alreadySent);
         if(allowed <= 0)
             return;
-        executor.execute(() -> 
+        executor.execute(guildId, () -> 
         {
-            try
+            for(String link: links.subList(0, allowed))
             {
-                for(String link: links.subList(0, allowed))
-                {
-                    List<String> redirects = resolver.findRedirects(link);
-                    if(!redirects.isEmpty() && isViolation.test(new RedirectChain(link, redirects)))
-                        return;
-                }
-            }
-            catch(RuntimeException ex)
-            {
-                LOG.error("Failed to inspect the redirects of a link", ex);
+                List<String> redirects = resolver.findRedirects(link);
+                if(!redirects.isEmpty() && isViolation.test(new RedirectChain(link, redirects)))
+                    return;
             }
         });
     }

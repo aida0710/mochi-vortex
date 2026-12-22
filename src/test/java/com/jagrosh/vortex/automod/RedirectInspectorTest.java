@@ -18,6 +18,7 @@ package com.jagrosh.vortex.automod;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.IntStream;
+import net.dv8tion.jda.api.entities.Member;
 import org.junit.Before;
 import org.junit.Test;
 import static org.junit.Assert.*;
@@ -27,6 +28,7 @@ import static org.mockito.Mockito.*;
 
 public class RedirectInspectorTest
 {
+    private final Member sender = member("1");
     private RedirectResolver resolver;
     private RedirectInspector inspector;
     
@@ -35,14 +37,14 @@ public class RedirectInspectorTest
     {
         resolver = mock(RedirectResolver.class);
         when(resolver.findRedirects(anyString())).thenAnswer(call -> List.of(call.getArgument(0) + "/moved"));
-        inspector = new RedirectInspector(resolver, Runnable::run);
+        inspector = new RedirectInspector(resolver, new PerGuildExecutor(Runnable::run));
     }
     
     @Test
     public void linksAfterAViolationAreNotRequested()
     {
         List<String> inspected = new ArrayList<>();
-        inspector.inspect("sender", List.of("a", "b", "c"), chain -> 
+        inspector.inspect(sender, List.of("a", "b", "c"), chain -> 
         {
             inspected.add(chain.link());
             return chain.link().equals("b");
@@ -55,7 +57,7 @@ public class RedirectInspectorTest
     public void linkWithoutRedirectIsNotInspected()
     {
         when(resolver.findRedirects("a")).thenReturn(List.of());
-        inspector.inspect("sender", List.of("a"), chain -> 
+        inspector.inspect(sender, List.of("a"), chain -> 
         {
             fail("転送されていないリンクが検査された");
             return true;
@@ -67,10 +69,10 @@ public class RedirectInspectorTest
     public void linksAreLimitedPerSender()
     {
         List<String> links = IntStream.range(0, RedirectInspector.MAX_LINKS_PER_SENDER - 1).mapToObj(i -> "link" + i).toList();
-        inspector.inspect("sender", links, chain -> false);
-        inspector.inspect("sender", List.of("last", "over"), chain -> false);
-        inspector.inspect("sender", List.of("later"), chain -> false);
-        inspector.inspect("another", List.of("over"), chain -> false);
+        inspector.inspect(sender, links, chain -> false);
+        inspector.inspect(sender, List.of("last", "over"), chain -> false);
+        inspector.inspect(sender, List.of("later"), chain -> false);
+        inspector.inspect(member("2"), List.of("over"), chain -> false);
         verify(resolver, times(links.size())).findRedirects(startsWith("link"));
         verify(resolver).findRedirects("last");
         verify(resolver, never()).findRedirects("later");
@@ -84,5 +86,12 @@ public class RedirectInspectorTest
         assertEquals(3128, RedirectInspector.parseProxy("link-proxy:3128").getPort());
         for(String wrong: List.of("link-proxy", "http://link-proxy:3128", "link-proxy:3128/", ":3128"))
             assertThrows(wrong, IllegalArgumentException.class, () -> RedirectInspector.parseProxy(wrong));
+    }
+    
+    private static Member member(String id)
+    {
+        Member member = mock(Member.class, RETURNS_DEEP_STUBS);
+        when(member.getId()).thenReturn(id);
+        return member;
     }
 }

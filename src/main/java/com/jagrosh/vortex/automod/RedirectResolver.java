@@ -18,11 +18,15 @@ package com.jagrosh.vortex.automod;
 
 import com.jagrosh.vortex.utils.FixedCache;
 import java.io.IOException;
+import java.net.ConnectException;
 import java.net.InetSocketAddress;
 import java.net.Proxy;
+import java.net.UnknownHostException;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
+import okhttp3.Call;
 import okhttp3.HttpUrl;
 import okhttp3.MediaType;
 import okhttp3.OkHttpClient;
@@ -43,8 +47,8 @@ class RedirectResolver
     
     // ブラウザーがたどる回数（20回ほど）より少ないが、短縮URLを何重にも重ねたリンクには足りる
     private final static int MAX_REDIRECTS = 10;
-    // 1回の接続にかけてよい時間
-    private final static Duration CALL_TIMEOUT = Duration.ofSeconds(10);
+    // 1つのリンクを、転送先まで含めてたどるのにかけてよい時間
+    private final static Duration LINK_TIMEOUT = Duration.ofSeconds(15);
     // meta refreshはHTMLの先頭（head要素）に書くので、全体は読まない
     private final static long MAX_HTML_BYTES = 64 * 1024;
     private final static String USER_AGENT = "Mozilla/5.0 (compatible; MochiVortex; +https://github.com/aida0710/mochi-vortex)";
@@ -69,7 +73,6 @@ class RedirectResolver
                 .proxy(new Proxy(Proxy.Type.HTTP, proxyAddress))
                 .followRedirects(false)
                 .followSslRedirects(false)
-                .callTimeout(CALL_TIMEOUT)
                 .build();
     }
     
@@ -90,6 +93,12 @@ class RedirectResolver
         {
             follow(link, redirects);
         }
+        catch(ConnectException | UnknownHostException proxyUnreachable)
+        {
+            // 接続と名前解決の相手は、いつもプロキシ。リンク先に接続できないときは、プロキシがエラーの応答を返す
+            LOG.warn("Could not connect to the link proxy: {}", proxyUnreachable.toString());
+            cacheDuration = FAILURE_CACHE_DURATION;
+        }
         catch(IOException unreachable)
         {
             LOG.debug("Could not follow a link: {}", unreachable.toString());
@@ -105,10 +114,11 @@ class RedirectResolver
      */
     private void follow(String link, List<String> redirects) throws IOException
     {
+        long deadlineNanos = System.nanoTime() + LINK_TIMEOUT.toNanos();
         HttpUrl current = HttpUrl.parse(link);
         while(current != null && redirects.size() < MAX_REDIRECTS)
         {
-            HttpUrl next = nextOf(current);
+            HttpUrl next = nextOf(current, deadlineNanos);
             if(next == null || next.equals(current) || redirects.contains(next.toString()))
                 return;
             redirects.add(next.toString());
@@ -119,10 +129,13 @@ class RedirectResolver
     /**
      * @return 次の転送先。転送されない、または転送先がWebページでなければnull
      */
-    private HttpUrl nextOf(HttpUrl url) throws IOException
+    private HttpUrl nextOf(HttpUrl url, long deadlineNanos) throws IOException
     {
         Request request = new Request.Builder().url(url).header("User-Agent", USER_AGENT).build();
-        try(Response response = client.newCall(request).execute())
+        Call call = client.newCall(request);
+        // 0は「無制限」の意味になるので、期限を過ぎていても1ナノ秒は残す
+        call.timeout().timeout(Math.max(1, deadlineNanos - System.nanoTime()), TimeUnit.NANOSECONDS);
+        try(Response response = call.execute())
         {
             String target = response.isRedirect() ? response.header("Location") : RefreshDirective.targetIn(response.header("Refresh"));
             if(target == null && isHtml(response))

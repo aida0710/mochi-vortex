@@ -415,6 +415,9 @@ public class AutoMod
         if(!currentStatus.deleteMessage)
             inspectRedirects(new RedirectCheck(message.getMember(), linkText, settings, preventInvites, inviteWhitelist, filters), (chain, status) -> 
             {
+                // フォーラムの投稿のタイトルに同じリンクがあり、そちらで処罰したあとなら、重ねて処罰しない
+                if(wasPunishedForName(channel.getIdLong()))
+                    return;
                 try
                 {
                     message.delete().reason("Automod").queue(v->{}, f->{});
@@ -450,8 +453,7 @@ public class AutoMod
         if(redirectInspector == null || !check.isNeeded())
             return;
         Guild guild = check.sender().getGuild();
-        String sender = guild.getId() + ":" + check.sender().getId();
-        redirectInspector.inspect(sender, LinkExtractor.linksIn(check.text()), chain -> 
+        redirectInspector.inspect(check.sender(), LinkExtractor.linksIn(check.text()), chain -> 
         {
             AutomodStatus status = new AutomodStatus(vortex.localizer(guild));
             String redirectText = withDecodedCopy(chain.redirectText());

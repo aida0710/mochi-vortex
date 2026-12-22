@@ -171,7 +171,7 @@ export const ja = {
       messageDelete: '削除された本文が、埋め込みで付きます。',
       messageBulkDelete: '削除された本文が、テキストファイルで付きます。',
       avatarChange: '変更前と変更後のアバターが、画像で付きます。',
-      linkRedirect: 'リンクの転送の経路が、埋め込みで付きます。AutoModの「短縮URLの展開」で、転送先に招待リンク、リファラルリンク、フィルターの違反が見つかったときに送信します。',
+      linkRedirect: 'リンクの転送の経路が、埋め込みで付きます。AutoModの「リンクの転送先の検査」で、転送先に招待リンク、リファラルリンク、フィルターの違反が見つかったときに送信します。',
     } as Partial<Record<CustomMessageEventName, string>>,
     variables: {
       server: 'サーバー名',
@@ -269,7 +269,7 @@ export const ja = {
     invites: '招待リンク',
     invitesHint: '「招待の許可リスト」に登録したサーバーへの招待は対象外です。',
     referrals: 'リファラルリンク・詐欺サイト',
-    resolveLinks: '短縮URLの展開',
+    resolveLinks: 'リンクの転送先の検査',
     resolveLinksHint: '投稿されたすべてのリンクにBotが接続し、短縮URLなどの転送先も、招待リンク、リファラルリンク、フィルターの検出対象にします。',
     spam: 'スパム',
     duplicates: '同一内容の連投',
