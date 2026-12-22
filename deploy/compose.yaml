@@ -15,6 +15,8 @@ services:
       VORTEX_WEB_ENABLED: ${VORTEX_WEB_ENABLED:-true}
       # 手前のリバースプロキシの段数（認証ページで利用者のIPアドレスを読むのに使う）
       VORTEX_WEB_TRUSTED_PROXIES: ${VORTEX_WEB_TRUSTED_PROXIES:-1}
+      # AutoModがリンクの転送先を調べるときに通るプロキシ
+      VORTEX_LINK_PROXY: link-proxy:3128
     ports:
       # 既定では、このマシンの中からだけ届く。別のマシンのリバースプロキシから中継するときは、
       # VORTEX_BIND に、このマシンの内部のネットワークのアドレスを書く（インターネットに直接開けない）
@@ -23,6 +25,33 @@ services:
       - data:/app/data
       - logs:/app/logs
       - avatars:/app/avatars
+    networks:
+      - default
+      - link-proxy
+
+  # AutoModの「リンクの転送先の検査」で、投稿されたリンクに接続するコンテナ。Botのコンテナは、リンクに直接は接続しない
+  link-proxy:
+    build:
+      context: https://github.com/aida0710/mochi-vortex.git#${VORTEX_VERSION:-master}:link-proxy
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 128m
+    pids_limit: 64
+    # リンクのドメインを、このマシンのネットワークのDNSサーバーに問い合わせない
+    dns: [1.1.1.1, 1.0.0.1]
+    networks:
+      - link-proxy
+      - link-egress
+
+networks:
+  default:
+  # Botとlink-proxyだけをつなぐ。外には出られない
+  link-proxy:
+    internal: true
+  # link-proxyが外に出るネットワーク
+  link-egress:
 
 volumes:
   data:

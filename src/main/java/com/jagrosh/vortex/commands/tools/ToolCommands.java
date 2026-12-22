@@ -168,7 +168,7 @@ public class ToolCommands
     }
     
     /**
-     * lists/ のファイル（コピペ、リファラルのドメイン、安全なドメイン）を読み直す。Botの所有者だけが使える。
+     * lists/ のファイル（コピペ、リファラルのドメイン）を読み直す。Botの所有者だけが使える。
      */
     private static class ReloadCommand extends AdminCommand
     {
@@ -182,7 +182,7 @@ public class ToolCommands
         {
             return guildCommand("reload", "Reloads a list file (administrators only)")
                     .addOptions(new OptionData(OptionType.STRING, LIST_OPTION, "List to reload", true)
-                            .addChoice("Referral domains", "ref").addChoice("Safe domains", "safe").addChoice("Copypastas", "copy"));
+                            .addChoice("Referral domains", "ref").addChoice("Copypastas", "copy"));
         }
 
         @Override
@@ -198,7 +198,6 @@ public class ToolCommands
             switch(event.getOption(LIST_OPTION, OptionMapping::getAsString))
             {
                 case "ref" -> vortex.getAutoMod().loadReferralDomains();
-                case "safe" -> vortex.getAutoMod().loadSafeDomains();
                 default -> vortex.getAutoMod().loadCopypastas();
             }
             event.reply(Replies.success(text(event).text("reload.done"))).setEphemeral(true).queue();

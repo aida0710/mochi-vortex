@@ -58,7 +58,7 @@ public class RecommendedSettings
     }
     
     /**
-     * @return current の無効なルールを推奨値で有効にしたもの。@everyone の使用と短縮URLの展開は、推奨に含めない
+     * @return current の無効なルールを推奨値で有効にしたもの。@everyone の使用とリンクの転送先の検査は、推奨に含めない
      */
     public static AutomodConfig fillInAutomod(AutomodConfig current)
     {

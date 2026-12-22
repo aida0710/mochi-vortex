@@ -100,8 +100,8 @@ public class AutomodCommand extends AdminCommand
             new SubcommandData("autoraid", "Sets when Anti-Raid Mode turns on automatically")
                     .addOptions(new OptionData(OptionType.INTEGER, JOINS_OPTION, "Number of joins (0 to disable; 10 is recommended)", true).setRequiredRange(0, GuildConfigService.MAX_RAID_JOINS))
                     .addOptions(new OptionData(OptionType.INTEGER, SECONDS_OPTION, "Within how many seconds (10 is recommended)", false).setRequiredRange(2, GuildConfigService.MAX_RAID_SECONDS)),
-            new SubcommandData("resolvelinks", "Sets whether links are followed to find invites and referral links behind redirects")
-                    .addOption(OptionType.BOOLEAN, ENABLED_OPTION, "Whether to resolve links", true)
+            new SubcommandData("resolvelinks", "Sets whether invites, referrals and filters are also checked behind link redirects")
+                    .addOption(OptionType.BOOLEAN, ENABLED_OPTION, "Whether to check link redirects", true)
         );
         command.addSubcommands(NewMemberRestrictionsSubcommand.data());
         command.addSubcommands(new SubcommandData(TOKENS_SUBCOMMAND, "Sets whether messages containing a Discord token are deleted (no strikes)")

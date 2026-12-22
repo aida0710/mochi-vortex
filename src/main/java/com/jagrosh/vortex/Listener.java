@@ -273,10 +273,11 @@ public class Listener implements EventListener
         Member owner = thread.getOwner();
         if(owner == null || owner.getUser().isBot())
             return;
-        if(!vortex.getAutoMod().punishThreadName(thread, owner))
-            return;
-        if(thread.getGuild().getSelfMember().hasPermission(thread, Permission.MANAGE_THREADS))
-            thread.delete().reason("Automod").queue(success -> {}, failure -> {});
+        vortex.getAutoMod().checkThreadName(thread, owner, () -> 
+        {
+            if(thread.getGuild().getSelfMember().hasPermission(thread, Permission.MANAGE_THREADS))
+                thread.delete().reason("Automod").queue(success -> {}, failure -> {});
+        });
     }
     
     /**
@@ -298,10 +299,11 @@ public class Listener implements EventListener
                     .orElse(null);
             if(renamer == null || renamer.getUser().isBot())
                 return;
-            if(!vortex.getAutoMod().punishThreadName(thread, renamer))
-                return;
-            if(oldName != null && guild.getSelfMember().hasPermission(thread, Permission.MANAGE_THREADS))
-                thread.getManager().setName(oldName).reason("Automod").queue(success -> {}, failure -> {});
+            vortex.getAutoMod().checkThreadName(thread, renamer, () -> 
+            {
+                if(oldName != null && guild.getSelfMember().hasPermission(thread, Permission.MANAGE_THREADS))
+                    thread.getManager().setName(oldName).reason("Automod").queue(success -> {}, failure -> {});
+            });
         }, failure -> {});
     }
     

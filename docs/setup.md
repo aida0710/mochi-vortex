@@ -100,7 +100,7 @@ docker compose up -d --build
 | 停止（データは保持） | `docker compose down` |
 | 削除（設定・ストライク・バックアップも削除） | `docker compose down --volumes --rmi local` |
 
-Bot、Webの設定画面、認証ページ、このドキュメント（`/docs/`）は、1つのコンテナで動作します。
+Bot、Webの設定画面、認証ページ、このドキュメント（`/docs/`）は、1つのコンテナで動作します。[リンクの転送先の検査](automod.md#リンクの転送先の検査)に使用するプロキシは、別のコンテナ（`link-proxy`）で動作します。
 
 HTTPSを終端するリバースプロキシが別のマシンにある場合は、`.env`の`VORTEX_BIND`にこのマシンの内部ネットワーク（VPNなど）のアドレスを、`VORTEX_PORT`に公開するポートを指定します。インターネットから直接アクセスできるアドレスは指定しないでください。リバースプロキシの設定は、[Webの設定画面](web.md)を参照してください。
 
@@ -126,7 +126,7 @@ bot-token = "Botのトークン"
 | `bot-token` | `DISCORD_BOT_TOKEN` | なし | Botのトークン。必須 |
 | `default-language` | `VORTEX_DEFAULT_LANGUAGE` | `ja` | Botの既定の言語（`ja`または`en`）。サーバーごとに`/language`で変更できる |
 | `database.host` | なし | `./data/vortex-db` | H2のデータベースのファイル（拡張子なし） |
-| `url-resolver.active` | なし | `false` | 短縮URLを展開する機能 |
+| `link-proxy` | `VORTEX_LINK_PROXY` | なし（`compose.yaml`では`link-proxy:3128`） | [リンクの転送先の検査](automod.md#リンクの転送先の検査)に使用するHTTPプロキシ（`ホスト名:ポート`）。未設定の場合、この検査は使用できない |
 | `web.enabled` | `VORTEX_WEB_ENABLED` | `false` | [Webの設定画面](web.md)の有効・無効 |
 | `web.port` | `VORTEX_WEB_PORT` | `8080` | 設定画面のポート |
 | `web.public-url` | `VORTEX_WEB_PUBLIC_URL` | `http://localhost:8080` | ユーザーがブラウザで開くURL |
@@ -136,13 +136,29 @@ bot-token = "Botのトークン"
 
 すべての設定項目は、[`reference.conf`](https://github.com/aida0710/mochi-vortex/blob/master/src/main/resources/reference.conf)を参照してください。
 
+### リンクの転送先の検査に使用するプロキシ
+
+[リンクの転送先の検査](automod.md#リンクの転送先の検査)では、メンバーが投稿したURLに接続します。内部ネットワークへの接続に悪用されないよう、Botは直接接続せず、専用のプロキシのコンテナ（`link-proxy`）を経由します。
+
+- `compose.yaml`と`deploy/compose.yaml`には、`link-proxy`が含まれています。追加の設定は必要ありません。
+- `link-proxy`は、プライベートアドレスなどの内部のアドレスと、80番・443番以外のポートへの接続を拒否します。
+- 接続先のサイトには、`link-proxy`を動かすマシンのIPアドレスが記録されます。自宅などのIPアドレスを知られたくない場合は、VPNなどを経由して外部に接続するネットワークを用意し、`compose.override.yaml`で`link-egress`に指定してください。
+
+```yaml
+networks:
+  link-egress:
+    name: 用意したネットワークの名前
+    external: true
+```
+
+Dockerを使用しない場合は、[`link-proxy/squid.conf`](https://github.com/aida0710/mochi-vortex/blob/master/link-proxy/squid.conf)を参考にプロキシを用意し、`link-proxy`にアドレスを指定してください。
+
 ### AutoModのリスト
 
 `lists/`には、AutoModが使用するリストがあります。編集後、サーバーの管理者が`/reload`を実行すると反映されます。
 
 - `referral_domains.txt`: リファラルリンク・詐欺サイトとして扱うドメイン
 - `copypastas.txt`: コピペとして検出する文章
-- `safe_domains.txt`: 短縮URLの展開の対象外とするドメイン
 
 `referral_domains.txt`と`copypastas.txt`は本家から引き継いだもので、2021年頃の内容です。詐欺リンクの対策には、Discord標準のAutoModの併用を推奨します。
 

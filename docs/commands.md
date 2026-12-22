@@ -321,8 +321,8 @@ AutoModを設定する
 - `/automod autoraid`: レイドモードを自動で有効にする条件を設定する
   - `joins`: 参加人数（0で無効。推奨は10）
   - `seconds`: 参加人数を集計する秒数（推奨は10）
-- `/automod resolvelinks`: 短縮URLなどの転送先も、招待リンクとリファラルリンクの検出対象にする
-  - `enabled`: 短縮URLの展開の有効・無効
+- `/automod resolvelinks`: 短縮URLなどの転送先も、招待リンク、リファラルリンク、フィルターの検出対象にする
+  - `enabled`: リンクの転送先の検査の有効・無効
 - `/automod tokens`: Discordのトークンを含むメッセージを削除する（ストライクは付与しない）
   - `enabled`: トークンを含むメッセージの削除の有効・無効
 - `/automod emojis`: 絵文字の数が上限を超えるメッセージに対するストライク数を設定する
