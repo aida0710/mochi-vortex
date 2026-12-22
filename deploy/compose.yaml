@@ -29,7 +29,7 @@ services:
       - default
       - link-proxy
 
-  # AutoModの「短縮URLの展開」で、投稿されたリンクに接続するコンテナ。Botのコンテナは、リンクに直接は接続しない
+  # AutoModの「リンクの転送先の検査」で、投稿されたリンクに接続するコンテナ。Botのコンテナは、リンクに直接は接続しない
   link-proxy:
     build:
       context: https://github.com/aida0710/mochi-vortex.git#${VORTEX_VERSION:-master}:link-proxy
