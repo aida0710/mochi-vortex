@@ -22,6 +22,7 @@ import com.jagrosh.vortex.automod.SpamRule;
 import com.jagrosh.vortex.Action;
 import com.jagrosh.vortex.Vortex;
 import com.jagrosh.vortex.config.AutomodConfig;
+import com.jagrosh.vortex.config.GrantedRoles;
 import com.jagrosh.vortex.config.GuildConfigService;
 import com.jagrosh.vortex.config.GuildConfigService.FilterDefinition;
 import com.jagrosh.vortex.config.GuildConfigService.Punishment;
@@ -102,9 +103,10 @@ public class GuildConfigApi
     public record ChannelOption(String id, String name, String type, boolean canHoldLog) {}
     
     /**
-     * @param color #rrggbb の形。色が無ければnull
+     * @param color     #rrggbb の形。色が無ければnull
+     * @param grantable レベルが上がった人などに、Botが自動で付与するロールとして選べるならtrue
      */
-    public record RoleOption(String id, String name, String color) {}
+    public record RoleOption(String id, String name, String color, boolean grantable) {}
     
     /**
      * @param timezone        Asia/Tokyo のようなタイムゾーンのID
@@ -202,7 +204,8 @@ public class GuildConfigApi
         List<RoleOption> roles = guild.getRoles().stream()
                 .filter(role -> !role.isPublicRole())
                 .map(role -> new RoleOption(role.getId(), role.getName(), 
-                        role.getColors().getPrimary() == null ? null : String.format("#%06x", role.getColors().getPrimaryRaw() & 0xFFFFFF)))
+                        role.getColors().getPrimary() == null ? null : String.format("#%06x", role.getColors().getPrimaryRaw() & 0xFFFFFF), 
+                        GrantedRoles.isGrantable(guild, role)))
                 .collect(Collectors.toList());
         List<Punishment> punishments = config.punishments(guild);
         AutomodConfig automod = config.automod(guild);
