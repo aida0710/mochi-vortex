@@ -151,6 +151,8 @@ export type ForumSupport = {
   enabled: boolean;
   staffRoleIds: string[];
   notifyChannelId: string | null;
+  /** 返信待ちの投稿の一覧を毎日送る時刻（0〜23時）。null は送らない。送るには notifyChannelId が必要 */
+  digestHour: number | null;
   statuses: ForumStatus[];
   openedTagId: string | null;
   staffRepliedTagId: string | null;

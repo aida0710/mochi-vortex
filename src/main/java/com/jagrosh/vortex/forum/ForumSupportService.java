@@ -64,9 +64,10 @@ public class ForumSupportService
     {
         Guild guild = forum.getGuild();
         ForumFlow flow = saved.flow();
+        boolean hasNotifyChannel = guild.getTextChannelById(saved.notifications().channelId()) != null;
         return new ForumSupport(saved.forumId(), saved.enabled(), 
                 saved.staffRoleIds().stream().filter(roleId -> guild.getRoleById(roleId) != null).collect(Collectors.toList()),
-                guild.getTextChannelById(saved.notifyChannelId()) == null ? ForumSupport.NO_CHANNEL : saved.notifyChannelId(),
+                hasNotifyChannel ? saved.notifications() : ForumNotifications.NONE,
                 saved.statuses().stream().filter(status -> forum.getAvailableTagById(status.tagId()) != null).collect(Collectors.toList()),
                 new ForumFlow(existingTag(forum, flow.openedTagId()), existingTag(forum, flow.staffRepliedTagId()), 
                         existingTag(forum, flow.resolvedTagId()), flow.inactiveDays(), flow.reopens()), 
@@ -114,8 +115,9 @@ public class ForumSupportService
         // 全員が持つロールは Member.getRoles に入らないので、選んでも誰も操作できない
         if(support.staffRoleIds().contains(guild.getPublicRole().getIdLong()))
             throw new InvalidSettingException("forumEveryoneRole");
-        long notifyChannelId = support.notifyChannelId();
-        if(notifyChannelId != ForumSupport.NO_CHANNEL && notifyChannelId != support(forum).notifyChannelId())
+        validateDigest(forum, support.notifications());
+        long notifyChannelId = support.notifications().channelId();
+        if(notifyChannelId != ForumNotifications.NO_CHANNEL && notifyChannelId != support(forum).notifications().channelId())
             NotifyChannels.requireUsable(guild, editor, notifyChannelId);
         if(support.enabled())
             requireReady(forum, support);
@@ -162,6 +164,16 @@ public class ForumSupportService
             throw new InvalidSettingException("forumQuestionOptions", question.label(), ForumQuestion.MAX_OPTIONS, ForumQuestion.MAX_OPTION_LENGTH);
         if(options.stream().distinct().count() < options.size())
             throw new InvalidSettingException("forumOptionDuplicate", question.label());
+    }
+    
+    private static void validateDigest(ForumChannel forum, ForumNotifications notifications)
+    {
+        if(!notifications.sendsDigest())
+            return;
+        if(notifications.digestHour() < 0 || notifications.digestHour() > ForumNotifications.MAX_HOUR)
+            throw new InvalidSettingException("forumDigestHour", ForumNotifications.MAX_HOUR);
+        if(notifications.channelId() == ForumNotifications.NO_CHANNEL)
+            throw new InvalidSettingException("forumDigestChannel", forum.getName());
     }
     
     /**

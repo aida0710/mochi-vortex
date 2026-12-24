@@ -24,6 +24,7 @@ import com.jagrosh.easysql.columns.LongColumn;
 import com.jagrosh.easysql.columns.StringColumn;
 import com.jagrosh.vortex.Constants;
 import com.jagrosh.vortex.forum.ForumFlow;
+import com.jagrosh.vortex.forum.ForumNotifications;
 import com.jagrosh.vortex.forum.ForumQuestion;
 import com.jagrosh.vortex.forum.ForumQuestionnaire;
 import com.jagrosh.vortex.forum.ForumStatus;
@@ -57,7 +58,8 @@ public class ForumSupportManager extends DataManager
     public final static SQLColumn<Boolean> ENABLED = new BooleanColumn("ENABLED", false, false);
     /** 対応するロールのIDを、ROLE_ID_SEPARATOR でつないだもの */
     public final static SQLColumn<String> STAFF_ROLE_IDS = new StringColumn("STAFF_ROLE_IDS", false, "", ROLE_IDS_LENGTH);
-    public final static SQLColumn<Long> NOTIFY_CHANNEL_ID = new LongColumn("NOTIFY_CHANNEL_ID", false, ForumSupport.NO_CHANNEL);
+    public final static SQLColumn<Long> NOTIFY_CHANNEL_ID = new LongColumn("NOTIFY_CHANNEL_ID", false, ForumNotifications.NO_CHANNEL);
+    public final static SQLColumn<Integer> DIGEST_HOUR = new IntegerColumn("DIGEST_HOUR", false, ForumNotifications.NO_DIGEST);
     public final static SQLColumn<Long> OPENED_TAG_ID = new LongColumn("OPENED_TAG_ID", false, ForumSupport.NO_STATUS);
     public final static SQLColumn<Long> STAFF_REPLIED_TAG_ID = new LongColumn("STAFF_REPLIED_TAG_ID", false, ForumSupport.NO_STATUS);
     public final static SQLColumn<Long> RESOLVED_TAG_ID = new LongColumn("RESOLVED_TAG_ID", false, ForumSupport.NO_STATUS);
@@ -99,7 +101,7 @@ public class ForumSupportManager extends DataManager
                 ForumFlow flow = new ForumFlow(OPENED_TAG_ID.getValue(rs), STAFF_REPLIED_TAG_ID.getValue(rs), RESOLVED_TAG_ID.getValue(rs), 
                         INACTIVE_DAYS.getValue(rs), REOPENS.getValue(rs));
                 found.put(forumId, new ForumSupport(forumId, ENABLED.getValue(rs), parseRoleIds(STAFF_ROLE_IDS.getValue(rs)), 
-                        NOTIFY_CHANNEL_ID.getValue(rs), statuses.getStatuses(forumId), flow, 
+                        new ForumNotifications(NOTIFY_CHANNEL_ID.getValue(rs), DIGEST_HOUR.getValue(rs)), statuses.getStatuses(forumId), flow, 
                         new ForumQuestionnaire(QUESTIONNAIRE_TITLE.getValue(rs), questions.getQuestions(forumId))));
             }
             return Collections.unmodifiableMap(found);
@@ -126,7 +128,8 @@ public class ForumSupportManager extends DataManager
             }
             ENABLED.updateValue(rs, support.enabled());
             STAFF_ROLE_IDS.updateValue(rs, support.staffRoleIds().stream().map(String::valueOf).collect(Collectors.joining(ROLE_ID_SEPARATOR)));
-            NOTIFY_CHANNEL_ID.updateValue(rs, support.notifyChannelId());
+            NOTIFY_CHANNEL_ID.updateValue(rs, support.notifications().channelId());
+            DIGEST_HOUR.updateValue(rs, support.notifications().digestHour());
             OPENED_TAG_ID.updateValue(rs, support.flow().openedTagId());
             STAFF_REPLIED_TAG_ID.updateValue(rs, support.flow().staffRepliedTagId());
             RESOLVED_TAG_ID.updateValue(rs, support.flow().resolvedTagId());
@@ -168,7 +171,8 @@ public class ForumSupportManager extends DataManager
                 .put("forumId", support.forumId())
                 .put("enabled", support.enabled())
                 .put("staffRoleIds", support.staffRoleIds())
-                .put("notifyChannelId", support.notifyChannelId())
+                .put("notifyChannelId", support.notifications().channelId())
+                .put("digestHour", support.notifications().digestHour())
                 .put("statuses", statusesJson(support.statuses()))
                 .put("openedTagId", support.flow().openedTagId())
                 .put("staffRepliedTagId", support.flow().staffRepliedTagId())

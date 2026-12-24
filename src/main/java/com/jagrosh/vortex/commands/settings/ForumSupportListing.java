@@ -16,6 +16,7 @@
 package com.jagrosh.vortex.commands.settings;
 
 import com.jagrosh.vortex.forum.ForumFlow;
+import com.jagrosh.vortex.forum.ForumNotifications;
 import com.jagrosh.vortex.forum.ForumQuestion;
 import com.jagrosh.vortex.forum.ForumQuestionnaire;
 import com.jagrosh.vortex.forum.ForumQuestionnaireMessage;
@@ -44,6 +45,7 @@ class ForumSupportListing
     
     MessageEmbed embed(ForumSupport support)
     {
+        ForumNotifications notifications = support.notifications();
         String staffRoles = support.staffRoleIds().stream().map(roleId -> "<@&" + roleId + ">").collect(Collectors.joining(" "));
         String statuses = support.statuses().stream().map(this::statusLine).collect(Collectors.joining("\n"));
         return new EmbedBuilder()
@@ -53,7 +55,9 @@ class ForumSupportListing
                 .addField(t.text("forum.listing.questions"), questionLines(support.questionnaire()), false)
                 .addField(t.text("forum.listing.staffRoles"), staffRoles.isEmpty() ? t.text("display.none") : staffRoles, false)
                 .addField(t.text("forum.listing.notifyChannel"), 
-                        support.notifyChannelId() == ForumSupport.NO_CHANNEL ? t.text("display.none") : "<#" + support.notifyChannelId() + ">", false)
+                        notifications.channelId() == ForumNotifications.NO_CHANNEL ? t.text("display.none") : "<#" + notifications.channelId() + ">", false)
+                .addField(t.text("forum.listing.digest"), 
+                        notifications.sendsDigest() ? t.text("forum.listing.digestHour", notifications.digestHour()) : t.text("forum.listing.digestOff"), false)
                 .build();
     }
     

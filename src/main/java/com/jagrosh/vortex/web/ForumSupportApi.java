@@ -18,6 +18,7 @@ package com.jagrosh.vortex.web;
 import com.jagrosh.vortex.config.InvalidSettingException;
 import com.jagrosh.vortex.forum.ForumButtonStyle;
 import com.jagrosh.vortex.forum.ForumFlow;
+import com.jagrosh.vortex.forum.ForumNotifications;
 import com.jagrosh.vortex.forum.ForumQuestion;
 import com.jagrosh.vortex.forum.ForumQuestionnaire;
 import com.jagrosh.vortex.forum.ForumStatus;
@@ -58,11 +59,12 @@ public class ForumSupportApi
     
     /**
      * @param notifyChannelId    知らせないならnull
+     * @param digestHour         返信待ちの投稿の一覧を送る時刻（0〜23時）。送らないならnull
      * @param openedTagId        ステータスを変えないならnull。staffRepliedTagId と resolvedTagId も同じ
      * @param questionnaireTitle 質問のメッセージの見出し。空なら標準の見出しを使う
      */
-    public record ForumSupportConfig(String forumId, boolean enabled, List<String> staffRoleIds, String notifyChannelId, List<ForumStatusConfig> statuses, 
-            String openedTagId, String staffRepliedTagId, String resolvedTagId, int inactiveDays, boolean reopens, 
+    public record ForumSupportConfig(String forumId, boolean enabled, List<String> staffRoleIds, String notifyChannelId, Integer digestHour, 
+            List<ForumStatusConfig> statuses, String openedTagId, String staffRepliedTagId, String resolvedTagId, int inactiveDays, boolean reopens, 
             String questionnaireTitle, List<ForumQuestionConfig> questions) {}
     
     /**
@@ -92,9 +94,11 @@ public class ForumSupportApi
     private static ForumSupportConfig toConfig(ForumSupport support)
     {
         ForumFlow flow = support.flow();
+        ForumNotifications notifications = support.notifications();
         return new ForumSupportConfig(Long.toUnsignedString(support.forumId()), support.enabled(), 
                 support.staffRoleIds().stream().map(Long::toUnsignedString).collect(Collectors.toList()), 
-                EntityIds.format(support.notifyChannelId(), ForumSupport.NO_CHANNEL), 
+                EntityIds.format(notifications.channelId(), ForumNotifications.NO_CHANNEL), 
+                notifications.sendsDigest() ? notifications.digestHour() : null, 
                 support.statuses().stream().map(status -> new ForumStatusConfig(Long.toUnsignedString(status.tagId()), status.buttonStyle().key, 
                         status.requiresReason(), status.notifies())).collect(Collectors.toList()), 
                 EntityIds.format(flow.openedTagId(), ForumSupport.NO_STATUS), EntityIds.format(flow.staffRepliedTagId(), ForumSupport.NO_STATUS), 
@@ -117,9 +121,11 @@ public class ForumSupportApi
                 EntityIds.parse(config.resolvedTagId(), ForumSupport.NO_STATUS), config.inactiveDays(), config.reopens());
         List<ForumQuestion> questions = config.questions().stream()
                 .map(question -> ForumQuestion.ofInput(question.label(), question.options())).collect(Collectors.toList());
+        ForumNotifications notifications = new ForumNotifications(EntityIds.parse(config.notifyChannelId(), ForumNotifications.NO_CHANNEL), 
+                config.digestHour() == null ? ForumNotifications.NO_DIGEST : config.digestHour());
         return new ForumSupport(EntityIds.require(config.forumId()), config.enabled(), 
                 config.staffRoleIds().stream().map(EntityIds::require).collect(Collectors.toList()), 
-                EntityIds.parse(config.notifyChannelId(), ForumSupport.NO_CHANNEL), 
+                notifications, 
                 config.statuses().stream().map(ForumSupportApi::parseStatus).collect(Collectors.toList()), flow, 
                 new ForumQuestionnaire(config.questionnaireTitle().trim(), questions));
     }

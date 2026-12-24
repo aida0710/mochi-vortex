@@ -47,6 +47,18 @@ public class ForumFlowTest
     }
     
     @Test
+    public void postWaitsForStaffUntilTheyReply()
+    {
+        Instant dayAgo = NOW.minus(Duration.ofHours(24));
+        assertTrue(flow.isWaitingForStaff(post(OPENED, NOW, false), NOW));
+        assertTrue(flow.isWaitingForStaff(post(ANSWERED, dayAgo, false), NOW));
+        assertFalse(flow.isWaitingForStaff(post(ANSWERED, dayAgo.plusSeconds(1), false), NOW));
+        assertFalse(flow.isWaitingForStaff(post(ANSWERED, dayAgo, true), NOW));
+        assertFalse(flow.isWaitingForStaff(post(ACCEPTED, dayAgo, false), NOW));
+        assertFalse(flow.isWaitingForStaff(post(RESOLVED, dayAgo, false), NOW));
+    }
+    
+    @Test
     public void onlyThePosterReopensAResolvedPost()
     {
         assertEquals(ANSWERED, flow.statusAfterMessage(RESOLVED, ForumSpeaker.POSTER));
@@ -110,5 +122,10 @@ public class ForumFlowTest
     private static ForumPost silentPost(long statusTagId, boolean staffSpokeLast, boolean askedPoster)
     {
         return new ForumPost(1, 2, 3, 4, 5, statusTagId, NOW.minus(Duration.ofDays(INACTIVE_DAYS)), staffSpokeLast, askedPoster);
+    }
+    
+    private static ForumPost post(long statusTagId, Instant silentSince, boolean staffSpokeLast)
+    {
+        return new ForumPost(1, 1, 1, 1, 1, statusTagId, silentSince, staffSpokeLast, false);
     }
 }

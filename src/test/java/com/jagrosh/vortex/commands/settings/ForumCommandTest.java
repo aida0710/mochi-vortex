@@ -17,6 +17,7 @@ package com.jagrosh.vortex.commands.settings;
 
 import com.jagrosh.vortex.forum.ForumButtonStyle;
 import com.jagrosh.vortex.forum.ForumFlow;
+import com.jagrosh.vortex.forum.ForumNotifications;
 import com.jagrosh.vortex.forum.ForumQuestion;
 import com.jagrosh.vortex.forum.ForumQuestionnaire;
 import com.jagrosh.vortex.forum.ForumStandIn;
@@ -56,7 +57,8 @@ public class ForumCommandTest
     public void forumIsSetUpOneCommandAtATime()
     {
         setUpForum();
-        assertEquals(new ForumSupport(FORUM_ID, true, List.of(STAFF_ROLE_ID), NOTIFY_CHANNEL_ID, List.of(
+        assertEquals(new ForumSupport(FORUM_ID, true, List.of(STAFF_ROLE_ID), 
+                new ForumNotifications(NOTIFY_CHANNEL_ID, DIGEST_HOUR), List.of(
                 new ForumStatus(OPENED, ForumButtonStyle.SECONDARY, false, false), 
                 new ForumStatus(ANSWERED, ForumButtonStyle.PRIMARY, false, false), 
                 new ForumStatus(RESOLVED, ForumButtonStyle.SUCCESS, false, false), 
@@ -88,6 +90,15 @@ public class ForumCommandTest
         run("removestatus", Map.of("tag", "未確認"));
         assertNull(saved().status(OPENED));
         assertEquals(new ForumFlow(ForumSupport.NO_STATUS, ANSWERED, RESOLVED, INACTIVE_DAYS, true), saved().flow());
+    }
+    
+    @Test
+    public void removingTheNotificationChannelAlsoStopsTheDigest()
+    {
+        setUpForum();
+        run("notify", Map.of());
+        assertEquals(ForumNotifications.NONE, saved().notifications());
+        verify(run("digest", Map.of("hour", DIGEST_HOUR))).reply(contains("通知先を指定してください"));
     }
     
     @Test
@@ -126,6 +137,7 @@ public class ForumCommandTest
         run("status", Map.of("tag", "採用", "color", "danger", "reason", true, "notify", true));
         run("addrole", Map.of("role", STAFF_ROLE_ID));
         run("notify", Map.of("channel", NOTIFY_CHANNEL_ID));
+        run("digest", Map.of("hour", DIGEST_HOUR));
         run("flow", Map.of("opened", "未確認", "replied", "対応中", "resolved", "解決済み", "inactivedays", INACTIVE_DAYS, "reopen", true));
         run("on", Map.of());
     }

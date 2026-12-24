@@ -93,7 +93,7 @@ public class ForumSupportServiceTest
         assertRefused("forumInactiveDays", SUPPORT.withFlow(new ForumFlow(OPENED, ANSWERED, RESOLVED, ForumFlow.MAX_INACTIVE_DAYS + 1, true)));
         assertRefused("entityMissing", SUPPORT.withStaffRoles(List.of(UNKNOWN_ID)));
         assertRefused("forumEveryoneRole", SUPPORT.withStaffRoles(List.of(GUILD_ID)));
-        assertRefused("entityMissing", SUPPORT.withNotifyChannel(UNKNOWN_ID));
+        assertRefused("entityMissing", SUPPORT.withNotifications(SUPPORT.notifications().withChannel(UNKNOWN_ID)));
     }
     
     @Test
