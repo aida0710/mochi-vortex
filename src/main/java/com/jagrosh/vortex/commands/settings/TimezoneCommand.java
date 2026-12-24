@@ -42,7 +42,7 @@ public class TimezoneCommand extends AdminCommand
     @Override
     public SlashCommandData data()
     {
-        return guildCommand("timezone", "Sets the timezone used for times in logs")
+        return guildCommand("timezone", "Sets the timezone used for times in logs and for sending the lists of waiting posts")
                 .addOption(OptionType.STRING, ZONE_OPTION, "Timezone such as Asia/Tokyo or UTC+9 (resets to the default if omitted)", false);
     }
 

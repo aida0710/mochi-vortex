@@ -38,6 +38,7 @@ import com.jagrosh.vortex.forum.ForumInteractionListener;
 import com.jagrosh.vortex.forum.ForumPostClient;
 import com.jagrosh.vortex.forum.ForumPostHandler;
 import com.jagrosh.vortex.forum.ForumSupportService;
+import com.jagrosh.vortex.forum.WaitingPostDigest;
 import com.jagrosh.vortex.i18n.Language;
 import com.jagrosh.vortex.i18n.Localizer;
 import com.jagrosh.vortex.i18n.Messages;
@@ -54,6 +55,7 @@ import java.io.File;
 import java.time.Clock;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
@@ -89,6 +91,8 @@ public class Vortex
     private final static int UNMUTE_CHECK_SECONDS = 45;
     // 発言が止まったフォーラムの投稿を探す間隔。日数で数えるので、細かく見る必要は無い
     private final static int INACTIVE_POST_CHECK_MINUTES = 10;
+    // 返信待ちの投稿の一覧を送る時刻になったかを見る間隔。設定した時刻から遅れてよい時間に合わせる
+    private final static int DIGEST_CHECK_MINUTES = 1;
     
     private final ScheduledExecutorService threadpool;
     private final Database database;
@@ -129,8 +133,10 @@ public class Vortex
         customMessageDispatcher = new CustomMessageDispatcher(this, config);
         customMessageService = new CustomMessageService(database.customMessages, database.toggles);
         forumSupportService = new ForumSupportService(database.forumSupports);
-        forumPostHandler = new ForumPostHandler(this, new ForumPostClient(), Clock.systemUTC(), 
-                Executors.newFixedThreadPool(FORUM_THREADPOOL_SIZE, task -> new Thread(task, "forum-posts")));
+        ForumPostClient forumPostClient = new ForumPostClient();
+        Executor forumThreads = Executors.newFixedThreadPool(FORUM_THREADPOOL_SIZE, task -> new Thread(task, "forum-posts"));
+        forumPostHandler = new ForumPostHandler(this, forumPostClient, Clock.systemUTC(), forumThreads);
+        WaitingPostDigest waitingPostDigest = new WaitingPostDigest(this, forumPostClient, Clock.systemUTC(), forumThreads);
         messages = new MessageCache();
         automod = new AutoMod(this, config);
         strikehandler = new StrikeHandler(this);
@@ -163,6 +169,7 @@ public class Vortex
         threadpool.scheduleWithFixedDelay(() -> database.tempmutes.checkUnmutes(shards, database.settings), 0, UNMUTE_CHECK_SECONDS, TimeUnit.SECONDS);
         threadpool.scheduleWithFixedDelay(() -> database.tempslowmodes.checkSlowmode(shards), 0, UNMUTE_CHECK_SECONDS, TimeUnit.SECONDS);
         threadpool.scheduleWithFixedDelay(forumPostHandler::checkInactivePosts, INACTIVE_POST_CHECK_MINUTES, INACTIVE_POST_CHECK_MINUTES, TimeUnit.MINUTES);
+        threadpool.scheduleWithFixedDelay(waitingPostDigest::sendWhenHourChanged, DIGEST_CHECK_MINUTES, DIGEST_CHECK_MINUTES, TimeUnit.MINUTES);
     }
     
     

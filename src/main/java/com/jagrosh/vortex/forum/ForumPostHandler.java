@@ -35,10 +35,8 @@ import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.entities.Member;
 import net.dv8tion.jda.api.entities.Message;
 import net.dv8tion.jda.api.entities.channel.concrete.ForumChannel;
-import net.dv8tion.jda.api.entities.channel.concrete.TextChannel;
 import net.dv8tion.jda.api.entities.channel.concrete.ThreadChannel;
 import net.dv8tion.jda.api.exceptions.ErrorResponseException;
-import net.dv8tion.jda.api.exceptions.PermissionException;
 import net.dv8tion.jda.api.requests.ErrorResponse;
 import net.dv8tion.jda.api.utils.messages.MessageCreateData;
 import net.dv8tion.jda.api.utils.messages.MessageEditData;
@@ -346,15 +344,8 @@ public class ForumPostHandler
     private void sendNotification(ManagedForum forum, MessageCreateData notification, long statusTagId)
     {
         ForumStatus status = forum.support().status(statusTagId);
-        TextChannel channel = forum.guild().getTextChannelById(forum.support().notifyChannelId());
-        if(status == null || !status.notifies() || channel == null)
-            return;
-        try
-        {
-            channel.sendMessage(notification).queue(sent -> {}, 
-                    failure -> LOG.warn("Could not send a forum notification to {}: {}", channel.getId(), failure.getMessage()));
-        }
-        catch(PermissionException ignore) {} // 保存した後に、通知先の権限が外された
+        if(status != null && status.notifies())
+            ForumNotifier.send(forum, notification);
     }
     
     // ---- 部品

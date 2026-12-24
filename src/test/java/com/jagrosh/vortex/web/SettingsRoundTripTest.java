@@ -101,7 +101,7 @@ public class SettingsRoundTripTest
              "customMessages": {"messages": [{"event": "memberJoin", "channelId": null, "directMessage": true, "template": "ようこそ 🎉\\n{server}"},
                                              {"event": "memberLeave", "channelId": "%1$s", "directMessage": false, "template": "{user}"},
                                              {"event": "linkRedirect", "channelId": "%1$s", "directMessage": false, "template": "{user} {channel}"}], "pauseJoinsInRaid": true},
-             "forumSupports": [{"forumId": "%3$s", "enabled": true, "staffRoleIds": ["%2$s"], "notifyChannelId": "%1$s",
+             "forumSupports": [{"forumId": "%3$s", "enabled": true, "staffRoleIds": ["%2$s"], "notifyChannelId": "%1$s", "digestHour": 0,
                                 "statuses": [{"tagId": "%6$s", "buttonStyle": "success", "requiresReason": true, "notifies": true},
                                              {"tagId": "%5$s", "buttonStyle": "primary", "requiresReason": false, "notifies": false},
                                              {"tagId": "%4$s", "buttonStyle": "danger", "requiresReason": false, "notifies": true}],

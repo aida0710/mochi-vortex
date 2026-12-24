@@ -31,6 +31,8 @@ import java.time.Instant;
 public record ForumFlow(long openedTagId, long staffRepliedTagId, long resolvedTagId, int inactiveDays, boolean reopens)
 {
     public final static int MAX_INACTIVE_DAYS = 30;
+    // 返信のやりとりが続いている投稿を、返信待ちの一覧に入れないための時間
+    private final static Duration WAITING_AFTER = Duration.ofHours(24);
     /** 何も自動で変えない */
     public final static ForumFlow MANUAL = new ForumFlow(ForumSupport.NO_STATUS, ForumSupport.NO_STATUS, ForumSupport.NO_STATUS, 0, false);
     
@@ -77,6 +79,18 @@ public record ForumFlow(long openedTagId, long staffRepliedTagId, long resolvedT
     public Instant inactiveBefore(Instant now)
     {
         return now.minus(Duration.ofDays(inactiveDays));
+    }
+    
+    /**
+     * @return 運営の返信を待っている投稿ならtrue。採用や開発中のように、運営がほかのステータスに変えた投稿は、対応が始まっているので含めない
+     */
+    public boolean isWaitingForStaff(ForumPost post, Instant now)
+    {
+        if(post.staffSpokeLast() || isResolved(post.statusTagId()))
+            return false;
+        if(post.statusTagId() == openedTagId)
+            return true;
+        return post.statusTagId() == staffRepliedTagId && !post.silentSince().isAfter(now.minus(WAITING_AFTER));
     }
     
     /**

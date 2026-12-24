@@ -70,8 +70,20 @@ public class ForumPostManager extends DataManager
      */
     public List<ForumPost> findInactive(long forumId, long statusTagId, Instant inactiveBefore)
     {
-        String condition = FORUM_ID.is(forumId) + " AND " + STATUS_TAG_ID.is(statusTagId) 
-                + " AND " + SILENT_SINCE.isLessThan(inactiveBefore.getEpochSecond() + 1);
+        return findAll(FORUM_ID.is(forumId) + " AND " + STATUS_TAG_ID.is(statusTagId) 
+                + " AND " + SILENT_SINCE.isLessThan(inactiveBefore.getEpochSecond() + 1));
+    }
+    
+    /**
+     * @return 最後の発言が、対応するロールのメンバーではない投稿
+     */
+    public List<ForumPost> findWithoutStaffReply(long forumId)
+    {
+        return findAll(FORUM_ID.is(forumId) + " AND " + STAFF_SPOKE_LAST + " = FALSE");
+    }
+    
+    private List<ForumPost> findAll(String condition)
+    {
         return read(selectAll(condition), rs -> 
         {
             List<ForumPost> found = new ArrayList<>();

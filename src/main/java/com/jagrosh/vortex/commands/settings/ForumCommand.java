@@ -21,6 +21,7 @@ import com.jagrosh.vortex.commands.Replies;
 import com.jagrosh.vortex.config.InvalidSettingException;
 import com.jagrosh.vortex.forum.ForumButtonStyle;
 import com.jagrosh.vortex.forum.ForumFlow;
+import com.jagrosh.vortex.forum.ForumNotifications;
 import com.jagrosh.vortex.forum.ForumStatus;
 import com.jagrosh.vortex.forum.ForumSupport;
 import com.jagrosh.vortex.forum.ForumSupportService;
@@ -53,6 +54,7 @@ public class ForumCommand extends AdminCommand
     private final static String NOTIFIES_OPTION = "notify";
     private final static String ROLE_OPTION = "role";
     private final static String CHANNEL_OPTION = "channel";
+    private final static String HOUR_OPTION = "hour";
     private final static String OPENED_OPTION = "opened";
     private final static String REPLIED_OPTION = "replied";
     private final static String RESOLVED_OPTION = "resolved";
@@ -94,6 +96,9 @@ public class ForumCommand extends AdminCommand
                 new SubcommandData("notify", "Sets the channel for notifications")
                         .addOptions(forumOption(), new OptionData(OptionType.CHANNEL, CHANNEL_OPTION, "Channel (omit to stop notifications)", false)
                                 .setChannelTypes(ChannelType.TEXT)),
+                new SubcommandData("digest", "Sends the list of posts waiting for a staff reply every day")
+                        .addOptions(forumOption(), new OptionData(OptionType.INTEGER, HOUR_OPTION, "Hour in the timezone of the server (omit to stop)", false)
+                                .setRequiredRange(0, ForumNotifications.MAX_HOUR)),
                 new SubcommandData("flow", "Sets when the status changes automatically (omitted items are not changed)")
                         .addOptions(forumOption(), 
                                 tagOption(OPENED_OPTION, "Status when a post is made (\"none\" to leave it unchanged)", false),
@@ -157,7 +162,10 @@ public class ForumCommand extends AdminCommand
             case "removestatus" -> withoutStatus(current, requireTag(forum, event.getOption(TAG_OPTION, OptionMapping::getAsString)));
             case "addrole" -> current.withStaffRoles(withRole(current, event.getOption(ROLE_OPTION, option -> option.getAsRole().getIdLong())));
             case "removerole" -> current.withStaffRoles(withoutRole(current, event.getOption(ROLE_OPTION, option -> option.getAsRole().getIdLong())));
-            case "notify" -> current.withNotifyChannel(event.getOption(CHANNEL_OPTION, ForumSupport.NO_CHANNEL, option -> option.getAsChannel().getIdLong()));
+            case "notify" -> current.withNotifications(current.notifications().withChannel(
+                    event.getOption(CHANNEL_OPTION, ForumNotifications.NO_CHANNEL, option -> option.getAsChannel().getIdLong())));
+            case "digest" -> current.withNotifications(current.notifications().withDigestHour(
+                    event.getOption(HOUR_OPTION, ForumNotifications.NO_DIGEST, OptionMapping::getAsInt)));
             case "flow" -> current.withFlow(changedFlow(event, forum, current.flow()));
             case ForumQuestionSubcommands.QUESTION, ForumQuestionSubcommands.REMOVE_QUESTION, ForumQuestionSubcommands.TITLE -> 
                     current.withQuestionnaire(ForumQuestionSubcommands.change(event, current.questionnaire()));
