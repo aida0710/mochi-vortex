@@ -97,19 +97,14 @@ public class ForumSupportApi
         ForumNotifications notifications = support.notifications();
         return new ForumSupportConfig(Long.toUnsignedString(support.forumId()), support.enabled(), 
                 support.staffRoleIds().stream().map(Long::toUnsignedString).collect(Collectors.toList()), 
-                idOrNull(notifications.channelId(), ForumNotifications.NO_CHANNEL), 
+                EntityIds.format(notifications.channelId(), ForumNotifications.NO_CHANNEL), 
                 notifications.sendsDigest() ? notifications.digestHour() : null, 
                 support.statuses().stream().map(status -> new ForumStatusConfig(Long.toUnsignedString(status.tagId()), status.buttonStyle().key, 
                         status.requiresReason(), status.notifies())).collect(Collectors.toList()), 
-                idOrNull(flow.openedTagId(), ForumSupport.NO_STATUS), idOrNull(flow.staffRepliedTagId(), ForumSupport.NO_STATUS), 
-                idOrNull(flow.resolvedTagId(), ForumSupport.NO_STATUS), flow.inactiveDays(), flow.reopens(), 
+                EntityIds.format(flow.openedTagId(), ForumSupport.NO_STATUS), EntityIds.format(flow.staffRepliedTagId(), ForumSupport.NO_STATUS), 
+                EntityIds.format(flow.resolvedTagId(), ForumSupport.NO_STATUS), flow.inactiveDays(), flow.reopens(), 
                 support.questionnaire().title(), 
                 support.questionnaire().questions().stream().map(question -> new ForumQuestionConfig(question.label(), question.options())).collect(Collectors.toList()));
-    }
-    
-    private static String idOrNull(long id, long unset)
-    {
-        return id == unset ? null : Long.toUnsignedString(id);
     }
     
     /**
@@ -122,14 +117,14 @@ public class ForumSupportApi
     
     private static ForumSupport parse(ForumSupportConfig config)
     {
-        ForumFlow flow = new ForumFlow(parseId(config.openedTagId(), ForumSupport.NO_STATUS), parseId(config.staffRepliedTagId(), ForumSupport.NO_STATUS), 
-                parseId(config.resolvedTagId(), ForumSupport.NO_STATUS), config.inactiveDays(), config.reopens());
+        ForumFlow flow = new ForumFlow(EntityIds.parse(config.openedTagId(), ForumSupport.NO_STATUS), EntityIds.parse(config.staffRepliedTagId(), ForumSupport.NO_STATUS), 
+                EntityIds.parse(config.resolvedTagId(), ForumSupport.NO_STATUS), config.inactiveDays(), config.reopens());
         List<ForumQuestion> questions = config.questions().stream()
                 .map(question -> ForumQuestion.ofInput(question.label(), question.options())).collect(Collectors.toList());
-        ForumNotifications notifications = new ForumNotifications(parseId(config.notifyChannelId(), ForumNotifications.NO_CHANNEL), 
+        ForumNotifications notifications = new ForumNotifications(EntityIds.parse(config.notifyChannelId(), ForumNotifications.NO_CHANNEL), 
                 config.digestHour() == null ? ForumNotifications.NO_DIGEST : config.digestHour());
-        return new ForumSupport(requireId(config.forumId()), config.enabled(), 
-                config.staffRoleIds().stream().map(ForumSupportApi::requireId).collect(Collectors.toList()), 
+        return new ForumSupport(EntityIds.require(config.forumId()), config.enabled(), 
+                config.staffRoleIds().stream().map(EntityIds::require).collect(Collectors.toList()), 
                 notifications, 
                 config.statuses().stream().map(ForumSupportApi::parseStatus).collect(Collectors.toList()), flow, 
                 new ForumQuestionnaire(config.questionnaireTitle().trim(), questions));
@@ -140,23 +135,6 @@ public class ForumSupportApi
         ForumButtonStyle style = ForumButtonStyle.ofKey(status.buttonStyle());
         if(style == null)
             throw new InvalidSettingException("unknownButtonStyle", status.buttonStyle());
-        return new ForumStatus(requireId(status.tagId()), style, status.requiresReason(), status.notifies());
-    }
-    
-    private static long parseId(String id, long unset)
-    {
-        return id == null || id.isEmpty() ? unset : requireId(id);
-    }
-    
-    private static long requireId(String id)
-    {
-        try
-        {
-            return Long.parseUnsignedLong(id);
-        }
-        catch(NumberFormatException notAnId)
-        {
-            throw new InvalidSettingException("entityMissing");
-        }
+        return new ForumStatus(EntityIds.require(status.tagId()), style, status.requiresReason(), status.notifies());
     }
 }

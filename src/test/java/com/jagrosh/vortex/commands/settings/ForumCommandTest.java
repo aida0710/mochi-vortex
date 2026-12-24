@@ -25,17 +25,14 @@ import com.jagrosh.vortex.forum.ForumStatus;
 import com.jagrosh.vortex.forum.ForumSupport;
 import java.util.List;
 import java.util.Map;
-import net.dv8tion.jda.api.entities.Role;
 import net.dv8tion.jda.api.entities.channel.unions.GuildChannelUnion;
 import net.dv8tion.jda.api.events.interaction.command.SlashCommandInteractionEvent;
 import net.dv8tion.jda.api.interactions.commands.OptionMapping;
-import net.dv8tion.jda.api.requests.restaction.interactions.ReplyCallbackAction;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import static com.jagrosh.vortex.forum.ForumStandIn.*;
 import static org.junit.Assert.*;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.Mockito.*;
 
@@ -155,21 +152,9 @@ public class ForumCommandTest
      */
     private SlashCommandInteractionEvent run(String subcommand, Map<String,Object> options)
     {
-        // 値の取り出し方を渡す getOption は、JDAの実装をそのまま使う
-        SlashCommandInteractionEvent event = mock(SlashCommandInteractionEvent.class, call -> 
-                call.getMethod().getName().equals("getOption") && call.getArguments().length > 1 ? call.callRealMethod() : RETURNS_DEFAULTS.answer(call));
-        ReplyCallbackAction reply = mock(ReplyCallbackAction.class, RETURNS_SELF);
-        when(event.reply(anyString())).thenReturn(reply);
-        when(event.getSubcommandName()).thenReturn(subcommand);
-        when(event.getGuild()).thenReturn(discord.guild);
-        when(event.getMember()).thenReturn(discord.staff);
+        SlashCommandInteractionEvent event = SubcommandStandIn.event(discord.guild, discord.staff, subcommand, options);
         OptionMapping forum = forumOption();
         when(event.getOption("forum")).thenReturn(forum);
-        options.forEach((name, value) -> 
-        {
-            OptionMapping option = option(value);
-            when(event.getOption(name)).thenReturn(option);
-        });
         new ForumCommand(discord.vortex).execute(event);
         return event;
     }
@@ -180,27 +165,6 @@ public class ForumCommandTest
         when(channel.asForumChannel()).thenReturn(discord.forum);
         OptionMapping option = mock(OptionMapping.class);
         when(option.getAsChannel()).thenReturn(channel);
-        return option;
-    }
-    
-    private static OptionMapping option(Object value)
-    {
-        OptionMapping option = mock(OptionMapping.class);
-        if(value instanceof Long id)
-        {
-            Role role = mock(Role.class);
-            GuildChannelUnion channel = mock(GuildChannelUnion.class);
-            when(role.getIdLong()).thenReturn(id);
-            when(channel.getIdLong()).thenReturn(id);
-            when(option.getAsRole()).thenReturn(role);
-            when(option.getAsChannel()).thenReturn(channel);
-        }
-        else if(value instanceof Integer number)
-            when(option.getAsInt()).thenReturn(number);
-        else if(value instanceof Boolean flag)
-            when(option.getAsBoolean()).thenReturn(flag);
-        else
-            when(option.getAsString()).thenReturn((String) value);
         return option;
     }
 }

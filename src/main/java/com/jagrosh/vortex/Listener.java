@@ -228,8 +228,10 @@ public class Listener implements EventListener
             return;
         
         vortex.getMessageCache().putMessage(m);
-        vortex.getAutoMod().performAutomod(m, false);
+        boolean isDeleted = vortex.getAutoMod().performAutomod(m, false);
         vortex.getForumPostHandler().onMessage(m);
+        if(!isDeleted)
+            vortex.getChatCounter().onMessage(m);
     }
     
     private void onMessageUpdate(MessageUpdateEvent event)

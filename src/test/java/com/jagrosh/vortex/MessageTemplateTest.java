@@ -128,9 +128,9 @@ public class MessageTemplateTest
     public void variablesOfOtherEventsAndUnknownNamesAreUnusable()
     {
         MessageTemplate template = new MessageTemplate("{user} {roles} {usr} {usr}");
-        assertEquals(List.of("{roles}", "{usr}"), template.unusableVariables(CustomMessageEvent.MEMBER_JOIN));
-        assertEquals(List.of("{usr}"), template.unusableVariables(CustomMessageEvent.MEMBER_LEAVE));
-        assertEquals(List.of("{user}"), new MessageTemplate("{user}{count}").unusableVariables(CustomMessageEvent.MESSAGE_BULK_DELETE));
+        assertEquals(List.of("{roles}", "{usr}"), template.unusableVariables(CustomMessageEvent.MEMBER_JOIN.variables));
+        assertEquals(List.of("{usr}"), template.unusableVariables(CustomMessageEvent.MEMBER_LEAVE.variables));
+        assertEquals(List.of("{user}"), new MessageTemplate("{user}{count}").unusableVariables(CustomMessageEvent.MESSAGE_BULK_DELETE.variables));
     }
     
     @Test
@@ -141,7 +141,7 @@ public class MessageTemplateTest
             {
                 String initial = new Localizer(new Messages(), language).text("custommessage.initial." + event.key);
                 assertTrue(initial, initial.contains("{time}"));
-                assertEquals(event.key + " in " + language.code, List.of(), new MessageTemplate(initial).unusableVariables(event));
+                assertEquals(event.key + " in " + language.code, List.of(), new MessageTemplate(initial).unusableVariables(event.variables));
             }
     }
     

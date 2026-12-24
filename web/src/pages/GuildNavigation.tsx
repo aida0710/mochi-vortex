@@ -31,6 +31,7 @@ export function GuildNavigation({ config }: { config: GuildConfig | null }) {
       <NavLink to="forums">
         {t.nav.forums} {config && <span className="badge off">{config.forumSupports.filter((support) => support.enabled).length}</span>}
       </NavLink>
+      <NavLink to="levels">{t.nav.levels}</NavLink>
     </nav>
   );
 }

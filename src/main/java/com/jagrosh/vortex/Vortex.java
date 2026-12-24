@@ -27,7 +27,7 @@ import com.jagrosh.vortex.automod.StrikeHandler;
 import com.jagrosh.vortex.commands.CommandRegistry;
 import com.jagrosh.vortex.commands.SlashCommand;
 import com.jagrosh.vortex.commands.automod.*;
-import com.jagrosh.vortex.commands.general.InfoCommands;
+import com.jagrosh.vortex.commands.general.*;
 import com.jagrosh.vortex.commands.tools.*;
 import com.jagrosh.vortex.config.GuildConfigService;
 import com.jagrosh.vortex.commands.moderation.*;
@@ -44,6 +44,8 @@ import com.jagrosh.vortex.i18n.Localizer;
 import com.jagrosh.vortex.i18n.Messages;
 import com.jagrosh.vortex.custommessage.CustomMessageDispatcher;
 import com.jagrosh.vortex.custommessage.CustomMessageService;
+import com.jagrosh.vortex.level.ChatCounter;
+import com.jagrosh.vortex.level.LevelSettingsService;
 import com.jagrosh.vortex.logging.MessageCache;
 import com.jagrosh.vortex.logging.ModLogger;
 import com.jagrosh.vortex.moderation.ModerationService;
@@ -102,6 +104,8 @@ public class Vortex
     private final CustomMessageService customMessageService;
     private final ForumSupportService forumSupportService;
     private final ForumPostHandler forumPostHandler;
+    private final LevelSettingsService levelSettingsService;
+    private final ChatCounter chatCounter;
     private final MessageCache messages;
     private final AutoMod automod;
     private final StrikeHandler strikehandler;
@@ -137,6 +141,8 @@ public class Vortex
         Executor forumThreads = Executors.newFixedThreadPool(FORUM_THREADPOOL_SIZE, task -> new Thread(task, "forum-posts"));
         forumPostHandler = new ForumPostHandler(this, forumPostClient, Clock.systemUTC(), forumThreads);
         WaitingPostDigest waitingPostDigest = new WaitingPostDigest(this, forumPostClient, Clock.systemUTC(), forumThreads);
+        levelSettingsService = new LevelSettingsService(database.levels);
+        chatCounter = new ChatCounter(this);
         messages = new MessageCache();
         automod = new AutoMod(this, config);
         strikehandler = new StrikeHandler(this);
@@ -194,6 +200,7 @@ public class Vortex
         commands.add(new ModLogChannelCommand(vortex));
         commands.add(new CustomMessageCommand(vortex));
         commands.add(new ForumCommand(vortex));
+        commands.add(new LevelsCommand(vortex));
         commands.add(new TimezoneCommand(vortex));
         commands.add(new ModeratorRoleCommand(vortex));
         commands.add(new MutedRoleCommand(vortex));
@@ -210,6 +217,8 @@ public class Vortex
         commands.add(new BackupCommand(vortex));
         commands.addAll(ToolCommands.all(vortex));
         commands.addAll(InfoCommands.all(vortex));
+        commands.add(new RankCommand(vortex));
+        commands.add(new LeaderboardCommand(vortex));
         commands.add(new LanguageCommand(vortex));
         commands.addAll(ProtectionCommands.all(vortex));
         commands.add(new VerificationCommand(vortex));
@@ -255,6 +264,16 @@ public class Vortex
     public ForumPostHandler getForumPostHandler()
     {
         return forumPostHandler;
+    }
+    
+    public LevelSettingsService getLevelSettingsService()
+    {
+        return levelSettingsService;
+    }
+    
+    public ChatCounter getChatCounter()
+    {
+        return chatCounter;
     }
     
     public MessageCache getMessageCache()

@@ -28,6 +28,7 @@ import com.jagrosh.vortex.forum.ForumSupportService;
 import com.jagrosh.vortex.i18n.Language;
 import com.jagrosh.vortex.i18n.Localizer;
 import com.jagrosh.vortex.i18n.Messages;
+import com.jagrosh.vortex.level.LevelSettingsService;
 import com.jagrosh.vortex.logging.ModLogger;
 import com.jagrosh.vortex.web.SessionStore.User;
 import io.javalin.Javalin;
@@ -84,6 +85,7 @@ public class SettingsRoundTripTest
         SECTIONS.put("spam-rules", "spamRules");
         SECTIONS.put("custom-messages", "customMessages");
         SECTIONS.put("forum-supports", "forumSupports");
+        SECTIONS.put("levels", "levels");
         SECTIONS.put("new-member-restrictions", "newMemberRestrictions");
         SECTIONS.put("filters", "filters");
         SECTIONS.put("ignores", "ignores");
@@ -107,6 +109,8 @@ public class SettingsRoundTripTest
                                              {"tagId": "%4$s", "buttonStyle": "danger", "requiresReason": false, "notifies": true}],
                                 "openedTagId": "%4$s", "staffRepliedTagId": "%5$s", "resolvedTagId": "%6$s", "inactiveDays": 3, "reopens": true,
                                 "questionnaireTitle": "質問者のサーバー環境", "questions": [{"label": "サーバーソフト", "options": ["Paper", "Fabric"]}, {"label": "サーバーバージョン", "options": []}]}],
+             "levels": {"enabled": true, "cooldownSeconds": 30, "squareCoefficient": 5, "linearCoefficient": 50, "notifyChannelId": "%1$s",
+                        "message": "{mention} {level}", "rewards": [{"level": 5, "roleId": "%2$s"}], "excludedChannelIds": ["%1$s"]},
              "newMemberRestrictions": {"messages": 10, "links": 60, "attachments": 0, "mentions": 1440},
              "filters": [{"name": "暴言", "strikes": 2, "content": "ばか* \\"a b\\""}],
              "ignores": {"roleIds": ["%2$s"], "channelIds": ["%1$s"]},
@@ -163,7 +167,8 @@ public class SettingsRoundTripTest
     public void everySettingTheServerReturnsHasAPlaceToBeSaved() throws Exception
     {
         // 設定を増やしたときに、SECTIONS への追加を忘れるとここで分かる。下は表示のためだけの項目
-        List<String> displayOnly = List.of("guild", "channels", "roles", "mutedRoleFallbackName", "canResolveLinks", "raidMode", "customMessageEvents", "standardLogGroups", "forums", "recommended");
+        List<String> displayOnly = List.of("guild", "channels", "roles", "mutedRoleFallbackName", "canResolveLinks", "raidMode", "customMessageEvents", "standardLogGroups", "forums", 
+                "levelMessageVariables", "recommended");
         readConfig().fieldNames().forEachRemaining(name -> assertTrue(name, SECTIONS.containsValue(name) || displayOnly.contains(name)));
     }
     
@@ -223,6 +228,7 @@ public class SettingsRoundTripTest
         when(vortex.getModLogger()).thenReturn(modLogger);
         when(vortex.getCustomMessageService()).thenReturn(new CustomMessageService(database.customMessages, database.toggles));
         when(vortex.getForumSupportService()).thenReturn(new ForumSupportService(database.forumSupports));
+        when(vortex.getLevelSettingsService()).thenReturn(new LevelSettingsService(database.levels));
         Messages messages = new Messages();
         when(vortex.getMessageCatalog()).thenReturn(messages);
         when(vortex.getDefaultLanguage()).thenReturn(Language.ofCode("ja"));
@@ -258,6 +264,7 @@ public class SettingsRoundTripTest
         when(everyone.getIdLong()).thenReturn(Long.parseLong(GUILD_ID));
         when(guild.getPublicRole()).thenReturn(everyone);
         when(guild.getRoles()).thenReturn(List.of(role));
+        when(bot.canInteract(role)).thenReturn(true);
         when(guild.getRoleById(ROLE_ID)).thenReturn(role);
         when(guild.getRoleById(Long.parseLong(ROLE_ID))).thenReturn(role);
         

@@ -1308,6 +1308,34 @@ select.status-select {
   background: var(--accent);
 }
 
+/* レベルの計算式。入力欄と文字を1つの式として並べ、狭い画面では項の切れ目で折り返す */
+.level-formula {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+
+.flow-branches.level-examples {
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+}
+
+.level-rewards {
+  margin-top: 8px;
+}
+
+.level-rewards .row-actions {
+  text-align: right;
+}
+
+.level-rewards .role-color {
+  display: inline-block;
+  margin-right: 6px;
+}
+
 @media (max-width: 640px) {
   /* 名前とスイッチを1段目に、日数とステータスを2段目に置く */
   .flow-head .setting-label {

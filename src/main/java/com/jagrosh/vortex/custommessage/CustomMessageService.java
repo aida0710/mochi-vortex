@@ -177,7 +177,7 @@ public class CustomMessageService
             throw new InvalidSettingException("customMessageEmpty", number);
         if(template.text().length() > MessageTemplate.MAX_LENGTH)
             throw new InvalidSettingException("customMessageTooLong", number, MessageTemplate.MAX_LENGTH);
-        List<String> unusable = template.unusableVariables(message.event());
+        List<String> unusable = template.unusableVariables(message.event().variables);
         if(!unusable.isEmpty())
             throw new InvalidSettingException("customMessageVariable", number, String.join(" ", unusable));
         TextChannel channel = requireDestination(guild, editor, message, number);

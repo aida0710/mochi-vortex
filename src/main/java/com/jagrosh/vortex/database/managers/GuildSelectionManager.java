@@ -44,7 +44,9 @@ public class GuildSelectionManager extends DataManager
         /** 投稿した人にストライクを付与する、おとりのチャンネル */
         HONEYPOT_CHANNELS("honeypotChannels", 2),
         /** 認証に通った人に付けるロール。1つも無ければ、認証は無効 */
-        VERIFICATION_ROLES("verificationRoles", 3);
+        VERIFICATION_ROLES("verificationRoles", 3),
+        /** チャットをEXPとして数えないチャンネル */
+        LEVEL_EXCLUDED_CHANNELS("levelExcludedChannels", 4);
         
         /** 書き出しで使う名前 */
         public final String key;

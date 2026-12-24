@@ -26,7 +26,7 @@ import java.util.stream.Collectors;
 import net.dv8tion.jda.api.entities.Message;
 
 /**
- * カスタムメッセージの文面。{user} のような変数と、Discordのメンション（@everyone、ロール、ユーザー）を含められる。
+ * カスタムメッセージや、レベルアップの通知の文面。{user} のような変数と、Discordのメンション（@everyone、ロール、ユーザー）を含められる。
  */
 public record MessageTemplate(String text)
 {
@@ -41,12 +41,12 @@ public record MessageTemplate(String text)
     private final static Pattern USER_MENTION = Pattern.compile("<@!?(\\d{17,19})>");
     
     /**
-     * @return 文面にある、event では使えない変数（{user} の形）
+     * @return 文面にある、usable に入っていない変数（{user} の形）
      */
-    public List<String> unusableVariables(CustomMessageEvent event)
+    public List<String> unusableVariables(Set<TemplateVariable> usable)
     {
         return VARIABLE.matcher(text).results()
-                .filter(found -> !event.variables.contains(TemplateVariable.ofName(found.group(1))))
+                .filter(found -> !usable.contains(TemplateVariable.ofName(found.group(1))))
                 .map(MatchResult::group)
                 .distinct()
                 .collect(Collectors.toList());

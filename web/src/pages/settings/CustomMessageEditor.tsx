@@ -1,13 +1,12 @@
-import { useRef } from 'react';
 import type { CustomMessage, CustomMessageEventName } from '../../api/types';
 import { useGuildConfig } from '../../config/GuildConfigContext';
 import { Card } from '../../ui/Card';
 import { InsertSelect } from '../../ui/InsertSelect';
 import { TextChannelOptions } from '../../ui/TextChannelOptions';
+import { VariableSelect } from '../../ui/VariableSelect';
+import { MAX_TEMPLATE_LENGTH, useTemplateInput } from '../../ui/useTemplateInput';
 import { useI18n } from '../../i18n/I18nContext';
 
-// サーバー側の上限（MessageTemplate.MAX_LENGTH）
-const MAX_TEMPLATE_LENGTH = 1500;
 // 送信先の選択欄で、本人へのDMを表す値（チャンネルのIDは数字なので重ならない）
 const DIRECT_MESSAGE = 'direct-message';
 // 本人へのDMを選べるイベント（退出した人などには、BotからDMを送れない）
@@ -26,7 +25,7 @@ export function CustomMessageEditor({ number, message, onChange, onDelete }: Cus
   const { config } = useGuildConfig();
   const { t } = useI18n();
   const c = t.customMessages;
-  const templateInput = useRef<HTMLTextAreaElement>(null);
+  const { inputRef, insert } = useTemplateInput(message.template, (template) => onChange({ ...message, template }));
   const eventOption = config.customMessageEvents.find((option) => option.event === message.event)!;
   const isChannelHidden = message.channelId !== null && !config.channels.some((channel) => channel.type === 'TEXT' && channel.id === message.channelId);
 
@@ -40,19 +39,6 @@ export function CustomMessageEditor({ number, message, onChange, onDelete }: Cus
   const changeDestination = (destination: string) => {
     const directMessage = destination === DIRECT_MESSAGE;
     onChange({ ...message, directMessage, channelId: directMessage ? null : destination || null });
-  };
-
-  const insert = (text: string) => {
-    const input = templateInput.current!;
-    const { selectionStart, selectionEnd } = input;
-    const template = message.template.slice(0, selectionStart) + text + message.template.slice(selectionEnd);
-    if (template.length > MAX_TEMPLATE_LENGTH) return;
-    onChange({ ...message, template });
-    // 書き換えた文面が入力欄に反映されてから、挿入した文字の後ろにカーソルを置く
-    requestAnimationFrame(() => {
-      input.focus();
-      input.setSelectionRange(selectionStart + text.length, selectionStart + text.length);
-    });
   };
 
   return (
@@ -81,7 +67,7 @@ export function CustomMessageEditor({ number, message, onChange, onDelete }: Cus
       <label className="message-template">
         {c.template}
         <textarea
-          ref={templateInput}
+          ref={inputRef}
           rows={4}
           maxLength={MAX_TEMPLATE_LENGTH}
           value={message.template}
@@ -91,11 +77,7 @@ export function CustomMessageEditor({ number, message, onChange, onDelete }: Cus
       {c.attachments[message.event] && <p className="setting-hint">{c.attachments[message.event]}</p>}
       {message.directMessage && <p className="setting-hint">{c.directMessageNote}</p>}
       <div className="message-actions">
-        <InsertSelect
-          label={c.insertVariable}
-          options={eventOption.variables.map((name) => ({ text: `{${name}}`, label: `${c.variables[name]} {${name}}` }))}
-          onInsert={insert}
-        />
+        <VariableSelect variables={eventOption.variables} onInsert={insert} />
         <InsertSelect
           label={c.insertMention}
           options={[
