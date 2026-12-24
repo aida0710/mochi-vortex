@@ -17,6 +17,8 @@ package com.jagrosh.vortex.commands.settings;
 
 import com.jagrosh.vortex.forum.ForumButtonStyle;
 import com.jagrosh.vortex.forum.ForumFlow;
+import com.jagrosh.vortex.forum.ForumQuestion;
+import com.jagrosh.vortex.forum.ForumQuestionnaire;
 import com.jagrosh.vortex.forum.ForumStandIn;
 import com.jagrosh.vortex.forum.ForumStatus;
 import com.jagrosh.vortex.forum.ForumSupport;
@@ -62,7 +64,7 @@ public class ForumCommandTest
                 new ForumStatus(ANSWERED, ForumButtonStyle.PRIMARY, false, false), 
                 new ForumStatus(RESOLVED, ForumButtonStyle.SUCCESS, false, false), 
                 new ForumStatus(ACCEPTED, ForumButtonStyle.DANGER, true, true)), 
-                new ForumFlow(OPENED, ANSWERED, RESOLVED, INACTIVE_DAYS, true)), saved());
+                new ForumFlow(OPENED, ANSWERED, RESOLVED, INACTIVE_DAYS, true), ForumQuestionnaire.NONE), saved());
     }
     
     @Test
@@ -89,6 +91,26 @@ public class ForumCommandTest
         run("removestatus", Map.of("tag", "未確認"));
         assertNull(saved().status(OPENED));
         assertEquals(new ForumFlow(ForumSupport.NO_STATUS, ANSWERED, RESOLVED, INACTIVE_DAYS, true), saved().flow());
+    }
+    
+    @Test
+    public void questionsAreAddedChangedAndRemoved()
+    {
+        run("question", Map.of("question", "サーバーソフト", "choices", "Paper"));
+        run("question", Map.of("question", "サーバーバージョン"));
+        run("question", Map.of("question", "サーバーソフト", "choices", "Paper, Fabric,"));
+        run("questiontitle", Map.of("title", "質問者のサーバー環境"));
+        assertEquals(QUESTIONNAIRE, saved().questionnaire());
+        run("removequestion", Map.of("question", "サーバーソフト"));
+        run("questiontitle", Map.of());
+        assertEquals(new ForumQuestionnaire("", List.of(new ForumQuestion("サーバーバージョン", List.of()))), saved().questionnaire());
+    }
+    
+    @Test
+    public void unknownQuestionIsRefusedWithTheCurrentQuestions()
+    {
+        run("question", Map.of("question", "サーバーソフト"));
+        verify(run("removequestion", Map.of("question", "サーバー"))).reply(contains("登録済みの質問: サーバーソフト"));
     }
     
     @Test

@@ -69,7 +69,8 @@ public class ForumSupportService
                 guild.getTextChannelById(saved.notifyChannelId()) == null ? ForumSupport.NO_CHANNEL : saved.notifyChannelId(),
                 saved.statuses().stream().filter(status -> forum.getAvailableTagById(status.tagId()) != null).collect(Collectors.toList()),
                 new ForumFlow(existingTag(forum, flow.openedTagId()), existingTag(forum, flow.staffRepliedTagId()), 
-                        existingTag(forum, flow.resolvedTagId()), flow.inactiveDays(), flow.reopens()));
+                        existingTag(forum, flow.resolvedTagId()), flow.inactiveDays(), flow.reopens()), 
+                saved.questionnaire());
     }
     
     private static long existingTag(ForumChannel forum, long tagId)
@@ -105,6 +106,7 @@ public class ForumSupportService
         ForumChannel forum = requireForum(guild, editor, support.forumId());
         validateStatuses(forum, support);
         validateFlow(forum, support);
+        validateQuestionnaire(forum, support.questionnaire());
         if(support.staffRoleIds().size() > GuildConfigService.MAX_SELECTED)
             throw new InvalidSettingException("tooManySelected", GuildConfigService.MAX_SELECTED);
         if(support.staffRoleIds().stream().anyMatch(roleId -> guild.getRoleById(roleId) == null))
@@ -136,6 +138,29 @@ public class ForumSupportService
                 .anyMatch(tagId -> tagId != ForumSupport.NO_STATUS && support.status(tagId) == null);
         if(usesOtherTag)
             throw new InvalidSettingException("forumFlowStatus", forum.getName());
+    }
+    
+    private static void validateQuestionnaire(ForumChannel forum, ForumQuestionnaire questionnaire)
+    {
+        if(questionnaire.title().length() > ForumQuestionnaire.MAX_TITLE_LENGTH)
+            throw new InvalidSettingException("forumQuestionnaireTitle", ForumQuestionnaire.MAX_TITLE_LENGTH);
+        List<ForumQuestion> questions = questionnaire.questions();
+        if(questions.size() > ForumQuestionnaire.MAX_QUESTIONS)
+            throw new InvalidSettingException("forumTooManyQuestions", ForumQuestionnaire.MAX_QUESTIONS);
+        if(questions.stream().map(ForumQuestion::label).distinct().count() < questions.size())
+            throw new InvalidSettingException("forumQuestionDuplicate", forum.getName());
+        questions.forEach(ForumSupportService::validateQuestion);
+    }
+    
+    private static void validateQuestion(ForumQuestion question)
+    {
+        if(question.label().isEmpty() || question.label().length() > ForumQuestion.MAX_LABEL_LENGTH)
+            throw new InvalidSettingException("forumQuestionLabel", ForumQuestion.MAX_LABEL_LENGTH);
+        List<String> options = question.options();
+        if(options.size() > ForumQuestion.MAX_OPTIONS || options.stream().anyMatch(option -> option.length() > ForumQuestion.MAX_OPTION_LENGTH))
+            throw new InvalidSettingException("forumQuestionOptions", question.label(), ForumQuestion.MAX_OPTIONS, ForumQuestion.MAX_OPTION_LENGTH);
+        if(options.stream().distinct().count() < options.size())
+            throw new InvalidSettingException("forumOptionDuplicate", question.label());
     }
     
     private static void validateNotifyChannel(Guild guild, Member editor, long channelId)

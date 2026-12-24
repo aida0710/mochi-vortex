@@ -18,6 +18,7 @@ package com.jagrosh.vortex.forum;
 import com.jagrosh.vortex.Vortex;
 import com.jagrosh.vortex.database.managers.ForumPostManager;
 import com.jagrosh.vortex.forum.ForumFlow.SilenceStep;
+import com.jagrosh.vortex.forum.ForumPostClient.PostMessage;
 import com.jagrosh.vortex.forum.ForumPostClient.PostState;
 import com.jagrosh.vortex.forum.ForumPostClient.UserMessage;
 import com.jagrosh.vortex.i18n.Localizer;
@@ -26,6 +27,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.Executor;
@@ -158,6 +160,32 @@ public class ForumPostHandler
         }, onFailure);
     }
     
+    /**
+     * 投稿者の回答を、質問のメッセージに載せる。
+     *
+     * @param onFailure 載せられなかったときに呼ぶ
+     */
+    void showAnswers(long postId, SubmittedAnswers submitted, Runnable onFailure)
+    {
+        Instant submittedAt = clock.instant();
+        inOrder(postId, () -> 
+        {
+            ManagedPost managed = managedPost(postId);
+            if(managed == null)
+            {
+                onFailure.run();
+                return;
+            }
+            ManagedForum forum = managed.forum();
+            if(client.fetch(forum.jda(), postId).archived())
+                client.unarchive(forum.jda(), postId);
+            client.edit(forum.jda(), new PostMessage(postId, submitted.messageId()), 
+                    MessageEditData.fromCreateData(questionnaireMessage(forum).message(submitted.answers())));
+            // 発言として数えないと、運営の返信に回答だけで応じた投稿が、発言が無いものとして解決済みになる
+            applyMessage(managed, new SpokenMessage(submitted.poster(), submittedAt));
+        }, onFailure);
+    }
+    
     // ---- 定期処理
     
     /**
@@ -239,6 +267,8 @@ public class ForumPostHandler
         long panelMessageId = client.send(forum.jda(), postId, panel(forum).panel(opened));
         posts().save(new ForumPost(forum.guild().getIdLong(), support.forumId(), postId, posterId, panelMessageId, statusTagId, clock.instant(), false, false));
         sendNotification(forum, panel(forum).notification(postId, state.name(), opened), statusTagId);
+        if(support.questionnaire().hasQuestions())
+            client.send(forum.jda(), postId, questionnaireMessage(forum).message(Map.of()));
     }
     
     private void applyMessage(ManagedPost managed, SpokenMessage message)
@@ -302,7 +332,7 @@ public class ForumPostHandler
         MessageCreateData panel = panel(managed.forum()).panel(change);
         try
         {
-            client.edit(managed.forum().jda(), post, MessageEditData.fromCreateData(panel));
+            client.edit(managed.forum().jda(), new PostMessage(post.postId(), post.panelMessageId()), MessageEditData.fromCreateData(panel));
         }
         catch(ErrorResponseException failure)
         {
@@ -342,6 +372,11 @@ public class ForumPostHandler
     private ForumPanel panel(ManagedForum forum)
     {
         return new ForumPanel(forum.channel(), forum.support(), text(forum));
+    }
+    
+    private ForumQuestionnaireMessage questionnaireMessage(ManagedForum forum)
+    {
+        return new ForumQuestionnaireMessage(forum.support().questionnaire(), text(forum));
     }
     
     /**

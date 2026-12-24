@@ -9,6 +9,7 @@ import { PageHeader } from '../../ui/PageHeader';
 import { SaveBar } from '../../ui/SaveBar';
 import { SettingRow } from '../../ui/SettingRow';
 import { ForumFlowCard } from './ForumFlowCard';
+import { ForumQuestionsCard } from './ForumQuestionsCard';
 import { ForumStaffCard } from './ForumStaffCard';
 import { ForumStatusTable } from './ForumStatusTable';
 
@@ -55,6 +56,7 @@ export function ForumsPage() {
         <>
           <ForumFlowCard {...section} />
           <ForumStatusTable {...section} />
+          <ForumQuestionsCard {...section} />
           <ForumStaffCard {...section} />
         </>
       )}

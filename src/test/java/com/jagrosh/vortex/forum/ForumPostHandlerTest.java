@@ -15,6 +15,7 @@
  */
 package com.jagrosh.vortex.forum;
 
+import com.jagrosh.vortex.forum.ForumPostClient.PostMessage;
 import com.jagrosh.vortex.forum.ForumPostClient.PostState;
 import com.jagrosh.vortex.forum.ForumPostClient.UserMessage;
 import java.time.Clock;
@@ -23,6 +24,7 @@ import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import net.dv8tion.jda.api.entities.Member;
 import net.dv8tion.jda.api.entities.Message;
@@ -35,6 +37,7 @@ import net.dv8tion.jda.api.utils.messages.MessageCreateData;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
+import org.mockito.InOrder;
 import static com.jagrosh.vortex.forum.ForumStandIn.*;
 import static org.junit.Assert.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -48,6 +51,7 @@ public class ForumPostHandlerTest
     private final static long POST_ID = 800000000000000001L;
     private final static long REPLY_ID = 800000000000000002L;
     private final static long PANEL_ID = 900000000000000001L;
+    private final static long QUESTIONNAIRE_ID = 900000000000000002L;
     private final static Duration INACTIVE = Duration.ofDays(INACTIVE_DAYS);
     
     private final ForumPostClient client = mock(ForumPostClient.class);
@@ -105,7 +109,7 @@ public class ForumPostHandlerTest
         speak(discord.staff);
         assertStatus(ANSWERED);
         assertTrue(post().staffSpokeLast());
-        verify(client).edit(any(), argThat(post -> post.panelMessageId() == PANEL_ID), any());
+        verify(client).edit(any(), eq(new PostMessage(POST_ID, PANEL_ID)), any());
     }
     
     @Test
@@ -295,7 +299,60 @@ public class ForumPostHandlerTest
         assertStatus(OPENED);
     }
     
+    // ---- 投稿者への質問
+    
+    @Test
+    public void newPostGetsTheQuestions()
+    {
+        useQuestions();
+        open();
+        verify(client).send(any(), eq(POST_ID), argThat(ForumPostHandlerTest::isQuestionnaire));
+        assertEquals(PANEL_ID, post().panelMessageId());
+    }
+    
+    @Test
+    public void answerIsShownInAnArchivedPost()
+    {
+        useQuestions();
+        open();
+        showTags(List.of(OPENED, VERSION), true);
+        answer();
+        InOrder inOrder = inOrder(client);
+        inOrder.verify(client).unarchive(any(), eq(POST_ID));
+        inOrder.verify(client).edit(any(), eq(new PostMessage(POST_ID, QUESTIONNAIRE_ID)), any());
+    }
+    
+    @Test
+    public void answerCountsAsAMessageOfThePoster()
+    {
+        useQuestions();
+        open();
+        speak(discord.staff);
+        now = now.plus(INACTIVE).minusSeconds(1);
+        answer();
+        assertEquals(now, post().silentSince());
+        now = now.plus(INACTIVE);
+        handler.checkInactivePosts();
+        verify(client).send(any(), eq(POST_ID), argThat(ForumPostHandlerTest::isQuestion));
+        assertStatus(ANSWERED);
+    }
+    
     // ---- 部品
+    
+    private void useQuestions()
+    {
+        discord.service.replaceSupports(discord.guild, discord.staff, List.of(SUPPORT.withQuestionnaire(QUESTIONNAIRE)));
+    }
+    
+    private void answer()
+    {
+        handler.showAnswers(POST_ID, new SubmittedAnswers(discord.poster, QUESTIONNAIRE_ID, Map.of(SOFTWARE, "Paper")), () -> fail("The answer was refused"));
+    }
+    
+    private static boolean isQuestionnaire(MessageCreateData message)
+    {
+        return message != null && !message.getEmbeds().isEmpty() && QUESTIONNAIRE.title().equals(message.getEmbeds().get(0).getTitle());
+    }
     
     /**
      * 投稿者が、ステータスではないタグを付けて投稿する。

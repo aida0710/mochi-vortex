@@ -46,6 +46,9 @@ public class ForumPostClient
     
     public record UserMessage(long authorId, Instant sentAt) {}
     
+    /** 投稿の中の、メッセージ1つ */
+    public record PostMessage(long postId, long messageId) {}
+    
     public PostState fetch(JDA jda, long postId)
     {
         DataObject post = new RestActionImpl<DataObject>(jda, Route.Channels.GET_CHANNEL.compile(Long.toUnsignedString(postId)), 
@@ -69,6 +72,11 @@ public class ForumPostClient
         modify(jda, postId, DataObject.empty().put("archived", true));
     }
     
+    public void unarchive(JDA jda, long postId)
+    {
+        modify(jda, postId, DataObject.empty().put("archived", false));
+    }
+    
     private static void modify(JDA jda, long postId, DataObject changes)
     {
         new RestActionImpl<Void>(jda, Route.Channels.MODIFY_CHANNEL.compile(Long.toUnsignedString(postId)), changes).complete();
@@ -85,9 +93,12 @@ public class ForumPostClient
                 (response, request) -> response.getObject().getUnsignedLong("id")).complete();
     }
     
-    public void edit(JDA jda, ForumPost post, MessageEditData message)
+    /**
+     * アーカイブされた投稿のメッセージは書き換えられないので、先にアーカイブを解除しておく。
+     */
+    public void edit(JDA jda, PostMessage target, MessageEditData message)
     {
-        Route.CompiledRoute route = Route.Messages.EDIT_MESSAGE.compile(Long.toUnsignedString(post.postId()), Long.toUnsignedString(post.panelMessageId()));
+        Route.CompiledRoute route = Route.Messages.EDIT_MESSAGE.compile(Long.toUnsignedString(target.postId()), Long.toUnsignedString(target.messageId()));
         new RestActionImpl<Void>(jda, route, message.toData()).complete();
     }
     

@@ -18,6 +18,8 @@ package com.jagrosh.vortex.web;
 import com.jagrosh.vortex.config.InvalidSettingException;
 import com.jagrosh.vortex.forum.ForumButtonStyle;
 import com.jagrosh.vortex.forum.ForumFlow;
+import com.jagrosh.vortex.forum.ForumQuestion;
+import com.jagrosh.vortex.forum.ForumQuestionnaire;
 import com.jagrosh.vortex.forum.ForumStatus;
 import com.jagrosh.vortex.forum.ForumSupport;
 import com.jagrosh.vortex.forum.ForumSupportService;
@@ -50,11 +52,18 @@ public class ForumSupportApi
     public record ForumStatusConfig(String tagId, String buttonStyle, boolean requiresReason, boolean notifies) {}
     
     /**
-     * @param notifyChannelId 知らせないならnull
-     * @param openedTagId     ステータスを変えないならnull。staffRepliedTagId と resolvedTagId も同じ
+     * @param options 選択肢。空なら、文字の入力で回答してもらう
+     */
+    public record ForumQuestionConfig(String label, List<String> options) {}
+    
+    /**
+     * @param notifyChannelId    知らせないならnull
+     * @param openedTagId        ステータスを変えないならnull。staffRepliedTagId と resolvedTagId も同じ
+     * @param questionnaireTitle 質問のメッセージの見出し。空なら標準の見出しを使う
      */
     public record ForumSupportConfig(String forumId, boolean enabled, List<String> staffRoleIds, String notifyChannelId, List<ForumStatusConfig> statuses, 
-            String openedTagId, String staffRepliedTagId, String resolvedTagId, int inactiveDays, boolean reopens) {}
+            String openedTagId, String staffRepliedTagId, String resolvedTagId, int inactiveDays, boolean reopens, 
+            String questionnaireTitle, List<ForumQuestionConfig> questions) {}
     
     /**
      * @param viewer 設定を見ている利用者。この人が見られるフォーラムだけを返す
@@ -89,7 +98,9 @@ public class ForumSupportApi
                 support.statuses().stream().map(status -> new ForumStatusConfig(Long.toUnsignedString(status.tagId()), status.buttonStyle().key, 
                         status.requiresReason(), status.notifies())).collect(Collectors.toList()), 
                 idOrNull(flow.openedTagId(), ForumSupport.NO_STATUS), idOrNull(flow.staffRepliedTagId(), ForumSupport.NO_STATUS), 
-                idOrNull(flow.resolvedTagId(), ForumSupport.NO_STATUS), flow.inactiveDays(), flow.reopens());
+                idOrNull(flow.resolvedTagId(), ForumSupport.NO_STATUS), flow.inactiveDays(), flow.reopens(), 
+                support.questionnaire().title(), 
+                support.questionnaire().questions().stream().map(question -> new ForumQuestionConfig(question.label(), question.options())).collect(Collectors.toList()));
     }
     
     private static String idOrNull(long id, long unset)
@@ -109,10 +120,13 @@ public class ForumSupportApi
     {
         ForumFlow flow = new ForumFlow(parseId(config.openedTagId(), ForumSupport.NO_STATUS), parseId(config.staffRepliedTagId(), ForumSupport.NO_STATUS), 
                 parseId(config.resolvedTagId(), ForumSupport.NO_STATUS), config.inactiveDays(), config.reopens());
+        List<ForumQuestion> questions = config.questions().stream()
+                .map(question -> ForumQuestion.ofInput(question.label(), question.options())).collect(Collectors.toList());
         return new ForumSupport(requireId(config.forumId()), config.enabled(), 
                 config.staffRoleIds().stream().map(ForumSupportApi::requireId).collect(Collectors.toList()), 
                 parseId(config.notifyChannelId(), ForumSupport.NO_CHANNEL), 
-                config.statuses().stream().map(ForumSupportApi::parseStatus).collect(Collectors.toList()), flow);
+                config.statuses().stream().map(ForumSupportApi::parseStatus).collect(Collectors.toList()), flow, 
+                new ForumQuestionnaire(config.questionnaireTitle().trim(), questions));
     }
     
     private static ForumStatus parseStatus(ForumStatusConfig status)

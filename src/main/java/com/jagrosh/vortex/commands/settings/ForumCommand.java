@@ -101,10 +101,11 @@ public class ForumCommand extends AdminCommand
                                 tagOption(RESOLVED_OPTION, "Status when the post is resolved (\"none\" to remove the Resolved button)", false),
                                 new OptionData(OptionType.INTEGER, INACTIVE_DAYS_OPTION, "Days without messages before a post is resolved (0 to turn off)", false)
                                         .setRequiredRange(0, ForumFlow.MAX_INACTIVE_DAYS),
-                                new OptionData(OptionType.BOOLEAN, REOPEN_OPTION, "Go back to the replied status when the poster writes after it was resolved", false)));
+                                new OptionData(OptionType.BOOLEAN, REOPEN_OPTION, "Go back to the replied status when the poster writes after it was resolved", false)))
+                .addSubcommands(ForumQuestionSubcommands.data());
     }
     
-    private static OptionData forumOption()
+    static OptionData forumOption()
     {
         return new OptionData(OptionType.CHANNEL, FORUM_OPTION, "Forum", true).setChannelTypes(ChannelType.FORUM);
     }
@@ -158,6 +159,8 @@ public class ForumCommand extends AdminCommand
             case "removerole" -> current.withStaffRoles(withoutRole(current, event.getOption(ROLE_OPTION, option -> option.getAsRole().getIdLong())));
             case "notify" -> current.withNotifyChannel(event.getOption(CHANNEL_OPTION, ForumSupport.NO_CHANNEL, option -> option.getAsChannel().getIdLong()));
             case "flow" -> current.withFlow(changedFlow(event, forum, current.flow()));
+            case ForumQuestionSubcommands.QUESTION, ForumQuestionSubcommands.REMOVE_QUESTION, ForumQuestionSubcommands.TITLE -> 
+                    current.withQuestionnaire(ForumQuestionSubcommands.change(event, current.questionnaire()));
             default -> throw new IllegalArgumentException("Unknown subcommand: " + event.getSubcommandName());
         };
     }

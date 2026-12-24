@@ -17,6 +17,8 @@ package com.jagrosh.vortex.forum;
 
 import com.jagrosh.vortex.config.InvalidSettingException;
 import java.util.List;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import net.dv8tion.jda.api.Permission;
 import net.dv8tion.jda.api.entities.Member;
 import net.dv8tion.jda.api.entities.channel.middleman.GuildChannel;
@@ -92,6 +94,44 @@ public class ForumSupportServiceTest
         assertRefused("entityMissing", SUPPORT.withStaffRoles(List.of(UNKNOWN_ID)));
         assertRefused("forumEveryoneRole", SUPPORT.withStaffRoles(List.of(GUILD_ID)));
         assertRefused("entityMissing", SUPPORT.withNotifyChannel(UNKNOWN_ID));
+    }
+    
+    @Test
+    public void questionsAtTheLimitsOfDiscordAreReadBack()
+    {
+        List<String> options = numbered(ForumQuestion.MAX_OPTIONS, ForumQuestion.MAX_OPTION_LENGTH);
+        List<ForumQuestion> questions = numbered(ForumQuestionnaire.MAX_QUESTIONS, ForumQuestion.MAX_LABEL_LENGTH).stream()
+                .map(label -> new ForumQuestion(label, options)).collect(Collectors.toList());
+        ForumSupport support = SUPPORT.withQuestionnaire(new ForumQuestionnaire("題".repeat(ForumQuestionnaire.MAX_TITLE_LENGTH), questions));
+        save(support);
+        assertEquals(support, discord.service.support(discord.forum));
+    }
+    
+    @Test
+    public void questionsDiscordCannotShowAreRefused()
+    {
+        assertRefused("forumQuestionnaireTitle", SUPPORT.withQuestionnaire(QUESTIONNAIRE.withTitle("題".repeat(ForumQuestionnaire.MAX_TITLE_LENGTH + 1))));
+        assertRefused("forumTooManyQuestions", withQuestions(numbered(ForumQuestionnaire.MAX_QUESTIONS + 1, 2).stream()
+                .map(label -> new ForumQuestion(label, List.of())).toArray(ForumQuestion[]::new)));
+        assertRefused("forumQuestionDuplicate", withQuestions(new ForumQuestion(SOFTWARE, List.of()), new ForumQuestion(SOFTWARE, List.of("Paper"))));
+        assertRefused("forumQuestionLabel", withQuestions(new ForumQuestion("", List.of())));
+        assertRefused("forumQuestionLabel", withQuestions(new ForumQuestion("問".repeat(ForumQuestion.MAX_LABEL_LENGTH + 1), List.of())));
+        assertRefused("forumQuestionOptions", withQuestions(new ForumQuestion(SOFTWARE, numbered(ForumQuestion.MAX_OPTIONS + 1, 2))));
+        assertRefused("forumQuestionOptions", withQuestions(new ForumQuestion(SOFTWARE, List.of("選".repeat(ForumQuestion.MAX_OPTION_LENGTH + 1)))));
+        assertRefused("forumOptionDuplicate", withQuestions(new ForumQuestion(SOFTWARE, List.of("Paper", "Paper"))));
+    }
+    
+    private static ForumSupport withQuestions(ForumQuestion... questions)
+    {
+        return SUPPORT.withQuestionnaire(QUESTIONNAIRE.withQuestions(List.of(questions)));
+    }
+    
+    /**
+     * @return 番号で始まる、指定した長さの文字列。どれも重ならない
+     */
+    private static List<String> numbered(int count, int length)
+    {
+        return IntStream.range(0, count).mapToObj(i -> "%02d".formatted(i) + "字".repeat(length - 2)).collect(Collectors.toList());
     }
     
     @Test
