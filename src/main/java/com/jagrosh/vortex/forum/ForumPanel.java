@@ -23,14 +23,16 @@ import java.util.stream.Collectors;
 import net.dv8tion.jda.api.EmbedBuilder;
 import net.dv8tion.jda.api.components.actionrow.ActionRow;
 import net.dv8tion.jda.api.components.buttons.Button;
-import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.entities.channel.concrete.ForumChannel;
 import net.dv8tion.jda.api.entities.channel.forums.ForumTag;
+import net.dv8tion.jda.api.utils.MarkdownSanitizer;
+import net.dv8tion.jda.api.utils.MarkdownUtil;
+import net.dv8tion.jda.api.utils.TimeFormat;
 import net.dv8tion.jda.api.utils.messages.MessageCreateBuilder;
 import net.dv8tion.jda.api.utils.messages.MessageCreateData;
 
 /**
- * 対応管理でBotが送るメッセージ（投稿の操作パネル、投稿者への確認、通知先への通知）の組み立て。
+ * 対応管理でBotが送るメッセージ（投稿の操作パネル、投稿者への確認、通知先への通知と返信待ちの一覧）の組み立て。
  */
 public class ForumPanel
 {
@@ -99,12 +101,42 @@ public class ForumPanel
     
     public MessageCreateData notification(long postId, String postName, StatusChange change)
     {
-        Guild guild = forum.getGuild();
         EmbedBuilder embed = new EmbedBuilder()
-                .setTitle(postName, POST_URL.formatted(guild.getId(), Long.toUnsignedString(postId)))
+                .setTitle(postName, postUrl(postId))
                 .setDescription(forum.getAsMention());
         addChange(embed, change);
         return new MessageCreateBuilder().setEmbeds(embed.build()).build();
+    }
+    
+    /**
+     * @param listed     一覧に出す投稿
+     * @param totalCount 一覧に出さないものも含めた、返信待ちの投稿の数
+     */
+    public MessageCreateData waitingPosts(List<WaitingPost> listed, int totalCount)
+    {
+        String lines = listed.stream().map(this::waitingPostLine).collect(Collectors.joining("\n"));
+        if(totalCount > listed.size())
+            lines += "\n" + t.text("forum.digest.more", totalCount - listed.size());
+        return new MessageCreateBuilder()
+                .setEmbeds(new EmbedBuilder()
+                        .setTitle(t.text("forum.digest.title", totalCount))
+                        .setDescription(t.text("forum.digest.description", forum.getAsMention()) + "\n\n" + lines)
+                        .build())
+                .build();
+    }
+    
+    private String waitingPostLine(WaitingPost waiting)
+    {
+        ForumPost post = waiting.post();
+        // 角かっこが残っていると、リンクの範囲がずれる
+        String name = MarkdownSanitizer.escape(waiting.name()).replace("[", "\\[").replace("]", "\\]");
+        return "- " + MarkdownUtil.maskedLink(name, postUrl(post.postId())) + " — " + tagName(post.statusTagId()) 
+                + " " + TimeFormat.RELATIVE.format(post.silentSince());
+    }
+    
+    private String postUrl(long postId)
+    {
+        return POST_URL.formatted(forum.getGuild().getId(), Long.toUnsignedString(postId));
     }
     
     private void addChange(EmbedBuilder embed, StatusChange change)

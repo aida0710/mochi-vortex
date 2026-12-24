@@ -64,9 +64,10 @@ public class ForumSupportService
     {
         Guild guild = forum.getGuild();
         ForumFlow flow = saved.flow();
+        boolean hasNotifyChannel = guild.getTextChannelById(saved.notifications().channelId()) != null;
         return new ForumSupport(saved.forumId(), saved.enabled(), 
                 saved.staffRoleIds().stream().filter(roleId -> guild.getRoleById(roleId) != null).collect(Collectors.toList()),
-                guild.getTextChannelById(saved.notifyChannelId()) == null ? ForumSupport.NO_CHANNEL : saved.notifyChannelId(),
+                hasNotifyChannel ? saved.notifications() : ForumNotifications.NONE,
                 saved.statuses().stream().filter(status -> forum.getAvailableTagById(status.tagId()) != null).collect(Collectors.toList()),
                 new ForumFlow(existingTag(forum, flow.openedTagId()), existingTag(forum, flow.staffRepliedTagId()), 
                         existingTag(forum, flow.resolvedTagId()), flow.inactiveDays(), flow.reopens()), 
@@ -114,8 +115,9 @@ public class ForumSupportService
         // 全員が持つロールは Member.getRoles に入らないので、選んでも誰も操作できない
         if(support.staffRoleIds().contains(guild.getPublicRole().getIdLong()))
             throw new InvalidSettingException("forumEveryoneRole");
-        if(support.notifyChannelId() != support(forum).notifyChannelId())
-            validateNotifyChannel(guild, editor, support.notifyChannelId());
+        validateDigest(forum, support.notifications());
+        if(support.notifications().channelId() != support(forum).notifications().channelId())
+            validateNotifyChannel(guild, editor, support.notifications().channelId());
         if(support.enabled())
             requireReady(forum, support);
     }
@@ -163,9 +165,19 @@ public class ForumSupportService
             throw new InvalidSettingException("forumOptionDuplicate", question.label());
     }
     
+    private static void validateDigest(ForumChannel forum, ForumNotifications notifications)
+    {
+        if(!notifications.sendsDigest())
+            return;
+        if(notifications.digestHour() < 0 || notifications.digestHour() > ForumNotifications.MAX_HOUR)
+            throw new InvalidSettingException("forumDigestHour", ForumNotifications.MAX_HOUR);
+        if(notifications.channelId() == ForumNotifications.NO_CHANNEL)
+            throw new InvalidSettingException("forumDigestChannel", forum.getName());
+    }
+    
     private static void validateNotifyChannel(Guild guild, Member editor, long channelId)
     {
-        if(channelId == ForumSupport.NO_CHANNEL)
+        if(channelId == ForumNotifications.NO_CHANNEL)
             return;
         TextChannel channel = guild.getTextChannelById(channelId);
         if(channel == null || !editor.hasPermission(channel, Permission.VIEW_CHANNEL))

@@ -56,9 +56,11 @@ public final class ForumStandIn implements AutoCloseable
     public final static long ACCEPTED = 700000000000000004L;
     public final static long VERSION = 700000000000000005L;
     public final static int INACTIVE_DAYS = 3;
+    public final static int DIGEST_HOUR = 9;
     
     public final static ForumFlow FLOW = new ForumFlow(OPENED, ANSWERED, RESOLVED, INACTIVE_DAYS, true);
-    public final static ForumSupport SUPPORT = new ForumSupport(FORUM_ID, true, List.of(STAFF_ROLE_ID), NOTIFY_CHANNEL_ID, List.of(
+    public final static ForumSupport SUPPORT = new ForumSupport(FORUM_ID, true, List.of(STAFF_ROLE_ID), 
+            new ForumNotifications(NOTIFY_CHANNEL_ID, DIGEST_HOUR), List.of(
             new ForumStatus(OPENED, ForumButtonStyle.SECONDARY, false, false), 
             new ForumStatus(ANSWERED, ForumButtonStyle.PRIMARY, false, false), 
             new ForumStatus(ACCEPTED, ForumButtonStyle.DANGER, true, true), 
