@@ -10,14 +10,15 @@ export function GuildNavigation({ config }: { config: GuildConfig | null }) {
       <NavLink to="." end>
         {t.nav.overview}
       </NavLink>
+      <div className="guild-navigation-group">{t.nav.groupServer}</div>
       <NavLink to="general">{t.nav.general}</NavLink>
       <NavLink to="custom-messages">
         {t.nav.customMessages} {config && <span className="badge off">{config.customMessages.messages.length}</span>}
       </NavLink>
+      <div className="guild-navigation-group">{t.nav.groupProtection}</div>
       <NavLink to="punishments">
         {t.nav.punishments} {config && <span className="badge off">{config.punishments.length}</span>}
       </NavLink>
-      <div className="guild-navigation-group">{t.nav.groupAutomod}</div>
       <NavLink to="automod">{t.nav.automod}</NavLink>
       <NavLink to="spam-rules">{t.nav.spamRules}</NavLink>
       <NavLink to="new-members">{t.nav.newMembers}</NavLink>
