@@ -106,12 +106,13 @@ public class ForumCommandTest
     {
         run("question", Map.of("question", "サーバーソフト", "choices", "Paper"));
         run("question", Map.of("question", "サーバーバージョン"));
+        run("choicetag", Map.of("question", "サーバーソフト", "choice", "Paper", "tag", "Paper系"));
         run("question", Map.of("question", "サーバーソフト", "choices", "Paper, Fabric,"));
         run("questiontitle", Map.of("title", "質問者のサーバー環境"));
         assertEquals(QUESTIONNAIRE, saved().questionnaire());
         run("removequestion", Map.of("question", "サーバーソフト"));
         run("questiontitle", Map.of());
-        assertEquals(new ForumQuestionnaire("", List.of(new ForumQuestion("サーバーバージョン", List.of()))), saved().questionnaire());
+        assertEquals(new ForumQuestionnaire("", List.of(ForumQuestion.ofInput("サーバーバージョン", List.of()))), saved().questionnaire());
     }
     
     @Test

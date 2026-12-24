@@ -148,8 +148,8 @@ export type ButtonStyle = (typeof BUTTON_STYLES)[number];
 /** ステータスとして使うタグと、投稿に付ける操作ボタン。ボタンの文字にはタグの名前を使う */
 export type ForumStatus = { tagId: string; buttonStyle: ButtonStyle; requiresReason: boolean; notifies: boolean };
 
-/** 投稿者への質問。options が空なら、文字の入力で回答してもらう */
-export type ForumQuestion = { label: string; options: string[] };
+/** 投稿者への質問。options が空なら、文字の入力で回答してもらう。tagIds は、選択肢から、回答に選ばれたときに投稿に付けるタグの ID への対応 */
+export type ForumQuestion = { label: string; options: string[]; tagIds: Record<string, string> };
 
 /** フォーラム1つ分の対応管理。タグの ID は statuses に入っているもの。null なら、その場面では変更しない */
 export type ForumSupport = {

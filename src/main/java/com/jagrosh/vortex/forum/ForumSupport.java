@@ -15,9 +15,11 @@
  */
 package com.jagrosh.vortex.forum;
 
-import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import net.dv8tion.jda.api.entities.Member;
 import net.dv8tion.jda.api.entities.channel.attribute.IPostContainer;
 
@@ -107,17 +109,33 @@ public record ForumSupport(long forumId, boolean enabled, List<Long> staffRoleId
     }
     
     /**
-     * @return ステータスを statusTagId の1つだけにしたタグ。ステータスではないタグは残すが、1つの投稿に付けられる数を超えるなら後ろから外す
+     * @return ステータスを statusTagId の1つだけにしたタグ。ステータスではないタグは残す
      */
     public List<Long> tagsWithStatus(List<Long> appliedTagIds, long statusTagId)
     {
-        List<Long> tagIds = new ArrayList<>();
-        if(statusTagId != NO_STATUS)
-            tagIds.add(statusTagId);
-        appliedTagIds.stream()
-                .filter(tagId -> status(tagId) == null && !tagIds.contains(tagId))
-                .limit(IPostContainer.MAX_POST_TAGS - tagIds.size())
-                .forEach(tagIds::add);
-        return tagIds;
+        Stream<Long> statusTag = statusTagId == NO_STATUS ? Stream.empty() : Stream.of(statusTagId);
+        return withinPostLimit(Stream.concat(statusTag, appliedTagIds.stream().filter(tagId -> status(tagId) == null)));
+    }
+    
+    /**
+     * @param answers 質問の文から回答への対応
+     * @return 前の回答のタグを、いまの回答のタグに付け替えたタグ。ステータスと、回答に関係しないタグは残す
+     */
+    public List<Long> tagsWithAnswers(List<Long> appliedTagIds, Map<String,String> answers)
+    {
+        Set<Long> answerTagIds = questionnaire.answerTagIds();
+        return withinPostLimit(Stream.of(
+                appliedTagIds.stream().filter(tagId -> status(tagId) != null), 
+                questionnaire.tagIdsFor(answers).stream(), 
+                appliedTagIds.stream().filter(tagId -> status(tagId) == null && !answerTagIds.contains(tagId))).flatMap(tagIds -> tagIds));
+    }
+    
+    /**
+     * @param tagIds 残したい順
+     * @return 1つの投稿に付けられる数を超える分を、後ろから外したタグ
+     */
+    private static List<Long> withinPostLimit(Stream<Long> tagIds)
+    {
+        return tagIds.distinct().limit(IPostContainer.MAX_POST_TAGS).collect(Collectors.toList());
     }
 }

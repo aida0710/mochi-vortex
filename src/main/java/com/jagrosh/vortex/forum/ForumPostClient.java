@@ -72,11 +72,6 @@ public class ForumPostClient
         modify(jda, postId, DataObject.empty().put("archived", true));
     }
     
-    public void unarchive(JDA jda, long postId)
-    {
-        modify(jda, postId, DataObject.empty().put("archived", false));
-    }
-    
     private static void modify(JDA jda, long postId, DataObject changes)
     {
         new RestActionImpl<Void>(jda, Route.Channels.MODIFY_CHANNEL.compile(Long.toUnsignedString(postId)), changes).complete();

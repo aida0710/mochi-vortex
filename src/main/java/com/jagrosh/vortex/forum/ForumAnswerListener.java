@@ -74,7 +74,7 @@ public class ForumAnswerListener implements EventListener
         }
         event.deferEdit().queue();
         SubmittedAnswers submitted = new SubmittedAnswers(event.getMember(), event.getMessage().getIdLong(), ForumAnswerModal.answers(event.getValues()));
-        vortex.getForumPostHandler().showAnswers(event.getChannelIdLong(), submitted, () -> 
+        vortex.getForumPostHandler().applyAnswers(event.getChannelIdLong(), submitted, () -> 
                 event.getHook().sendMessage(Replies.error(localizer(event).text("forum.answerFailed"))).setEphemeral(true).queue());
     }
     

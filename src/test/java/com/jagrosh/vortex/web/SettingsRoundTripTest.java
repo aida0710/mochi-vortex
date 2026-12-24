@@ -72,6 +72,7 @@ public class SettingsRoundTripTest
     private final static String OPENED_TAG_ID = "700000000000000001";
     private final static String ANSWERED_TAG_ID = "700000000000000002";
     private final static String RESOLVED_TAG_ID = "700000000000000003";
+    private final static String PAPER_TAG_ID = "700000000000000006";
     private final static long USER_ID = 400000000000000001L;
     
     /** 保存先のパスから、GuildConfig での項目の名前への対応（web/src/api/client.ts の save〜 と同じ組） */
@@ -108,14 +109,15 @@ public class SettingsRoundTripTest
                                              {"tagId": "%5$s", "buttonStyle": "primary", "requiresReason": false, "notifies": false},
                                              {"tagId": "%4$s", "buttonStyle": "danger", "requiresReason": false, "notifies": true}],
                                 "openedTagId": "%4$s", "staffRepliedTagId": "%5$s", "resolvedTagId": "%6$s", "inactiveDays": 3, "reopens": true,
-                                "questionnaireTitle": "質問者のサーバー環境", "questions": [{"label": "サーバーソフト", "options": ["Paper", "Fabric"]}, {"label": "サーバーバージョン", "options": []}]}],
+                                "questionnaireTitle": "質問者のサーバー環境", "questions": [{"label": "サーバーソフト", "options": ["Paper", "Fabric"], "tagIds": {"Paper": "%7$s"}},
+                                              {"label": "サーバーバージョン", "options": [], "tagIds": {}}]}],
              "levels": {"enabled": true, "cooldownSeconds": 30, "squareCoefficient": 5, "linearCoefficient": 50, "notifyChannelId": "%1$s",
                         "message": "{mention} {level}", "rewards": [{"level": 5, "roleId": "%2$s"}], "removesPreviousRewards": true, "excludedChannelIds": ["%1$s"]},
              "newMemberRestrictions": {"messages": 10, "links": 60, "attachments": 0, "mentions": 1440},
              "filters": [{"name": "暴言", "strikes": 2, "content": "ばか* \\"a b\\""}],
              "ignores": {"roleIds": ["%2$s"], "channelIds": ["%1$s"]},
              "inviteWhitelist": ["500000000000000001"]}
-            """.formatted(CHANNEL_ID, ROLE_ID, FORUM_ID, OPENED_TAG_ID, ANSWERED_TAG_ID, RESOLVED_TAG_ID);
+            """.formatted(CHANNEL_ID, ROLE_ID, FORUM_ID, OPENED_TAG_ID, ANSWERED_TAG_ID, RESOLVED_TAG_ID, PAPER_TAG_ID);
     
     private final ObjectMapper mapper = new ObjectMapper();
     private final HttpClient client = HttpClient.newHttpClient();
@@ -292,7 +294,7 @@ public class SettingsRoundTripTest
         when(forum.getIdLong()).thenReturn(Long.parseLong(FORUM_ID));
         when(forum.getName()).thenReturn("質問");
         when(forum.getGuild()).thenReturn(guild);
-        List<ForumTag> tags = List.of(tag(OPENED_TAG_ID, "未確認"), tag(ANSWERED_TAG_ID, "対応中"), tag(RESOLVED_TAG_ID, "解決済み"));
+        List<ForumTag> tags = List.of(tag(OPENED_TAG_ID, "未確認"), tag(ANSWERED_TAG_ID, "対応中"), tag(RESOLVED_TAG_ID, "解決済み"), tag(PAPER_TAG_ID, "Paper系"));
         when(forum.getAvailableTags()).thenReturn(tags);
         tags.forEach(tag -> when(forum.getAvailableTagById(tag.getIdLong())).thenReturn(tag));
         return forum;

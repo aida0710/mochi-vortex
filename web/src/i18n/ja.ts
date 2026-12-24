@@ -162,6 +162,8 @@ export const ja = {
     options: '選択肢（1行に1つ）',
     optionsPlaceholder: '未入力の場合は、文字を入力して回答してもらいます',
     addQuestion: '質問を追加',
+    answerTags: '回答に応じて付けるタグ',
+    noAnswerTag: '付けない',
   },
   recommended: {
     title: '推奨設定',

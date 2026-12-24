@@ -187,7 +187,10 @@ public class ForumSupportManager extends DataManager
     private static JSONArray questionsJson(List<ForumQuestion> questions)
     {
         JSONArray json = new JSONArray();
-        questions.forEach(question -> json.put(new JSONObject().put("label", question.label()).put("options", question.options())));
+        questions.forEach(question -> json.put(new JSONObject()
+                .put("label", question.label())
+                .put("options", question.options())
+                .put("tagIds", question.tagIds())));
         return json;
     }
     

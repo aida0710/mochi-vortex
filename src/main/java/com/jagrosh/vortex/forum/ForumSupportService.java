@@ -20,6 +20,8 @@ import com.jagrosh.vortex.config.InvalidSettingException;
 import com.jagrosh.vortex.config.NotifyChannels;
 import com.jagrosh.vortex.database.managers.ForumSupportManager;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.LongStream;
 import net.dv8tion.jda.api.Permission;
@@ -71,7 +73,16 @@ public class ForumSupportService
                 saved.statuses().stream().filter(status -> forum.getAvailableTagById(status.tagId()) != null).collect(Collectors.toList()),
                 new ForumFlow(existingTag(forum, flow.openedTagId()), existingTag(forum, flow.staffRepliedTagId()), 
                         existingTag(forum, flow.resolvedTagId()), flow.inactiveDays(), flow.reopens()), 
-                saved.questionnaire());
+                withoutDeletedTags(saved.questionnaire(), forum));
+    }
+    
+    private static ForumQuestionnaire withoutDeletedTags(ForumQuestionnaire saved, ForumChannel forum)
+    {
+        return saved.withQuestions(saved.questions().stream()
+                .map(question -> question.withTags(question.tagIds().entrySet().stream()
+                        .filter(tag -> forum.getAvailableTagById(tag.getValue()) != null)
+                        .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue))))
+                .collect(Collectors.toList()));
     }
     
     private static long existingTag(ForumChannel forum, long tagId)
@@ -108,6 +119,7 @@ public class ForumSupportService
         validateStatuses(forum, support);
         validateFlow(forum, support);
         validateQuestionnaire(forum, support.questionnaire());
+        validateAnswerTags(forum, support);
         if(support.staffRoleIds().size() > GuildConfigService.MAX_SELECTED)
             throw new InvalidSettingException("tooManySelected", GuildConfigService.MAX_SELECTED);
         if(support.staffRoleIds().stream().anyMatch(roleId -> guild.getRoleById(roleId) == null))
@@ -164,6 +176,16 @@ public class ForumSupportService
             throw new InvalidSettingException("forumQuestionOptions", question.label(), ForumQuestion.MAX_OPTIONS, ForumQuestion.MAX_OPTION_LENGTH);
         if(options.stream().distinct().count() < options.size())
             throw new InvalidSettingException("forumOptionDuplicate", question.label());
+    }
+    
+    private static void validateAnswerTags(ForumChannel forum, ForumSupport support)
+    {
+        Set<Long> tagIds = support.questionnaire().answerTagIds();
+        if(tagIds.stream().anyMatch(tagId -> forum.getAvailableTagById(tagId) == null))
+            throw new InvalidSettingException("forumTagMissing", forum.getName());
+        // ステータスのタグを回答で付けると、ステータスを手で変えたものとして扱われる
+        if(tagIds.stream().anyMatch(tagId -> support.status(tagId) != null))
+            throw new InvalidSettingException("forumAnswerTagIsStatus", forum.getName());
     }
     
     private static void validateDigest(ForumChannel forum, ForumNotifications notifications)

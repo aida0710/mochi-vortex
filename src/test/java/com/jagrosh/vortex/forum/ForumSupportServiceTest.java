@@ -17,6 +17,8 @@ package com.jagrosh.vortex.forum;
 
 import com.jagrosh.vortex.config.InvalidSettingException;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import net.dv8tion.jda.api.Permission;
@@ -101,7 +103,7 @@ public class ForumSupportServiceTest
     {
         List<String> options = numbered(ForumQuestion.MAX_OPTIONS, ForumQuestion.MAX_OPTION_LENGTH);
         List<ForumQuestion> questions = numbered(ForumQuestionnaire.MAX_QUESTIONS, ForumQuestion.MAX_LABEL_LENGTH).stream()
-                .map(label -> new ForumQuestion(label, options)).collect(Collectors.toList());
+                .map(label -> new ForumQuestion(label, options, options.stream().collect(Collectors.toMap(option -> option, option -> PAPER)))).collect(Collectors.toList());
         ForumSupport support = SUPPORT.withQuestionnaire(new ForumQuestionnaire("題".repeat(ForumQuestionnaire.MAX_TITLE_LENGTH), questions));
         save(support);
         assertEquals(support, discord.service.support(discord.forum));
@@ -112,13 +114,21 @@ public class ForumSupportServiceTest
     {
         assertRefused("forumQuestionnaireTitle", SUPPORT.withQuestionnaire(QUESTIONNAIRE.withTitle("題".repeat(ForumQuestionnaire.MAX_TITLE_LENGTH + 1))));
         assertRefused("forumTooManyQuestions", withQuestions(numbered(ForumQuestionnaire.MAX_QUESTIONS + 1, 2).stream()
-                .map(label -> new ForumQuestion(label, List.of())).toArray(ForumQuestion[]::new)));
-        assertRefused("forumQuestionDuplicate", withQuestions(new ForumQuestion(SOFTWARE, List.of()), new ForumQuestion(SOFTWARE, List.of("Paper"))));
-        assertRefused("forumQuestionLabel", withQuestions(new ForumQuestion("", List.of())));
-        assertRefused("forumQuestionLabel", withQuestions(new ForumQuestion("問".repeat(ForumQuestion.MAX_LABEL_LENGTH + 1), List.of())));
-        assertRefused("forumQuestionOptions", withQuestions(new ForumQuestion(SOFTWARE, numbered(ForumQuestion.MAX_OPTIONS + 1, 2))));
-        assertRefused("forumQuestionOptions", withQuestions(new ForumQuestion(SOFTWARE, List.of("選".repeat(ForumQuestion.MAX_OPTION_LENGTH + 1)))));
-        assertRefused("forumOptionDuplicate", withQuestions(new ForumQuestion(SOFTWARE, List.of("Paper", "Paper"))));
+                .map(label -> ForumQuestion.ofInput(label, List.of())).toArray(ForumQuestion[]::new)));
+        assertRefused("forumQuestionDuplicate", withQuestions(ForumQuestion.ofInput(SOFTWARE, List.of()), ForumQuestion.ofInput(SOFTWARE, List.of("Paper"))));
+        assertRefused("forumQuestionLabel", withQuestions(ForumQuestion.ofInput("", List.of())));
+        assertRefused("forumQuestionLabel", withQuestions(ForumQuestion.ofInput("問".repeat(ForumQuestion.MAX_LABEL_LENGTH + 1), List.of())));
+        assertRefused("forumQuestionOptions", withQuestions(ForumQuestion.ofInput(SOFTWARE, numbered(ForumQuestion.MAX_OPTIONS + 1, 2))));
+        assertRefused("forumQuestionOptions", withQuestions(ForumQuestion.ofInput(SOFTWARE, List.of("選".repeat(ForumQuestion.MAX_OPTION_LENGTH + 1)))));
+        assertRefused("forumOptionDuplicate", withQuestions(ForumQuestion.ofInput(SOFTWARE, List.of("Paper", "Paper"))));
+    }
+    
+    @Test
+    public void answerTagsThatCannotBeUsedAreRefused()
+    {
+        ForumQuestion question = ForumQuestion.ofInput(SOFTWARE, List.of("Paper"));
+        assertRefused("forumTagMissing", withQuestions(question.withTags(Map.of("Paper", UNKNOWN_ID))));
+        assertRefused("forumAnswerTagIsStatus", withQuestions(question.withTags(Map.of("Paper", ACCEPTED))));
     }
     
     private static ForumSupport withQuestions(ForumQuestion... questions)
@@ -144,13 +154,15 @@ public class ForumSupportServiceTest
     @Test
     public void tagsAndRolesDeletedInDiscordAreLeftOut()
     {
-        save(SUPPORT);
+        save(SUPPORT.withQuestionnaire(QUESTIONNAIRE));
         when(discord.forum.getAvailableTagById(RESOLVED)).thenReturn(null);
+        when(discord.forum.getAvailableTagById(PAPER)).thenReturn(null);
         when(discord.guild.getRoleById(STAFF_ROLE_ID)).thenReturn(null);
         ForumSupport current = discord.service.support(discord.forum);
         assertNull(current.status(RESOLVED));
         assertEquals(new ForumFlow(OPENED, ANSWERED, ForumSupport.NO_STATUS, INACTIVE_DAYS, true), current.flow());
         assertEquals(List.of(), current.staffRoleIds());
+        assertEquals(Set.of(), current.questionnaire().answerTagIds());
     }
     
     private void save(ForumSupport support)

@@ -159,11 +159,11 @@ public class ForumPostHandler
     }
     
     /**
-     * 投稿者の回答を、質問のメッセージに載せる。
+     * 投稿者の回答を、質問のメッセージと投稿のタグに反映する。
      *
-     * @param onFailure 載せられなかったときに呼ぶ
+     * @param onFailure 反映できなかったときに呼ぶ
      */
-    void showAnswers(long postId, SubmittedAnswers submitted, Runnable onFailure)
+    void applyAnswers(long postId, SubmittedAnswers submitted, Runnable onFailure)
     {
         Instant submittedAt = clock.instant();
         inOrder(postId, () -> 
@@ -175,8 +175,8 @@ public class ForumPostHandler
                 return;
             }
             ManagedForum forum = managed.forum();
-            if(client.fetch(forum.jda(), postId).archived())
-                client.unarchive(forum.jda(), postId);
+            PostState state = client.fetch(forum.jda(), postId);
+            replaceTags(forum, new TagReplacement(postId, state, forum.support().tagsWithAnswers(state.appliedTagIds(), submitted.answers())));
             client.edit(forum.jda(), new PostMessage(postId, submitted.messageId()), 
                     MessageEditData.fromCreateData(questionnaireMessage(forum).message(submitted.answers())));
             // 発言として数えないと、運営の返信に回答だけで応じた投稿が、発言が無いものとして解決済みになる
@@ -261,7 +261,7 @@ public class ForumPostHandler
         long openedTagId = support.flow().openedTagId();
         long statusTagId = openedTagId == ForumSupport.NO_STATUS ? support.statusAmong(state.appliedTagIds(), ForumSupport.NO_STATUS) : openedTagId;
         StatusChange opened = StatusChange.automatic(statusTagId, null);
-        replaceStatusTag(forum, new TagReplacement(postId, state, statusTagId));
+        replaceTags(forum, new TagReplacement(postId, state, support.tagsWithStatus(state.appliedTagIds(), statusTagId)));
         long panelMessageId = client.send(forum.jda(), postId, panel(forum).panel(opened));
         posts().save(new ForumPost(forum.guild().getIdLong(), support.forumId(), postId, posterId, panelMessageId, statusTagId, clock.instant(), false, false));
         sendNotification(forum, panel(forum).notification(postId, state.name(), opened), statusTagId);
@@ -302,7 +302,7 @@ public class ForumPostHandler
         ManagedForum forum = managed.forum();
         long postId = managed.post().postId();
         PostState state = client.fetch(forum.jda(), postId);
-        replaceStatusTag(forum, new TagReplacement(postId, state, change.statusTagId()));
+        replaceTags(forum, new TagReplacement(postId, state, forum.support().tagsWithStatus(state.appliedTagIds(), change.statusTagId())));
         ForumPost changed = managed.post().afterStatusChange(change.statusTagId(), clock.instant());
         posts().save(changed);
         updatePanel(managed.with(changed), change);
@@ -310,18 +310,18 @@ public class ForumPostHandler
     }
     
     /**
-     * @param state 変える前の、Discordでの状態
+     * @param state  変える前の、Discordでの状態
+     * @param tagIds 変えたあとのタグ
      */
-    private record TagReplacement(long postId, PostState state, long statusTagId) {}
+    private record TagReplacement(long postId, PostState state, List<Long> tagIds) {}
     
-    private void replaceStatusTag(ManagedForum forum, TagReplacement replacement)
+    private void replaceTags(ManagedForum forum, TagReplacement replacement)
     {
         PostState state = replacement.state();
-        List<Long> tagIds = forum.support().tagsWithStatus(state.appliedTagIds(), replacement.statusTagId());
-        boolean isTagged = Set.copyOf(tagIds).equals(Set.copyOf(state.appliedTagIds()));
-        // アーカイブされたままでは操作パネルを書き換えられないので、タグが同じでも解除する
+        boolean isTagged = Set.copyOf(replacement.tagIds()).equals(Set.copyOf(state.appliedTagIds()));
+        // アーカイブされたままではBotのメッセージを書き換えられないので、タグが同じでも解除する
         if(!isTagged || state.archived())
-            client.replaceTags(forum.jda(), replacement.postId(), tagIds);
+            client.replaceTags(forum.jda(), replacement.postId(), replacement.tagIds());
     }
     
     private void updatePanel(ManagedPost managed, StatusChange change)
