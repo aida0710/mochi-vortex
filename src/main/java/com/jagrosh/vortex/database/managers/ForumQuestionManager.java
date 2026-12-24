@@ -49,8 +49,11 @@ public class ForumQuestionManager extends DataManager
     public final static SQLColumn<String> LABEL = new StringColumn("LABEL", false, "", ForumQuestion.MAX_LABEL_LENGTH);
     /** 選択肢を、OPTION_SEPARATOR でつないだもの */
     public final static SQLColumn<String> OPTIONS = new StringColumn("OPTIONS", false, "", OPTIONS_LENGTH);
-    /** 回答に選ばれたときに付けるタグのIDを、選択肢の順に TAG_ID_SEPARATOR でつないだもの。付けない選択肢は NO_TAG。どれにも付けないなら空 */
-    public final static SQLColumn<String> OPTION_TAG_IDS = new StringColumn("OPTION_TAG_IDS", false, "", TAG_IDS_LENGTH);
+    /**
+     * 回答に選ばれたときに付けるタグのIDを、選択肢の順に TAG_ID_SEPARATOR でつないだもの。付けない選択肢は NO_TAG。
+     * どれにも付けないならnull（あとから追加した列なので、それより前に保存された質問でもnullになる）
+     */
+    public final static SQLColumn<String> OPTION_TAG_IDS = new StringColumn("OPTION_TAG_IDS", true, null, TAG_IDS_LENGTH);
     
     public ForumQuestionManager(DatabaseConnector connector)
     {
@@ -96,17 +99,23 @@ public class ForumQuestionManager extends DataManager
         });
     }
     
+    /**
+     * @return どの選択肢にもタグを付けないならnull
+     */
     private static String joinTagIds(ForumQuestion question)
     {
         if(question.tagIds().isEmpty())
-            return "";
+            return null;
         return question.options().stream().map(option -> Long.toString(question.tagIds().getOrDefault(option, NO_TAG))).collect(Collectors.joining(TAG_ID_SEPARATOR));
     }
     
+    /**
+     * @param joined どの選択肢にもタグを付けないならnull
+     */
     private static Map<String,Long> parseTagIds(List<String> options, String joined)
     {
         Map<String,Long> tagIds = new HashMap<>();
-        if(joined.isEmpty())
+        if(joined == null)
             return tagIds;
         String[] ids = joined.split(TAG_ID_SEPARATOR);
         for(int i = 0; i < ids.length; i++)
