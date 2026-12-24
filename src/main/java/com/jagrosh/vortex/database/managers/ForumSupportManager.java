@@ -24,6 +24,8 @@ import com.jagrosh.easysql.columns.LongColumn;
 import com.jagrosh.easysql.columns.StringColumn;
 import com.jagrosh.vortex.Constants;
 import com.jagrosh.vortex.forum.ForumFlow;
+import com.jagrosh.vortex.forum.ForumQuestion;
+import com.jagrosh.vortex.forum.ForumQuestionnaire;
 import com.jagrosh.vortex.forum.ForumStatus;
 import com.jagrosh.vortex.forum.ForumSupport;
 import com.jagrosh.vortex.i18n.Localizer;
@@ -61,14 +63,17 @@ public class ForumSupportManager extends DataManager
     public final static SQLColumn<Long> RESOLVED_TAG_ID = new LongColumn("RESOLVED_TAG_ID", false, ForumSupport.NO_STATUS);
     public final static SQLColumn<Integer> INACTIVE_DAYS = new IntegerColumn("INACTIVE_DAYS", false, 0);
     public final static SQLColumn<Boolean> REOPENS = new BooleanColumn("REOPENS", false, false);
+    public final static SQLColumn<String> QUESTIONNAIRE_TITLE = new StringColumn("QUESTIONNAIRE_TITLE", false, "", ForumQuestionnaire.MAX_TITLE_LENGTH);
     
     private final ForumStatusManager statuses;
+    private final ForumQuestionManager questions;
     private final FixedCache<Long, Map<Long, ForumSupport>> cache = new FixedCache<>(Constants.DEFAULT_CACHE_SIZE);
     
-    public ForumSupportManager(DatabaseConnector connector, ForumStatusManager statuses)
+    public ForumSupportManager(DatabaseConnector connector, ForumStatusManager statuses, ForumQuestionManager questions)
     {
         super(connector, "FORUM_SUPPORTS");
         this.statuses = statuses;
+        this.questions = questions;
     }
 
     @Override
@@ -94,7 +99,8 @@ public class ForumSupportManager extends DataManager
                 ForumFlow flow = new ForumFlow(OPENED_TAG_ID.getValue(rs), STAFF_REPLIED_TAG_ID.getValue(rs), RESOLVED_TAG_ID.getValue(rs), 
                         INACTIVE_DAYS.getValue(rs), REOPENS.getValue(rs));
                 found.put(forumId, new ForumSupport(forumId, ENABLED.getValue(rs), parseRoleIds(STAFF_ROLE_IDS.getValue(rs)), 
-                        NOTIFY_CHANNEL_ID.getValue(rs), statuses.getStatuses(forumId), flow));
+                        NOTIFY_CHANNEL_ID.getValue(rs), statuses.getStatuses(forumId), flow, 
+                        new ForumQuestionnaire(QUESTIONNAIRE_TITLE.getValue(rs), questions.getQuestions(forumId))));
             }
             return Collections.unmodifiableMap(found);
         });
@@ -126,12 +132,14 @@ public class ForumSupportManager extends DataManager
             RESOLVED_TAG_ID.updateValue(rs, support.flow().resolvedTagId());
             INACTIVE_DAYS.updateValue(rs, support.flow().inactiveDays());
             REOPENS.updateValue(rs, support.flow().reopens());
+            QUESTIONNAIRE_TITLE.updateValue(rs, support.questionnaire().title());
             if(exists)
                 rs.updateRow();
             else
                 rs.insertRow();
         });
         statuses.replaceStatuses(support.forumId(), support.statuses());
+        questions.replaceQuestions(support.forumId(), support.questionnaire().questions());
         cache.pull(guild.getIdLong());
     }
     
@@ -166,7 +174,16 @@ public class ForumSupportManager extends DataManager
                 .put("staffRepliedTagId", support.flow().staffRepliedTagId())
                 .put("resolvedTagId", support.flow().resolvedTagId())
                 .put("inactiveDays", support.flow().inactiveDays())
-                .put("reopens", support.flow().reopens())));
+                .put("reopens", support.flow().reopens())
+                .put("questionnaireTitle", support.questionnaire().title())
+                .put("questions", questionsJson(support.questionnaire().questions()))));
+        return json;
+    }
+    
+    private static JSONArray questionsJson(List<ForumQuestion> questions)
+    {
+        JSONArray json = new JSONArray();
+        questions.forEach(question -> json.put(new JSONObject().put("label", question.label()).put("options", question.options())));
         return json;
     }
     

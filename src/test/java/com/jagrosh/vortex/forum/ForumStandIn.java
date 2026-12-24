@@ -62,7 +62,13 @@ public final class ForumStandIn implements AutoCloseable
             new ForumStatus(OPENED, ForumButtonStyle.SECONDARY, false, false), 
             new ForumStatus(ANSWERED, ForumButtonStyle.PRIMARY, false, false), 
             new ForumStatus(ACCEPTED, ForumButtonStyle.DANGER, true, true), 
-            new ForumStatus(RESOLVED, ForumButtonStyle.SUCCESS, false, false)), FLOW);
+            new ForumStatus(RESOLVED, ForumButtonStyle.SUCCESS, false, false)), FLOW, ForumQuestionnaire.NONE);
+    
+    public final static String SOFTWARE = "サーバーソフト";
+    public final static String SERVER_VERSION = "サーバーバージョン";
+    public final static ForumQuestionnaire QUESTIONNAIRE = new ForumQuestionnaire("質問者のサーバー環境", List.of(
+            new ForumQuestion(SOFTWARE, List.of("Paper", "Fabric")), 
+            new ForumQuestion(SERVER_VERSION, List.of())));
     
     public final Database database;
     public final ForumSupportService service;

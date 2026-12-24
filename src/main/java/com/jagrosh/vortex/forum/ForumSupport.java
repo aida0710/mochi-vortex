@@ -28,7 +28,8 @@ import net.dv8tion.jda.api.entities.channel.attribute.IPostContainer;
  * @param notifyChannelId ステータスの変更を知らせるチャンネル。知らせないなら {@link #NO_CHANNEL}
  * @param statuses        ステータスとして使うタグ。ボタンの並び順
  */
-public record ForumSupport(long forumId, boolean enabled, List<Long> staffRoleIds, long notifyChannelId, List<ForumStatus> statuses, ForumFlow flow)
+public record ForumSupport(long forumId, boolean enabled, List<Long> staffRoleIds, long notifyChannelId, List<ForumStatus> statuses, 
+        ForumFlow flow, ForumQuestionnaire questionnaire)
 {
     public final static long NO_STATUS = 0;
     public final static long NO_CHANNEL = 0;
@@ -38,32 +39,37 @@ public record ForumSupport(long forumId, boolean enabled, List<Long> staffRoleId
      */
     public static ForumSupport unset(long forumId)
     {
-        return new ForumSupport(forumId, false, List.of(), NO_CHANNEL, List.of(), ForumFlow.MANUAL);
+        return new ForumSupport(forumId, false, List.of(), NO_CHANNEL, List.of(), ForumFlow.MANUAL, ForumQuestionnaire.NONE);
     }
     
     public ForumSupport withEnabled(boolean newEnabled)
     {
-        return new ForumSupport(forumId, newEnabled, staffRoleIds, notifyChannelId, statuses, flow);
+        return new ForumSupport(forumId, newEnabled, staffRoleIds, notifyChannelId, statuses, flow, questionnaire);
     }
     
     public ForumSupport withStaffRoles(List<Long> newStaffRoleIds)
     {
-        return new ForumSupport(forumId, enabled, newStaffRoleIds, notifyChannelId, statuses, flow);
+        return new ForumSupport(forumId, enabled, newStaffRoleIds, notifyChannelId, statuses, flow, questionnaire);
     }
     
     public ForumSupport withNotifyChannel(long newNotifyChannelId)
     {
-        return new ForumSupport(forumId, enabled, staffRoleIds, newNotifyChannelId, statuses, flow);
+        return new ForumSupport(forumId, enabled, staffRoleIds, newNotifyChannelId, statuses, flow, questionnaire);
     }
     
     public ForumSupport withStatuses(List<ForumStatus> newStatuses)
     {
-        return new ForumSupport(forumId, enabled, staffRoleIds, notifyChannelId, newStatuses, flow);
+        return new ForumSupport(forumId, enabled, staffRoleIds, notifyChannelId, newStatuses, flow, questionnaire);
     }
     
     public ForumSupport withFlow(ForumFlow newFlow)
     {
-        return new ForumSupport(forumId, enabled, staffRoleIds, notifyChannelId, statuses, newFlow);
+        return new ForumSupport(forumId, enabled, staffRoleIds, notifyChannelId, statuses, newFlow, questionnaire);
+    }
+    
+    public ForumSupport withQuestionnaire(ForumQuestionnaire newQuestionnaire)
+    {
+        return new ForumSupport(forumId, enabled, staffRoleIds, notifyChannelId, statuses, flow, newQuestionnaire);
     }
     
     /**

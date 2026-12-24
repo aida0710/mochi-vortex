@@ -16,6 +16,9 @@
 package com.jagrosh.vortex.commands.settings;
 
 import com.jagrosh.vortex.forum.ForumFlow;
+import com.jagrosh.vortex.forum.ForumQuestion;
+import com.jagrosh.vortex.forum.ForumQuestionnaire;
+import com.jagrosh.vortex.forum.ForumQuestionnaireMessage;
 import com.jagrosh.vortex.forum.ForumStatus;
 import com.jagrosh.vortex.forum.ForumSupport;
 import com.jagrosh.vortex.i18n.Localizer;
@@ -23,6 +26,7 @@ import java.util.stream.Collectors;
 import net.dv8tion.jda.api.EmbedBuilder;
 import net.dv8tion.jda.api.entities.MessageEmbed;
 import net.dv8tion.jda.api.entities.channel.concrete.ForumChannel;
+import net.dv8tion.jda.api.utils.MarkdownUtil;
 
 /**
  * /forum が表示する、フォーラム1つ分の設定の一覧。
@@ -46,6 +50,7 @@ class ForumSupportListing
                 .addField(t.text("forum.listing.state"), t.text(support.enabled() ? "forum.listing.enabled" : "forum.listing.disabled"), false)
                 .addField(t.text("forum.listing.statuses"), statuses.isEmpty() ? t.text("display.none") : statuses, false)
                 .addField(t.text("forum.listing.flow"), flowLines(support.flow()), false)
+                .addField(t.text("forum.listing.questions"), questionLines(support.questionnaire()), false)
                 .addField(t.text("forum.listing.staffRoles"), staffRoles.isEmpty() ? t.text("display.none") : staffRoles, false)
                 .addField(t.text("forum.listing.notifyChannel"), 
                         support.notifyChannelId() == ForumSupport.NO_CHANNEL ? t.text("display.none") : "<#" + support.notifyChannelId() + ">", false)
@@ -70,6 +75,23 @@ class ForumSupportListing
                 t.text("forum.listing.resolved", tagName(flow.resolvedTagId())),
                 flow.inactiveDays() > 0 ? t.text("forum.listing.inactive", flow.inactiveDays()) : t.text("forum.listing.inactiveOff"),
                 t.text(flow.reopens() ? "forum.listing.reopens" : "forum.listing.reopensOff"));
+    }
+    
+    private String questionLines(ForumQuestionnaire questionnaire)
+    {
+        if(!questionnaire.hasQuestions())
+            return t.text("display.none");
+        String title = new ForumQuestionnaireMessage(questionnaire, t).title();
+        String lines = questionnaire.questions().stream().map(this::questionLine).collect(Collectors.joining("\n"));
+        return MarkdownUtil.bold(title) + "\n" + lines;
+    }
+    
+    /**
+     * 選択肢は最大で2,500文字になり、埋め込みの欄に収まらないので、数だけを出す。
+     */
+    private String questionLine(ForumQuestion question)
+    {
+        return question.label() + " — " + (question.options().isEmpty() ? t.text("forum.listing.typed") : t.text("forum.listing.choices", question.options().size()));
     }
     
     private String tagName(long tagId)

@@ -44,6 +44,7 @@ public class Database extends DatabaseConnector
     public final VerificationRecordManager verificationRecords; // 認証の記録（サブアカウントの判定用）
     public final CustomMessageManager customMessages; // イベントごとに送るメッセージの登録
     public final ForumStatusManager forumStatuses; // フォーラムのステータスに使うタグ（forumSupports の一部）
+    public final ForumQuestionManager forumQuestions; // 投稿者への質問（forumSupports の一部）
     public final ForumSupportManager forumSupports; // フォーラムの対応管理の設定
     public final ForumPostManager forumPosts; // 対応を管理しているフォーラムの投稿の状態
     public final SpamRuleManager spamRules; // 追加の検査（絵文字の数など）の設定
@@ -68,7 +69,8 @@ public class Database extends DatabaseConnector
         spamRules = new SpamRuleManager(this);
         customMessages = new CustomMessageManager(this);
         forumStatuses = new ForumStatusManager(this);
-        forumSupports = new ForumSupportManager(this, forumStatuses);
+        forumQuestions = new ForumQuestionManager(this);
+        forumSupports = new ForumSupportManager(this, forumStatuses, forumQuestions);
         forumPosts = new ForumPostManager(this);
         lockdowns = new LockdownManager(this);
         protection = new ProtectionManager(this, selections);

@@ -33,6 +33,7 @@ import com.jagrosh.vortex.config.GuildConfigService;
 import com.jagrosh.vortex.commands.moderation.*;
 import com.jagrosh.vortex.commands.settings.*;
 import com.jagrosh.vortex.database.Database;
+import com.jagrosh.vortex.forum.ForumAnswerListener;
 import com.jagrosh.vortex.forum.ForumInteractionListener;
 import com.jagrosh.vortex.forum.ForumPostClient;
 import com.jagrosh.vortex.forum.ForumPostHandler;
@@ -147,7 +148,8 @@ public class Vortex
                         CacheFlag.CLIENT_STATUS, CacheFlag.ONLINE_STATUS, CacheFlag.SCHEDULED_EVENTS)
                 .setBulkDeleteSplittingEnabled(false)
                 .setRequestTimeoutRetry(true)
-                .addEventListeners(new Listener(this), new CommandRegistry(this, commands(this)), new ForumInteractionListener(this))
+                .addEventListeners(new Listener(this), new CommandRegistry(this, commands(this)), new ForumInteractionListener(this), 
+                        new ForumAnswerListener(this))
                 .setStatus(OnlineStatus.DO_NOT_DISTURB)
                 .setActivity(Activity.playing("loading..."))
                 .build();
