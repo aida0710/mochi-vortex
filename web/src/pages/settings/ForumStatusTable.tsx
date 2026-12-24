@@ -30,6 +30,7 @@ export function ForumStatusTable({ forum, support, onChange }: ForumSectionProps
             <th>{f.buttonStyle}</th>
             <th>{f.requiresReason}</th>
             <th>{f.notifies}</th>
+            <th>{f.closes}</th>
             <th />
           </tr>
         </thead>
@@ -56,6 +57,9 @@ export function ForumStatusTable({ forum, support, onChange }: ForumSectionProps
                 <td data-label={f.notifies}>
                   <input type="checkbox" aria-label={`${name} ${f.notifies}`} checked={status.notifies} onChange={(event) => change({ ...status, notifies: event.target.checked })} />
                 </td>
+                <td data-label={f.closes}>
+                  <input type="checkbox" aria-label={`${name} ${f.closes}`} checked={status.closes} onChange={(event) => change({ ...status, closes: event.target.checked })} />
+                </td>
                 <td className="row-actions">
                   <button type="button" className="button danger quiet" onClick={() => remove(status)}>
                     {t.common.delete}
@@ -71,7 +75,7 @@ export function ForumStatusTable({ forum, support, onChange }: ForumSectionProps
           <select
             aria-label={f.addStatus}
             value=""
-            onChange={(event) => setStatuses([...support.statuses, { tagId: event.target.value, buttonStyle: 'secondary', requiresReason: false, notifies: false }])}
+            onChange={(event) => setStatuses([...support.statuses, { tagId: event.target.value, buttonStyle: 'secondary', requiresReason: false, notifies: false, closes: false }])}
           >
             <option value="">{f.addStatus}</option>
             {unusedTags.map(({ id, name }) => (

@@ -52,6 +52,7 @@ public class ForumCommand extends AdminCommand
     private final static String STYLE_OPTION = "color";
     private final static String REASON_OPTION = "reason";
     private final static String NOTIFIES_OPTION = "notify";
+    private final static String CLOSES_OPTION = "close";
     private final static String ROLE_OPTION = "role";
     private final static String CHANNEL_OPTION = "channel";
     private final static String HOUR_OPTION = "hour";
@@ -86,7 +87,8 @@ public class ForumCommand extends AdminCommand
                 new SubcommandData("status", "Adds a tag as a status, or changes its button")
                         .addOptions(forumOption(), tagOption(TAG_OPTION, "Name of the tag", true), style, 
                                 new OptionData(OptionType.BOOLEAN, REASON_OPTION, "Ask for a reason when the button is pressed", false),
-                                new OptionData(OptionType.BOOLEAN, NOTIFIES_OPTION, "Notify when a post gets this status", false)),
+                                new OptionData(OptionType.BOOLEAN, NOTIFIES_OPTION, "Notify when a post gets this status", false),
+                                new OptionData(OptionType.BOOLEAN, CLOSES_OPTION, "Close a post when it gets this status", false)),
                 new SubcommandData("removestatus", "Stops using a tag as a status")
                         .addOptions(forumOption(), tagOption(TAG_OPTION, "Name of the tag", true)),
                 new SubcommandData("addrole", "Adds a role that handles the posts")
@@ -180,11 +182,12 @@ public class ForumCommand extends AdminCommand
     {
         long tagId = requireTag(forum, event.getOption(TAG_OPTION, OptionMapping::getAsString));
         ForumStatus existing = current.status(tagId);
-        ForumStatus base = existing == null ? new ForumStatus(tagId, ForumButtonStyle.SECONDARY, false, false) : existing;
+        ForumStatus base = existing == null ? new ForumStatus(tagId, ForumButtonStyle.SECONDARY, false, false, false) : existing;
         ForumStatus changed = new ForumStatus(tagId, 
                 event.getOption(STYLE_OPTION, base.buttonStyle(), option -> ForumButtonStyle.ofKey(option.getAsString())), 
                 event.getOption(REASON_OPTION, base.requiresReason(), OptionMapping::getAsBoolean), 
-                event.getOption(NOTIFIES_OPTION, base.notifies(), OptionMapping::getAsBoolean));
+                event.getOption(NOTIFIES_OPTION, base.notifies(), OptionMapping::getAsBoolean), 
+                event.getOption(CLOSES_OPTION, base.closes(), OptionMapping::getAsBoolean));
         List<ForumStatus> statuses = new ArrayList<>(current.statuses());
         if(existing == null)
             statuses.add(changed);

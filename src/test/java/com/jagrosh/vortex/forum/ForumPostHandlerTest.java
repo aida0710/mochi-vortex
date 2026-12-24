@@ -26,6 +26,7 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 import net.dv8tion.jda.api.entities.Member;
 import net.dv8tion.jda.api.entities.Message;
 import net.dv8tion.jda.api.entities.MessageType;
@@ -252,6 +253,22 @@ public class ForumPostHandlerTest
         verify(discord.notifyChannel, never()).sendMessage(any(MessageCreateData.class));
         press(ACCEPTED);
         verify(discord.notifyChannel).sendMessage(any(MessageCreateData.class));
+    }
+    
+    @Test
+    public void postIsClosedAfterThePanelShowsAStatusThatCloses()
+    {
+        discord.service.replaceSupports(discord.guild, discord.staff, List.of(SUPPORT.withStatuses(SUPPORT.statuses().stream()
+                .map(status -> status.tagId() == RESOLVED ? new ForumStatus(RESOLVED, status.buttonStyle(), false, false, true) : status)
+                .collect(Collectors.toList()))));
+        open();
+        press(ANSWERED);
+        verify(client, never()).archive(any(), anyLong());
+        press(RESOLVED);
+        InOrder inOrder = inOrder(client);
+        inOrder.verify(client).replaceTags(any(), eq(POST_ID), eq(List.of(RESOLVED, VERSION)));
+        inOrder.verify(client).edit(any(), eq(new PostMessage(POST_ID, PANEL_ID)), any());
+        inOrder.verify(client).archive(any(), eq(POST_ID));
     }
     
     @Test

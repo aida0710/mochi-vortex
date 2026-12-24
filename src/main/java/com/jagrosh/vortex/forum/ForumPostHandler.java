@@ -235,7 +235,7 @@ public class ForumPostHandler
         }
         changeStatus(managed, StatusChange.automatic(flow.resolvedTagId(), text(managed.forum()).text("forum.change.inactive", flow.inactiveDays())));
         // アーカイブされていた投稿は元に戻し、動きの無い投稿がフォーラムの一覧の上に出てこないようにする
-        if(state.archived())
+        if(state.archived() && !closes(managed.forum(), flow.resolvedTagId()))
             client.archive(managed.forum().jda(), postId);
     }
     
@@ -307,6 +307,9 @@ public class ForumPostHandler
         posts().save(changed);
         updatePanel(managed.with(changed), change);
         sendNotification(forum, panel(forum).notification(postId, state.name(), change), change.statusTagId());
+        // 閉じた投稿のメッセージは書き換えられないので、最後に閉じる
+        if(closes(forum, change.statusTagId()))
+            client.archive(forum.jda(), postId);
     }
     
     /**
@@ -322,6 +325,12 @@ public class ForumPostHandler
         // アーカイブされたままではBotのメッセージを書き換えられないので、タグが同じでも解除する
         if(!isTagged || state.archived())
             client.replaceTags(forum.jda(), replacement.postId(), replacement.tagIds());
+    }
+    
+    private static boolean closes(ManagedForum forum, long statusTagId)
+    {
+        ForumStatus status = forum.support().status(statusTagId);
+        return status != null && status.closes();
     }
     
     private void updatePanel(ManagedPost managed, StatusChange change)

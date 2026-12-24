@@ -20,5 +20,6 @@ package com.jagrosh.vortex.forum;
  *
  * @param requiresReason ボタンを押したときに、理由の入力を求めるならtrue
  * @param notifies       投稿がこのステータスになったときに、通知先のチャンネルへ知らせるならtrue
+ * @param closes         投稿がこのステータスになったときに、投稿を閉じる（アーカイブする）ならtrue
  */
-public record ForumStatus(long tagId, ForumButtonStyle buttonStyle, boolean requiresReason, boolean notifies) {}
+public record ForumStatus(long tagId, ForumButtonStyle buttonStyle, boolean requiresReason, boolean notifies, boolean closes) {}

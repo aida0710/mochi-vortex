@@ -75,7 +75,7 @@ public class ForumPanelTest
         for(long tagId = 1; tagId <= MAX_FORUM_TAGS; tagId++)
         {
             discord.addTag(tagId, "タグ" + tagId);
-            statuses.add(new ForumStatus(tagId, ForumButtonStyle.SECONDARY, false, false));
+            statuses.add(new ForumStatus(tagId, ForumButtonStyle.SECONDARY, false, false, false));
         }
         ForumSupport support = SUPPORT.withStatuses(statuses).withFlow(new ForumFlow(1, 2, 3, INACTIVE_DAYS, true));
         MessageCreateData message = panel(support).panel(StatusChange.automatic(1, null));

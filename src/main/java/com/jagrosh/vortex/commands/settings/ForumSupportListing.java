@@ -68,6 +68,8 @@ class ForumSupportListing
             line += " / " + t.text("forum.listing.requiresReason");
         if(status.notifies())
             line += " / " + t.text("forum.listing.notifies");
+        if(status.closes())
+            line += " / " + t.text("forum.listing.closes");
         return line;
     }
     
