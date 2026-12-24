@@ -117,6 +117,8 @@ public class ToolCommands
                     .put("selections", db.selections.getSelectionsJson(guild))
                     .put("customMessages", db.customMessages.getMessagesJson(guild))
                     .put("forumSupports", db.forumSupports.getSupportsJson(guild))
+                    .put("levels", db.levels.getSettingsJson(guild))
+                    .put("memberExp", db.memberExp.getExpJson(guild))
                     .put("settings", db.settings.getSettingsJson(guild))
                     .put("ignores", db.ignores.getIgnoresJson(guild))
                     .put("strikes", db.strikes.getAllStrikesJson(guild))

@@ -1,12 +1,13 @@
 # Mochi Vortex
 
-Mochi Vortexは、Discordサーバーの荒らし対策とモデレーションを支援するBotです。フォーラムの投稿の対応状況も管理できます。
+Mochi Vortexは、Discordサーバーの荒らし対策とモデレーションを支援するBotです。フォーラムの投稿の対応状況の管理と、チャットに応じたレベルの機能もあります。
 
 - [導入](setup.md): サーバーへの追加、セルフホスト
 - [コマンド一覧](commands.md)
 - [ストライクと処罰、AutoMod](automod.md)
 - [ログ](logs.md)
 - [フォーラム管理](forums.md)
+- [レベル](levels.md)
 - [Webの設定画面](web.md)
 - [データの取り扱い](privacy.md)
 - [本家との違い](differences.md)

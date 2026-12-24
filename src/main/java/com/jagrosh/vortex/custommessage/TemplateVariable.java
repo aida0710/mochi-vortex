@@ -16,7 +16,7 @@
 package com.jagrosh.vortex.custommessage;
 
 /**
- * カスタムメッセージの文面で使える変数。文面には {user} のように、name を波かっこで囲んで書く。
+ * カスタムメッセージや、レベルアップの通知の文面で使える変数。文面には {user} のように、name を波かっこで囲んで書く。
  */
 public enum TemplateVariable
 {
@@ -48,7 +48,11 @@ public enum TemplateVariable
     
     /** 一括削除されたメッセージの数と、そのうち内容を記録できた数 */
     COUNT("count"),
-    LOGGED_COUNT("logged_count");
+    LOGGED_COUNT("logged_count"),
+    
+    /** 上がったあとのレベルと、そのときのEXP */
+    LEVEL("level"),
+    EXP("exp");
     
     public final String name;
     

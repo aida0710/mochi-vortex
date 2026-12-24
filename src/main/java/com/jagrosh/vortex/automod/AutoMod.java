@@ -319,30 +319,31 @@ public class AutoMod
     /**
      * @param isEdit 既にあるメッセージの編集ならtrue。重複・@everyone・メンション数は投稿時にしか意味が無いので、編集では検査しない
      *               （同じ本文のままの編集が重複になる、編集で足したメンションは通知されない、のため）
+     * @return メッセージを削除したならtrue。リンクの転送先の検査は別のスレッドで後から終わるので、その検査による削除は含まない
      */
-    public void performAutomod(Message message, boolean isEdit) 
+    public boolean performAutomod(Message message, boolean isEdit) 
     {
         GuildMessageChannel channel = message.getGuildChannel();
         
         // 削除できないのは、Discordが送るお知らせだけ。スレッド名の変更のお知らせは本文が新しい名前になっているが、名前は checkRenamedThread で検査する
         if(!message.getType().canDelete())
-            return;
+            return false;
         
         // トークンは、貼った本人を守るために消す。モデレーターや管理者が貼った場合も同じなので、対象外の判定より前に見る
         if(deletedLeakedToken(message))
-            return;
+            return true;
         
         //ignore users with Manage Messages, Kick Members, Ban Members, Manage Server, or anyone the bot can't interact with
         if(!shouldPerformAutomod(message.getMember(), channel))
-            return;
+            return false;
         
         if(punishedForHoneypot(message))
-            return;
+            return true;
         
         //get the settings
         AutomodSettings settings = vortex.getDatabase().automod.getSettings(message.getGuild());
         if(settings==null)
-            return;
+            return false;
 
         // check the channel for channel-specific settings
         String topic = topicOf(channel);
@@ -418,6 +419,7 @@ public class AutoMod
                     strikeSender(message, status.strikeTotal, t.text("automod.reason.redirect", status.reasons()));
                 vortex.getCustomMessageDispatcher().sendLinkRedirect(message.getMember(), message.getGuildChannel(), chain);
             });
+        return currentStatus.deleteMessage;
     }
     
     private void strikeSender(Message message, int strikes, String reasons)

@@ -27,6 +27,7 @@ import com.jagrosh.vortex.web.GuildConfigApi.GeneralConfig;
 import com.jagrosh.vortex.web.GuildConfigApi.IgnoreConfig;
 import com.jagrosh.vortex.web.GuildConfigApi.PunishmentConfig;
 import com.jagrosh.vortex.web.GuildConfigApi.SpamRuleConfig;
+import com.jagrosh.vortex.web.LevelApi.LevelsConfig;
 import com.jagrosh.vortex.web.SessionStore.User;
 import io.javalin.Javalin;
 import io.javalin.http.Context;
@@ -130,6 +131,9 @@ public class WebServer
             javalin.routes.put("/api/guilds/{guildId}/forum-supports", context -> 
                     save(context, guild -> api.forumSupports().write(guild, guild.getMemberById(user(context).id()), 
                             Arrays.asList(context.bodyAsClass(ForumSupportConfig[].class)))));
+            javalin.routes.put("/api/guilds/{guildId}/levels", context -> 
+                    save(context, guild -> api.levels().write(guild, guild.getMemberById(user(context).id()), 
+                            context.bodyAsClass(LevelsConfig.class))));
             javalin.routes.put("/api/guilds/{guildId}/new-member-restrictions", context -> 
                     save(context, guild -> api.writeNewMemberRestrictions(guild, context.bodyAsClass(MinutesByRestriction.class))));
             javalin.routes.put("/api/guilds/{guildId}/punishments", context -> 

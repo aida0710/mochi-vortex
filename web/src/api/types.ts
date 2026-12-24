@@ -90,7 +90,9 @@ export type TemplateVariableName =
   | 'before'
   | 'after'
   | 'count'
-  | 'logged_count';
+  | 'logged_count'
+  | 'level'
+  | 'exp';
 
 /**
  * channelId は、未選択か、チャンネルが削除されているか、本人へのDMなら null。
@@ -162,10 +164,31 @@ export type ForumSupport = {
   questions: ForumQuestion[];
 };
 
+/** レベルに達したメンバーに付与するロール */
+export type LevelReward = { level: number; roleId: string };
+
+/** レベルの設定。必要なEXPは、レベル² × squareCoefficient + レベル × linearCoefficient */
+export type Levels = {
+  enabled: boolean;
+  /** 一度数えてから、次のチャットを数えるまでの秒数。0なら、すべてのチャットを数える */
+  cooldownSeconds: number;
+  squareCoefficient: number;
+  linearCoefficient: number;
+  /** レベルアップの通知先。通知しないなら null */
+  notifyChannelId: string | null;
+  /** 通知の文面。空にして保存すると、標準の文面に戻る */
+  message: string;
+  rewards: LevelReward[];
+  excludedChannelIds: string[];
+};
+
 export type GuildConfig = {
   guild: GuildSummary;
   forums: ForumOption[];
   forumSupports: ForumSupport[];
+  levels: Levels;
+  /** レベルアップの通知の文面で使える変数 */
+  levelMessageVariables: TemplateVariableName[];
   channels: ChannelOption[];
   roles: RoleOption[];
   general: GeneralConfig;

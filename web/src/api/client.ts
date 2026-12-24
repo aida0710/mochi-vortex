@@ -6,6 +6,7 @@ import type {
   GeneralConfig,
   GuildConfig,
   GuildSummary,
+  Levels,
   IgnoreConfig,
   NewMemberRestrictions,
   Punishment,
@@ -119,6 +120,10 @@ export function saveCustomMessages(guildId: string, customMessages: CustomMessag
 
 export function saveForumSupports(guildId: string, forumSupports: ForumSupport[]): Promise<GuildConfig> {
   return put(`/api/guilds/${guildId}/forum-supports`, forumSupports);
+}
+
+export function saveLevels(guildId: string, levels: Levels): Promise<GuildConfig> {
+  return put(`/api/guilds/${guildId}/levels`, levels);
 }
 
 export function saveNewMemberRestrictions(guildId: string, restrictions: NewMemberRestrictions): Promise<GuildConfig> {

@@ -47,6 +47,9 @@ public class Database extends DatabaseConnector
     public final ForumQuestionManager forumQuestions; // 投稿者への質問（forumSupports の一部）
     public final ForumSupportManager forumSupports; // フォーラムの対応管理の設定
     public final ForumPostManager forumPosts; // 対応を管理しているフォーラムの投稿の状態
+    public final LevelRewardManager levelRewards; // レベルに届いたメンバーに付けるロール（levels の一部）
+    public final LevelSettingsManager levels; // レベルの設定
+    public final MemberExpManager memberExp; // メンバーごとのEXP
     public final SpamRuleManager spamRules; // 追加の検査（絵文字の数など）の設定
     
     public Database(String host, String user, String pass) throws Exception
@@ -72,6 +75,9 @@ public class Database extends DatabaseConnector
         forumQuestions = new ForumQuestionManager(this);
         forumSupports = new ForumSupportManager(this, forumStatuses, forumQuestions);
         forumPosts = new ForumPostManager(this);
+        levelRewards = new LevelRewardManager(this);
+        levels = new LevelSettingsManager(this, levelRewards, selections);
+        memberExp = new MemberExpManager(this);
         lockdowns = new LockdownManager(this);
         protection = new ProtectionManager(this, selections);
         toggles = new GuildToggleManager(this);

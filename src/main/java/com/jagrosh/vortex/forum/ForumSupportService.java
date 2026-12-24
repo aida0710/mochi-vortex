@@ -17,6 +17,7 @@ package com.jagrosh.vortex.forum;
 
 import com.jagrosh.vortex.config.GuildConfigService;
 import com.jagrosh.vortex.config.InvalidSettingException;
+import com.jagrosh.vortex.config.NotifyChannels;
 import com.jagrosh.vortex.database.managers.ForumSupportManager;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -25,7 +26,6 @@ import net.dv8tion.jda.api.Permission;
 import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.entities.Member;
 import net.dv8tion.jda.api.entities.channel.concrete.ForumChannel;
-import net.dv8tion.jda.api.entities.channel.concrete.TextChannel;
 
 /**
  * フォーラムの対応管理の設定の検証と保存。検証に通らない値は {@link InvalidSettingException} で断り、何も保存しない。
@@ -114,8 +114,9 @@ public class ForumSupportService
         // 全員が持つロールは Member.getRoles に入らないので、選んでも誰も操作できない
         if(support.staffRoleIds().contains(guild.getPublicRole().getIdLong()))
             throw new InvalidSettingException("forumEveryoneRole");
-        if(support.notifyChannelId() != support(forum).notifyChannelId())
-            validateNotifyChannel(guild, editor, support.notifyChannelId());
+        long notifyChannelId = support.notifyChannelId();
+        if(notifyChannelId != ForumSupport.NO_CHANNEL && notifyChannelId != support(forum).notifyChannelId())
+            NotifyChannels.requireUsable(guild, editor, notifyChannelId);
         if(support.enabled())
             requireReady(forum, support);
     }
@@ -161,17 +162,6 @@ public class ForumSupportService
             throw new InvalidSettingException("forumQuestionOptions", question.label(), ForumQuestion.MAX_OPTIONS, ForumQuestion.MAX_OPTION_LENGTH);
         if(options.stream().distinct().count() < options.size())
             throw new InvalidSettingException("forumOptionDuplicate", question.label());
-    }
-    
-    private static void validateNotifyChannel(Guild guild, Member editor, long channelId)
-    {
-        if(channelId == ForumSupport.NO_CHANNEL)
-            return;
-        TextChannel channel = guild.getTextChannelById(channelId);
-        if(channel == null || !editor.hasPermission(channel, Permission.VIEW_CHANNEL))
-            throw new InvalidSettingException("entityMissing");
-        if(!guild.getSelfMember().hasPermission(channel, GuildConfigService.LOG_CHANNEL_PERMISSIONS))
-            throw new InvalidSettingException("logChannelPermissions", "#" + channel.getName());
     }
     
     /**
