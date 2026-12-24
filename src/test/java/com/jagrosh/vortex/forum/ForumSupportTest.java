@@ -16,6 +16,7 @@
 package com.jagrosh.vortex.forum;
 
 import java.util.List;
+import java.util.Map;
 import org.junit.Test;
 import static com.jagrosh.vortex.forum.ForumStandIn.*;
 import static org.junit.Assert.*;
@@ -36,6 +37,14 @@ public class ForumSupportTest
     {
         List<Long> applied = List.of(OTHER_TAGS[0], OTHER_TAGS[1], OTHER_TAGS[2], OTHER_TAGS[3], OTHER_TAGS[4]);
         assertEquals(List.of(OPENED, OTHER_TAGS[0], OTHER_TAGS[1], OTHER_TAGS[2], OTHER_TAGS[3]), SUPPORT.tagsWithStatus(applied, OPENED));
+    }
+    
+    @Test
+    public void changedAnswerReplacesTheTagOfThePreviousAnswer()
+    {
+        ForumSupport support = SUPPORT.withQuestionnaire(QUESTIONNAIRE);
+        assertEquals(List.of(OPENED, PAPER, VERSION), support.tagsWithAnswers(List.of(OPENED, VERSION), Map.of(SOFTWARE, "Paper")));
+        assertEquals(List.of(OPENED, VERSION), support.tagsWithAnswers(List.of(OPENED, PAPER, VERSION), Map.of(SOFTWARE, "Fabric")));
     }
     
     @Test

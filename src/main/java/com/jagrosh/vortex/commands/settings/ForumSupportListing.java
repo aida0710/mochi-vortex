@@ -95,7 +95,10 @@ class ForumSupportListing
      */
     private String questionLine(ForumQuestion question)
     {
-        return question.label() + " — " + (question.options().isEmpty() ? t.text("forum.listing.typed") : t.text("forum.listing.choices", question.options().size()));
+        if(question.options().isEmpty())
+            return question.label() + " — " + t.text("forum.listing.typed");
+        String line = question.label() + " — " + t.text("forum.listing.choices", question.options().size());
+        return question.tagIds().isEmpty() ? line : line + " / " + t.text("forum.listing.choiceTags", question.tagIds().size());
     }
     
     private String tagName(long tagId)

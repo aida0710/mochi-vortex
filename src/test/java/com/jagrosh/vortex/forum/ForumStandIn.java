@@ -22,6 +22,7 @@ import com.jagrosh.vortex.i18n.Localizer;
 import com.jagrosh.vortex.i18n.Messages;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Consumer;
 import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.Permission;
@@ -49,12 +50,14 @@ public final class ForumStandIn implements AutoCloseable
     public final static long POSTER_ID = 400000000000000001L;
     public final static long STAFF_ID = 400000000000000002L;
     public final static long FORUM_ID = 600000000000000001L;
-    // フォーラムのタグ。VERSION だけは、ステータスとして使わない
+    // フォーラムのタグ。VERSION と PAPER は、ステータスとして使わない
     public final static long OPENED = 700000000000000001L;
     public final static long ANSWERED = 700000000000000002L;
     public final static long RESOLVED = 700000000000000003L;
     public final static long ACCEPTED = 700000000000000004L;
     public final static long VERSION = 700000000000000005L;
+    /** 投稿者が QUESTIONNAIRE に回答すると付くタグ */
+    public final static long PAPER = 700000000000000006L;
     public final static int INACTIVE_DAYS = 3;
     public final static int DIGEST_HOUR = 9;
     
@@ -69,8 +72,8 @@ public final class ForumStandIn implements AutoCloseable
     public final static String SOFTWARE = "サーバーソフト";
     public final static String SERVER_VERSION = "サーバーバージョン";
     public final static ForumQuestionnaire QUESTIONNAIRE = new ForumQuestionnaire("質問者のサーバー環境", List.of(
-            new ForumQuestion(SOFTWARE, List.of("Paper", "Fabric")), 
-            new ForumQuestion(SERVER_VERSION, List.of())));
+            new ForumQuestion(SOFTWARE, List.of("Paper", "Fabric"), Map.of("Paper", PAPER)), 
+            new ForumQuestion(SERVER_VERSION, List.of(), Map.of())));
     
     public final Database database;
     public final ForumSupportService service;
@@ -121,6 +124,7 @@ public final class ForumStandIn implements AutoCloseable
         addTag(RESOLVED, "解決済み");
         addTag(ACCEPTED, "採用");
         addTag(VERSION, "1.21");
+        addTag(PAPER, "Paper系");
     }
     
     private void prepareVortex()

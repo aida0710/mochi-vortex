@@ -1,6 +1,7 @@
 import type { ForumQuestion } from '../../api/types';
 import { useI18n } from '../../i18n/I18nContext';
 import { Card } from '../../ui/Card';
+import { ForumAnswerTags } from './ForumAnswerTags';
 import type { ForumSectionProps } from './ForumsPage';
 
 // サーバー側の上限（ForumQuestionnaire と ForumQuestion）と同じ
@@ -10,7 +11,7 @@ const MAX_LABEL_LENGTH = 45;
 const MIN_OPTION_ROWS = 3;
 
 /** 新しい投稿で、投稿者に回答してもらう質問 */
-export function ForumQuestionsCard({ support, onChange }: ForumSectionProps) {
+export function ForumQuestionsCard({ forum, support, onChange }: ForumSectionProps) {
   const { t } = useI18n();
   const f = t.forums;
   const { questions } = support;
@@ -39,7 +40,7 @@ export function ForumQuestionsCard({ support, onChange }: ForumSectionProps) {
               </tr>
             </thead>
             <tbody>
-              {questions.map(({ label, options }, index) => (
+              {questions.map(({ label, options, tagIds }, index) => (
                 <tr key={index}>
                   <td data-label={f.question}>
                     <input
@@ -59,6 +60,13 @@ export function ForumQuestionsCard({ support, onChange }: ForumSectionProps) {
                       value={options.join('\n')}
                       onChange={({ target }) => change(index, { options: target.value === '' ? [] : target.value.split('\n') })}
                     />
+                    <ForumAnswerTags
+                      forum={forum}
+                      statuses={support.statuses}
+                      options={options}
+                      tagIds={tagIds}
+                      onChange={(changed) => change(index, { tagIds: changed })}
+                    />
                   </td>
                   <td className="row-actions">
                     <button type="button" className="button danger quiet" onClick={() => setQuestions(questions.filter((_, i) => i !== index))}>
@@ -72,7 +80,7 @@ export function ForumQuestionsCard({ support, onChange }: ForumSectionProps) {
         </>
       )}
       <div className="card-actions">
-        <button type="button" className="button" disabled={questions.length >= MAX_QUESTIONS} onClick={() => setQuestions([...questions, { label: '', options: [] }])}>
+        <button type="button" className="button" disabled={questions.length >= MAX_QUESTIONS} onClick={() => setQuestions([...questions, { label: '', options: [], tagIds: {} }])}>
           {f.addQuestion}
         </button>
       </div>

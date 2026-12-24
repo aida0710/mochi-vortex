@@ -16,6 +16,10 @@
 package com.jagrosh.vortex.forum;
 
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
 import net.dv8tion.jda.api.modals.Modal;
 
 /**
@@ -35,6 +39,27 @@ public record ForumQuestionnaire(String title, List<ForumQuestion> questions)
     public boolean hasQuestions()
     {
         return !questions.isEmpty();
+    }
+    
+    /**
+     * @param answers 質問の文から回答への対応
+     * @return 回答に合わせて投稿に付けるタグ
+     */
+    public List<Long> tagIdsFor(Map<String,String> answers)
+    {
+        return questions.stream()
+                .filter(question -> answers.containsKey(question.label()))
+                .map(question -> question.tagIds().get(answers.get(question.label())))
+                .filter(Objects::nonNull)
+                .collect(Collectors.toList());
+    }
+    
+    /**
+     * @return 回答によって付くことのある、全部のタグ
+     */
+    public Set<Long> answerTagIds()
+    {
+        return questions.stream().flatMap(question -> question.tagIds().values().stream()).collect(Collectors.toSet());
     }
     
     public ForumQuestionnaire withTitle(String newTitle)

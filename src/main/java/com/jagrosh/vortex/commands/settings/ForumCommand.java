@@ -115,7 +115,7 @@ public class ForumCommand extends AdminCommand
         return new OptionData(OptionType.CHANNEL, FORUM_OPTION, "Forum", true).setChannelTypes(ChannelType.FORUM);
     }
     
-    private static OptionData tagOption(String name, String description, boolean isRequired)
+    static OptionData tagOption(String name, String description, boolean isRequired)
     {
         return new OptionData(OptionType.STRING, name, description, isRequired).setMaxLength(ForumTag.MAX_NAME_LENGTH);
     }
@@ -167,8 +167,8 @@ public class ForumCommand extends AdminCommand
             case "digest" -> current.withNotifications(current.notifications().withDigestHour(
                     event.getOption(HOUR_OPTION, ForumNotifications.NO_DIGEST, OptionMapping::getAsInt)));
             case "flow" -> current.withFlow(changedFlow(event, forum, current.flow()));
-            case ForumQuestionSubcommands.QUESTION, ForumQuestionSubcommands.REMOVE_QUESTION, ForumQuestionSubcommands.TITLE -> 
-                    current.withQuestionnaire(ForumQuestionSubcommands.change(event, current.questionnaire()));
+            case ForumQuestionSubcommands.QUESTION, ForumQuestionSubcommands.REMOVE_QUESTION, ForumQuestionSubcommands.CHOICE_TAG, ForumQuestionSubcommands.TITLE -> 
+                    current.withQuestionnaire(ForumQuestionSubcommands.change(event, forum, current.questionnaire()));
             default -> throw new IllegalArgumentException("Unknown subcommand: " + event.getSubcommandName());
         };
     }
@@ -243,7 +243,7 @@ public class ForumCommand extends AdminCommand
         return option.getAsString().equalsIgnoreCase(NO_TAG) ? ForumSupport.NO_STATUS : requireTag(forum, option.getAsString());
     }
     
-    private static long requireTag(ForumChannel forum, String name)
+    static long requireTag(ForumChannel forum, String name)
     {
         return forum.getAvailableTagsByName(name.trim(), true).stream().findFirst().map(ForumTag::getIdLong)
                 .orElseThrow(() -> new InvalidSettingException("forumTagUnknown", name, 

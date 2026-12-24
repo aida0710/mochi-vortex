@@ -311,14 +311,14 @@ public class ForumPostHandlerTest
     }
     
     @Test
-    public void answerIsShownInAnArchivedPost()
+    public void answerIsShownAndTaggedInAnArchivedPost()
     {
         useQuestions();
         open();
         showTags(List.of(OPENED, VERSION), true);
         answer();
         InOrder inOrder = inOrder(client);
-        inOrder.verify(client).unarchive(any(), eq(POST_ID));
+        inOrder.verify(client).replaceTags(any(), eq(POST_ID), eq(List.of(OPENED, PAPER, VERSION)));
         inOrder.verify(client).edit(any(), eq(new PostMessage(POST_ID, QUESTIONNAIRE_ID)), any());
     }
     
@@ -346,7 +346,7 @@ public class ForumPostHandlerTest
     
     private void answer()
     {
-        handler.showAnswers(POST_ID, new SubmittedAnswers(discord.poster, QUESTIONNAIRE_ID, Map.of(SOFTWARE, "Paper")), () -> fail("The answer was refused"));
+        handler.applyAnswers(POST_ID, new SubmittedAnswers(discord.poster, QUESTIONNAIRE_ID, Map.of(SOFTWARE, "Paper")), () -> fail("The answer was refused"));
     }
     
     private static boolean isQuestionnaire(MessageCreateData message)

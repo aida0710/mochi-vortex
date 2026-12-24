@@ -128,7 +128,7 @@ public class ForumAnswerListenerTest
         when(event.getMessage().getIdLong()).thenReturn(MESSAGE_ID);
         when(event.getValues()).thenReturn(values);
         listener.onEvent(event);
-        verify(handler).showAnswers(eq(POST_ID), eq(new SubmittedAnswers(discord.poster, MESSAGE_ID, Map.of(SERVER_VERSION, "1.21.4"))), any());
+        verify(handler).applyAnswers(eq(POST_ID), eq(new SubmittedAnswers(discord.poster, MESSAGE_ID, Map.of(SERVER_VERSION, "1.21.4"))), any());
     }
     
     /**
@@ -144,7 +144,7 @@ public class ForumAnswerListenerTest
         when(event.getMember()).thenReturn(member);
         when(event.getMessage().getEmbeds()).thenReturn(embeds);
         listener.onEvent(event);
-        verify(handler, never()).showAnswers(anyLong(), any(), any());
+        verify(handler, never()).applyAnswers(anyLong(), any(), any());
         return event;
     }
     

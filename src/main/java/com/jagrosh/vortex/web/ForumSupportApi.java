@@ -25,6 +25,7 @@ import com.jagrosh.vortex.forum.ForumStatus;
 import com.jagrosh.vortex.forum.ForumSupport;
 import com.jagrosh.vortex.forum.ForumSupportService;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 import net.dv8tion.jda.api.Permission;
 import net.dv8tion.jda.api.entities.Guild;
@@ -54,8 +55,9 @@ public class ForumSupportApi
     
     /**
      * @param options 選択肢。空なら、文字の入力で回答してもらう
+     * @param tagIds  選択肢から、回答に選ばれたときに付けるタグへの対応。タグを付けない選択肢は入っていない
      */
-    public record ForumQuestionConfig(String label, List<String> options) {}
+    public record ForumQuestionConfig(String label, List<String> options, Map<String,String> tagIds) {}
     
     /**
      * @param notifyChannelId    知らせないならnull
@@ -104,7 +106,13 @@ public class ForumSupportApi
                 EntityIds.format(flow.openedTagId(), ForumSupport.NO_STATUS), EntityIds.format(flow.staffRepliedTagId(), ForumSupport.NO_STATUS), 
                 EntityIds.format(flow.resolvedTagId(), ForumSupport.NO_STATUS), flow.inactiveDays(), flow.reopens(), 
                 support.questionnaire().title(), 
-                support.questionnaire().questions().stream().map(question -> new ForumQuestionConfig(question.label(), question.options())).collect(Collectors.toList()));
+                support.questionnaire().questions().stream().map(ForumSupportApi::toQuestionConfig).collect(Collectors.toList()));
+    }
+    
+    private static ForumQuestionConfig toQuestionConfig(ForumQuestion question)
+    {
+        return new ForumQuestionConfig(question.label(), question.options(), question.tagIds().entrySet().stream()
+                .collect(Collectors.toMap(Map.Entry::getKey, tag -> Long.toUnsignedString(tag.getValue()))));
     }
     
     /**
@@ -119,8 +127,7 @@ public class ForumSupportApi
     {
         ForumFlow flow = new ForumFlow(EntityIds.parse(config.openedTagId(), ForumSupport.NO_STATUS), EntityIds.parse(config.staffRepliedTagId(), ForumSupport.NO_STATUS), 
                 EntityIds.parse(config.resolvedTagId(), ForumSupport.NO_STATUS), config.inactiveDays(), config.reopens());
-        List<ForumQuestion> questions = config.questions().stream()
-                .map(question -> ForumQuestion.ofInput(question.label(), question.options())).collect(Collectors.toList());
+        List<ForumQuestion> questions = config.questions().stream().map(ForumSupportApi::parseQuestion).collect(Collectors.toList());
         ForumNotifications notifications = new ForumNotifications(EntityIds.parse(config.notifyChannelId(), ForumNotifications.NO_CHANNEL), 
                 config.digestHour() == null ? ForumNotifications.NO_DIGEST : config.digestHour());
         return new ForumSupport(EntityIds.require(config.forumId()), config.enabled(), 
@@ -128,6 +135,12 @@ public class ForumSupportApi
                 notifications, 
                 config.statuses().stream().map(ForumSupportApi::parseStatus).collect(Collectors.toList()), flow, 
                 new ForumQuestionnaire(config.questionnaireTitle().trim(), questions));
+    }
+    
+    private static ForumQuestion parseQuestion(ForumQuestionConfig question)
+    {
+        return ForumQuestion.ofInput(question.label(), question.options()).withTags(question.tagIds().entrySet().stream()
+                .collect(Collectors.toMap(Map.Entry::getKey, tag -> EntityIds.require(tag.getValue()))));
     }
     
     private static ForumStatus parseStatus(ForumStatusConfig status)

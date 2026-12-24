@@ -174,6 +174,8 @@ export const en: Catalog = {
     options: 'Choices (one per line)',
     optionsPlaceholder: 'If empty, the poster types the answer',
     addQuestion: 'Add a question',
+    answerTags: 'Tags added by the answer',
+    noAnswerTag: 'None',
     flowReopened: 'The poster writes after it was resolved',
   },
   levels: {

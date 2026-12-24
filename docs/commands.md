@@ -252,6 +252,11 @@ Botには、そのチャンネルの「権限の管理」と、上記の4つの�
 - `/forum removequestion`: 投稿者への質問を削除する
   - `forum`: フォーラム
   - `question`: 削除する質問
+- `/forum choicetag`: 選択肢が回答に選ばれたときに、投稿に付けるタグを設定する
+  - `forum`: フォーラム
+  - `question`: 質問
+  - `choice`: 選択肢
+  - `tag`: タグの名前（省略時はタグを付けない）
 - `/forum questiontitle`: 質問のメッセージの見出しを設定する
   - `forum`: フォーラム
   - `title`: 見出し（省略時は標準の見出し）
