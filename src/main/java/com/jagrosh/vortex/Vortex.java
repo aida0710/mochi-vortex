@@ -33,6 +33,10 @@ import com.jagrosh.vortex.config.GuildConfigService;
 import com.jagrosh.vortex.commands.moderation.*;
 import com.jagrosh.vortex.commands.settings.*;
 import com.jagrosh.vortex.database.Database;
+import com.jagrosh.vortex.forum.ForumInteractionListener;
+import com.jagrosh.vortex.forum.ForumPostClient;
+import com.jagrosh.vortex.forum.ForumPostHandler;
+import com.jagrosh.vortex.forum.ForumSupportService;
 import com.jagrosh.vortex.i18n.Language;
 import com.jagrosh.vortex.i18n.Localizer;
 import com.jagrosh.vortex.i18n.Messages;
@@ -46,6 +50,7 @@ import com.jagrosh.vortex.web.WebServer;
 import com.typesafe.config.Config;
 import com.typesafe.config.ConfigFactory;
 import java.io.File;
+import java.time.Clock;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Executors;
@@ -79,6 +84,8 @@ public class Vortex
     private final static int UNBAN_CHECK_MINUTES = 2;
     // 期限切れの一時ミュート・一時スローモードを解除する間隔
     private final static int UNMUTE_CHECK_SECONDS = 45;
+    // 発言が止まったフォーラムの投稿を探す間隔。日数で数えるので、細かく見る必要は無い
+    private final static int INACTIVE_POST_CHECK_MINUTES = 10;
     
     private final ScheduledExecutorService threadpool;
     private final Database database;
@@ -86,6 +93,8 @@ public class Vortex
     private final ModLogger modlog;
     private final CustomMessageDispatcher customMessageDispatcher;
     private final CustomMessageService customMessageService;
+    private final ForumSupportService forumSupportService;
+    private final ForumPostHandler forumPostHandler;
     private final MessageCache messages;
     private final AutoMod automod;
     private final StrikeHandler strikehandler;
@@ -116,6 +125,8 @@ public class Vortex
         modlog = new ModLogger(this);
         customMessageDispatcher = new CustomMessageDispatcher(this, config);
         customMessageService = new CustomMessageService(database.customMessages, database.toggles);
+        forumSupportService = new ForumSupportService(database.forumSupports);
+        forumPostHandler = new ForumPostHandler(this, new ForumPostClient(), Clock.systemUTC(), threadpool);
         messages = new MessageCache();
         automod = new AutoMod(this, config);
         strikehandler = new StrikeHandler(this);
@@ -133,7 +144,7 @@ public class Vortex
                         CacheFlag.CLIENT_STATUS, CacheFlag.ONLINE_STATUS, CacheFlag.SCHEDULED_EVENTS)
                 .setBulkDeleteSplittingEnabled(false)
                 .setRequestTimeoutRetry(true)
-                .addEventListeners(new Listener(this), new CommandRegistry(this, commands(this)))
+                .addEventListeners(new Listener(this), new CommandRegistry(this, commands(this)), new ForumInteractionListener(this))
                 .setStatus(OnlineStatus.DO_NOT_DISTURB)
                 .setActivity(Activity.playing("loading..."))
                 .build();
@@ -146,6 +157,7 @@ public class Vortex
         threadpool.scheduleWithFixedDelay(() -> database.tempbans.checkUnbans(shards), 0, UNBAN_CHECK_MINUTES, TimeUnit.MINUTES);
         threadpool.scheduleWithFixedDelay(() -> database.tempmutes.checkUnmutes(shards, database.settings), 0, UNMUTE_CHECK_SECONDS, TimeUnit.SECONDS);
         threadpool.scheduleWithFixedDelay(() -> database.tempslowmodes.checkSlowmode(shards), 0, UNMUTE_CHECK_SECONDS, TimeUnit.SECONDS);
+        threadpool.scheduleWithFixedDelay(forumPostHandler::checkInactivePosts, INACTIVE_POST_CHECK_MINUTES, INACTIVE_POST_CHECK_MINUTES, TimeUnit.MINUTES);
     }
     
     
@@ -169,6 +181,7 @@ public class Vortex
         commands.add(new SettingsCommand(vortex));
         commands.add(new ModLogChannelCommand(vortex));
         commands.add(new CustomMessageCommand(vortex));
+        commands.add(new ForumCommand(vortex));
         commands.add(new TimezoneCommand(vortex));
         commands.add(new ModeratorRoleCommand(vortex));
         commands.add(new MutedRoleCommand(vortex));
@@ -220,6 +233,16 @@ public class Vortex
     public CustomMessageDispatcher getCustomMessageDispatcher()
     {
         return customMessageDispatcher;
+    }
+    
+    public ForumSupportService getForumSupportService()
+    {
+        return forumSupportService;
+    }
+    
+    public ForumPostHandler getForumPostHandler()
+    {
+        return forumPostHandler;
     }
     
     public MessageCache getMessageCache()

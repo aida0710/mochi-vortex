@@ -53,6 +53,7 @@ public class SettingsCommand extends AdminCommand
                         .addField(vortex.getDatabase().newMemberRestrictions.getRestrictionsDisplay(guild, text(event)))
                         .addField(vortex.getDatabase().protection.getSettingsDisplay(guild, text(event)))
                         .addField(vortex.getDatabase().customMessages.getMessagesDisplay(guild, text(event)))
+                        .addField(vortex.getDatabase().forumSupports.getSupportsDisplay(guild, text(event)))
                         .addField(vortex.getDatabase().filters.getFiltersDisplay(guild, text(event)))
                         .setColor(guild.getSelfMember().getColor())
                         .build())

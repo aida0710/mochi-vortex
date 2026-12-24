@@ -101,7 +101,7 @@ Discordで`/`を入力すると一覧が出ます。引数の説明は[コマン
 
 - 処罰: `/ban` `/silentban` `/softban` `/unban` `/kick` `/mute` `/unmute` `/strike` `/pardon` `/check` `/bans` `/reason`
 - チャンネルの管理: `/clean` `/slowmode` `/lockdown` `/raidmode` `/voicemove` `/voicekick` `/announce`
-- 設定: `/settings` `/language` `/modlog` `/custommessage` `/timezone` `/modrole` `/muterole` `/punishment` `/setup`
+- 設定: `/settings` `/language` `/modlog` `/custommessage` `/forum` `/timezone` `/modrole` `/muterole` `/punishment` `/setup`
 - AutoMod: `/automod` `/filter` `/ignore` `/invitewhitelist`
 - 荒らし対策: `/joingate` `/honeypot` `/nukealert` `/botgate` `/verification`
 - ツール: `/audit` `/lookup` `/backup` `/dehoist` `/export` `/inviteprune` `/reload`
@@ -121,6 +121,7 @@ Botが返す文（コマンドの応答、ログ、処罰の通知）は、日�
 - [コマンド一覧](docs/commands.md)
 - [ストライクと処罰、AutoMod](docs/automod.md)
 - [ログ](docs/logs.md)
+- [フォーラム管理](docs/forums.md)
 - [Webの設定画面](docs/web.md)
 - [データの取り扱い](docs/privacy.md)
 - [本家との違い](docs/differences.md)

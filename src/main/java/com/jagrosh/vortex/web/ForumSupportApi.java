@@ -1,0 +1,142 @@
+/*
+ * Copyright 2026 Masaki Aida.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.jagrosh.vortex.web;
+
+import com.jagrosh.vortex.config.InvalidSettingException;
+import com.jagrosh.vortex.forum.ForumButtonStyle;
+import com.jagrosh.vortex.forum.ForumFlow;
+import com.jagrosh.vortex.forum.ForumStatus;
+import com.jagrosh.vortex.forum.ForumSupport;
+import com.jagrosh.vortex.forum.ForumSupportService;
+import java.util.List;
+import java.util.stream.Collectors;
+import net.dv8tion.jda.api.Permission;
+import net.dv8tion.jda.api.entities.Guild;
+import net.dv8tion.jda.api.entities.Member;
+import net.dv8tion.jda.api.entities.channel.concrete.ForumChannel;
+
+/**
+ * フォーラムの対応管理の設定を、Webの設定画面と受け渡す形へ変換する。
+ */
+public class ForumSupportApi
+{
+    private final ForumSupportService service;
+    
+    public ForumSupportApi(ForumSupportService service)
+    {
+        this.service = service;
+    }
+    
+    public record ForumTagOption(String id, String name) {}
+    
+    public record ForumOption(String id, String name, List<ForumTagOption> tags) {}
+    
+    /**
+     * @param buttonStyle ボタンの色の名前（ForumButtonStyle の key）
+     */
+    public record ForumStatusConfig(String tagId, String buttonStyle, boolean requiresReason, boolean notifies) {}
+    
+    /**
+     * @param notifyChannelId 知らせないならnull
+     * @param openedTagId     ステータスを変えないならnull。staffRepliedTagId と resolvedTagId も同じ
+     */
+    public record ForumSupportConfig(String forumId, boolean enabled, List<String> staffRoleIds, String notifyChannelId, List<ForumStatusConfig> statuses, 
+            String openedTagId, String staffRepliedTagId, String resolvedTagId, int inactiveDays, boolean reopens) {}
+    
+    /**
+     * @param viewer 設定を見ている利用者。この人が見られるフォーラムだけを返す
+     */
+    public static List<ForumOption> forums(Guild guild, Member viewer)
+    {
+        return visibleForums(guild, viewer).stream()
+                .map(forum -> new ForumOption(forum.getId(), forum.getName(), 
+                        forum.getAvailableTags().stream().map(tag -> new ForumTagOption(tag.getId(), tag.getName())).collect(Collectors.toList())))
+                .collect(Collectors.toList());
+    }
+    
+    /**
+     * @return {@link #forums} と同じ並びの設定。まだ設定していないフォーラムも入る
+     */
+    public List<ForumSupportConfig> read(Guild guild, Member viewer)
+    {
+        return visibleForums(guild, viewer).stream().map(forum -> toConfig(service.support(forum))).collect(Collectors.toList());
+    }
+    
+    private static List<ForumChannel> visibleForums(Guild guild, Member viewer)
+    {
+        return guild.getForumChannels().stream().filter(forum -> viewer.hasPermission(forum, Permission.VIEW_CHANNEL)).collect(Collectors.toList());
+    }
+    
+    private static ForumSupportConfig toConfig(ForumSupport support)
+    {
+        ForumFlow flow = support.flow();
+        return new ForumSupportConfig(Long.toUnsignedString(support.forumId()), support.enabled(), 
+                support.staffRoleIds().stream().map(Long::toUnsignedString).collect(Collectors.toList()), 
+                idOrNull(support.notifyChannelId(), ForumSupport.NO_CHANNEL), 
+                support.statuses().stream().map(status -> new ForumStatusConfig(Long.toUnsignedString(status.tagId()), status.buttonStyle().key, 
+                        status.requiresReason(), status.notifies())).collect(Collectors.toList()), 
+                idOrNull(flow.openedTagId(), ForumSupport.NO_STATUS), idOrNull(flow.staffRepliedTagId(), ForumSupport.NO_STATUS), 
+                idOrNull(flow.resolvedTagId(), ForumSupport.NO_STATUS), flow.inactiveDays(), flow.reopens());
+    }
+    
+    private static String idOrNull(long id, long unset)
+    {
+        return id == unset ? null : Long.toUnsignedString(id);
+    }
+    
+    /**
+     * @param configs 変えるフォーラムの設定。入っていないフォーラムは変えない
+     */
+    public void write(Guild guild, Member editor, List<ForumSupportConfig> configs)
+    {
+        service.replaceSupports(guild, editor, configs.stream().map(ForumSupportApi::parse).collect(Collectors.toList()));
+    }
+    
+    private static ForumSupport parse(ForumSupportConfig config)
+    {
+        ForumFlow flow = new ForumFlow(parseId(config.openedTagId(), ForumSupport.NO_STATUS), parseId(config.staffRepliedTagId(), ForumSupport.NO_STATUS), 
+                parseId(config.resolvedTagId(), ForumSupport.NO_STATUS), config.inactiveDays(), config.reopens());
+        return new ForumSupport(requireId(config.forumId()), config.enabled(), 
+                config.staffRoleIds().stream().map(ForumSupportApi::requireId).collect(Collectors.toList()), 
+                parseId(config.notifyChannelId(), ForumSupport.NO_CHANNEL), 
+                config.statuses().stream().map(ForumSupportApi::parseStatus).collect(Collectors.toList()), flow);
+    }
+    
+    private static ForumStatus parseStatus(ForumStatusConfig status)
+    {
+        ForumButtonStyle style = ForumButtonStyle.ofKey(status.buttonStyle());
+        if(style == null)
+            throw new InvalidSettingException("unknownButtonStyle", status.buttonStyle());
+        return new ForumStatus(requireId(status.tagId()), style, status.requiresReason(), status.notifies());
+    }
+    
+    private static long parseId(String id, long unset)
+    {
+        return id == null || id.isEmpty() ? unset : requireId(id);
+    }
+    
+    private static long requireId(String id)
+    {
+        try
+        {
+            return Long.parseUnsignedLong(id);
+        }
+        catch(NumberFormatException notAnId)
+        {
+            throw new InvalidSettingException("entityMissing");
+        }
+    }
+}

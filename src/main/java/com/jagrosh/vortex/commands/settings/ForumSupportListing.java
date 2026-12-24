@@ -1,0 +1,79 @@
+/*
+ * Copyright 2026 Masaki Aida.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.jagrosh.vortex.commands.settings;
+
+import com.jagrosh.vortex.forum.ForumFlow;
+import com.jagrosh.vortex.forum.ForumStatus;
+import com.jagrosh.vortex.forum.ForumSupport;
+import com.jagrosh.vortex.i18n.Localizer;
+import java.util.stream.Collectors;
+import net.dv8tion.jda.api.EmbedBuilder;
+import net.dv8tion.jda.api.entities.MessageEmbed;
+import net.dv8tion.jda.api.entities.channel.concrete.ForumChannel;
+
+/**
+ * /forum が表示する、フォーラム1つ分の設定の一覧。
+ */
+class ForumSupportListing
+{
+    private final ForumChannel forum;
+    private final Localizer t;
+    
+    ForumSupportListing(ForumChannel forum, Localizer t)
+    {
+        this.forum = forum;
+        this.t = t;
+    }
+    
+    MessageEmbed embed(ForumSupport support)
+    {
+        String staffRoles = support.staffRoleIds().stream().map(roleId -> "<@&" + roleId + ">").collect(Collectors.joining(" "));
+        String statuses = support.statuses().stream().map(this::statusLine).collect(Collectors.joining("\n"));
+        return new EmbedBuilder()
+                .addField(t.text("forum.listing.state"), t.text(support.enabled() ? "forum.listing.enabled" : "forum.listing.disabled"), false)
+                .addField(t.text("forum.listing.statuses"), statuses.isEmpty() ? t.text("display.none") : statuses, false)
+                .addField(t.text("forum.listing.flow"), flowLines(support.flow()), false)
+                .addField(t.text("forum.listing.staffRoles"), staffRoles.isEmpty() ? t.text("display.none") : staffRoles, false)
+                .addField(t.text("forum.listing.notifyChannel"), 
+                        support.notifyChannelId() == ForumSupport.NO_CHANNEL ? t.text("display.none") : "<#" + support.notifyChannelId() + ">", false)
+                .build();
+    }
+    
+    private String statusLine(ForumStatus status)
+    {
+        String line = tagName(status.tagId()) + " — " + t.text("forum.listing.style." + status.buttonStyle().key);
+        if(status.requiresReason())
+            line += " / " + t.text("forum.listing.requiresReason");
+        if(status.notifies())
+            line += " / " + t.text("forum.listing.notifies");
+        return line;
+    }
+    
+    private String flowLines(ForumFlow flow)
+    {
+        return String.join("\n", 
+                t.text("forum.listing.opened", tagName(flow.openedTagId())),
+                t.text("forum.listing.staffReplied", tagName(flow.staffRepliedTagId())),
+                t.text("forum.listing.resolved", tagName(flow.resolvedTagId())),
+                flow.inactiveDays() > 0 ? t.text("forum.listing.inactive", flow.inactiveDays()) : t.text("forum.listing.inactiveOff"),
+                t.text(flow.reopens() ? "forum.listing.reopens" : "forum.listing.reopensOff"));
+    }
+    
+    private String tagName(long tagId)
+    {
+        return tagId == ForumSupport.NO_STATUS ? t.text("forum.listing.unchanged") : forum.getAvailableTagById(tagId).getName();
+    }
+}

@@ -128,8 +128,38 @@ export type VerificationInfo = {
   retentionDays: number;
 };
 
+/** フォーラムに用意されたタグ */
+export type ForumTag = { id: string; name: string };
+
+/** 対応を管理できるフォーラム */
+export type ForumOption = { id: string; name: string; tags: ForumTag[] };
+
+export const BUTTON_STYLES = ['primary', 'success', 'secondary', 'danger'] as const;
+export type ButtonStyle = (typeof BUTTON_STYLES)[number];
+
+/** ステータスとして使うタグと、投稿に付ける操作ボタン。ボタンの文字にはタグの名前を使う */
+export type ForumStatus = { tagId: string; buttonStyle: ButtonStyle; requiresReason: boolean; notifies: boolean };
+
+/** フォーラム1つ分の対応管理。タグの ID は statuses に入っているもの。null なら、その場面では変更しない */
+export type ForumSupport = {
+  forumId: string;
+  enabled: boolean;
+  staffRoleIds: string[];
+  notifyChannelId: string | null;
+  statuses: ForumStatus[];
+  openedTagId: string | null;
+  staffRepliedTagId: string | null;
+  resolvedTagId: string | null;
+  /** 発言が無い投稿を解決済みにするまでの日数。0 は無効 */
+  inactiveDays: number;
+  /** 解決済みの投稿に投稿者が発言したら、運営の返信後のステータスに戻す */
+  reopens: boolean;
+};
+
 export type GuildConfig = {
   guild: GuildSummary;
+  forums: ForumOption[];
+  forumSupports: ForumSupport[];
   channels: ChannelOption[];
   roles: RoleOption[];
   general: GeneralConfig;

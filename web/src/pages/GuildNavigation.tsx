@@ -27,6 +27,10 @@ export function GuildNavigation({ config }: { config: GuildConfig | null }) {
       </NavLink>
       <NavLink to="ignores">{t.nav.ignores}</NavLink>
       <NavLink to="invite-whitelist">{t.nav.inviteWhitelist}</NavLink>
+      <div className="guild-navigation-group">{t.nav.groupCommunity}</div>
+      <NavLink to="forums">
+        {t.nav.forums} {config && <span className="badge off">{config.forumSupports.filter((support) => support.enabled).length}</span>}
+      </NavLink>
     </nav>
   );
 }

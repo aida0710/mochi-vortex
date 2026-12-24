@@ -8,6 +8,7 @@ import { CustomMessagesPage } from './pages/settings/CustomMessagesPage';
 import { NewMembersPage } from './pages/settings/NewMembersPage';
 import { VerifyPage } from './pages/VerifyPage';
 import { FiltersPage } from './pages/settings/FiltersPage';
+import { ForumsPage } from './pages/settings/ForumsPage';
 import { IgnoresPage } from './pages/settings/IgnoresPage';
 import { GeneralPage } from './pages/settings/GeneralPage';
 import { InviteWhitelistPage } from './pages/settings/InviteWhitelistPage';
@@ -56,6 +57,7 @@ function SettingsApp() {
         <Route path="spam-rules" element={<SpamRulesPage />} />
         <Route path="new-members" element={<NewMembersPage />} />
         <Route path="filters" element={<FiltersPage />} />
+        <Route path="forums" element={<ForumsPage />} />
         <Route path="ignores" element={<IgnoresPage />} />
         <Route path="invite-whitelist" element={<InviteWhitelistPage />} />
       </Route>

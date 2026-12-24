@@ -24,6 +24,7 @@ import com.jagrosh.vortex.automod.AutoMod;
 import com.jagrosh.vortex.config.GuildConfigService;
 import com.jagrosh.vortex.custommessage.CustomMessageService;
 import com.jagrosh.vortex.database.Database;
+import com.jagrosh.vortex.forum.ForumSupportService;
 import com.jagrosh.vortex.i18n.Language;
 import com.jagrosh.vortex.i18n.Localizer;
 import com.jagrosh.vortex.i18n.Messages;
@@ -45,7 +46,9 @@ import net.dv8tion.jda.api.entities.Member;
 import net.dv8tion.jda.api.entities.Role;
 import net.dv8tion.jda.api.entities.SelfMember;
 import net.dv8tion.jda.api.entities.channel.ChannelType;
+import net.dv8tion.jda.api.entities.channel.concrete.ForumChannel;
 import net.dv8tion.jda.api.entities.channel.concrete.TextChannel;
+import net.dv8tion.jda.api.entities.channel.forums.ForumTag;
 import net.dv8tion.jda.api.entities.channel.middleman.GuildChannel;
 import net.dv8tion.jda.api.sharding.ShardManager;
 import org.junit.After;
@@ -64,6 +67,10 @@ public class SettingsRoundTripTest
     private final static String GUILD_ID = "100000000000000001";
     private final static String CHANNEL_ID = "200000000000000001";
     private final static String ROLE_ID = "300000000000000001";
+    private final static String FORUM_ID = "600000000000000001";
+    private final static String OPENED_TAG_ID = "700000000000000001";
+    private final static String ANSWERED_TAG_ID = "700000000000000002";
+    private final static String RESOLVED_TAG_ID = "700000000000000003";
     private final static long USER_ID = 400000000000000001L;
     
     /** 保存先のパスから、GuildConfig での項目の名前への対応（web/src/api/client.ts の save〜 と同じ組） */
@@ -76,6 +83,7 @@ public class SettingsRoundTripTest
         SECTIONS.put("automod", "automod");
         SECTIONS.put("spam-rules", "spamRules");
         SECTIONS.put("custom-messages", "customMessages");
+        SECTIONS.put("forum-supports", "forumSupports");
         SECTIONS.put("new-member-restrictions", "newMemberRestrictions");
         SECTIONS.put("filters", "filters");
         SECTIONS.put("ignores", "ignores");
@@ -93,11 +101,16 @@ public class SettingsRoundTripTest
              "customMessages": {"messages": [{"event": "memberJoin", "channelId": null, "directMessage": true, "template": "ようこそ 🎉\\n{server}"},
                                              {"event": "memberLeave", "channelId": "%1$s", "directMessage": false, "template": "{user}"},
                                              {"event": "linkRedirect", "channelId": "%1$s", "directMessage": false, "template": "{user} {channel}"}], "pauseJoinsInRaid": true},
+             "forumSupports": [{"forumId": "%3$s", "enabled": true, "staffRoleIds": ["%2$s"], "notifyChannelId": "%1$s",
+                                "statuses": [{"tagId": "%6$s", "buttonStyle": "success", "requiresReason": true, "notifies": true},
+                                             {"tagId": "%5$s", "buttonStyle": "primary", "requiresReason": false, "notifies": false},
+                                             {"tagId": "%4$s", "buttonStyle": "danger", "requiresReason": false, "notifies": true}],
+                                "openedTagId": "%4$s", "staffRepliedTagId": "%5$s", "resolvedTagId": "%6$s", "inactiveDays": 3, "reopens": true}],
              "newMemberRestrictions": {"messages": 10, "links": 60, "attachments": 0, "mentions": 1440},
              "filters": [{"name": "暴言", "strikes": 2, "content": "ばか* \\"a b\\""}],
              "ignores": {"roleIds": ["%2$s"], "channelIds": ["%1$s"]},
              "inviteWhitelist": ["500000000000000001"]}
-            """.formatted(CHANNEL_ID, ROLE_ID);
+            """.formatted(CHANNEL_ID, ROLE_ID, FORUM_ID, OPENED_TAG_ID, ANSWERED_TAG_ID, RESOLVED_TAG_ID);
     
     private final ObjectMapper mapper = new ObjectMapper();
     private final HttpClient client = HttpClient.newHttpClient();
@@ -149,7 +162,7 @@ public class SettingsRoundTripTest
     public void everySettingTheServerReturnsHasAPlaceToBeSaved() throws Exception
     {
         // 設定を増やしたときに、SECTIONS への追加を忘れるとここで分かる。下は表示のためだけの項目
-        List<String> displayOnly = List.of("guild", "channels", "roles", "mutedRoleFallbackName", "canResolveLinks", "raidMode", "customMessageEvents", "standardLogGroups", "recommended");
+        List<String> displayOnly = List.of("guild", "channels", "roles", "mutedRoleFallbackName", "canResolveLinks", "raidMode", "customMessageEvents", "standardLogGroups", "forums", "recommended");
         readConfig().fieldNames().forEachRemaining(name -> assertTrue(name, SECTIONS.containsValue(name) || displayOnly.contains(name)));
     }
     
@@ -208,6 +221,7 @@ public class SettingsRoundTripTest
         when(vortex.getAutoMod()).thenReturn(automod);
         when(vortex.getModLogger()).thenReturn(modLogger);
         when(vortex.getCustomMessageService()).thenReturn(new CustomMessageService(database.customMessages, database.toggles));
+        when(vortex.getForumSupportService()).thenReturn(new ForumSupportService(database.forumSupports));
         Messages messages = new Messages();
         when(vortex.getMessageCatalog()).thenReturn(messages);
         when(vortex.getDefaultLanguage()).thenReturn(Language.ofCode("ja"));
@@ -221,7 +235,7 @@ public class SettingsRoundTripTest
         return vortex;
     }
     
-    /** ロールとテキストチャンネルが1つずつあり、Botと編集者が全部の権限を持つサーバー */
+    /** ロール・テキストチャンネル・フォーラムが1つずつあり、Botと編集者が全部の権限を持つサーバー */
     private static Guild guild()
     {
         Guild guild = mock(Guild.class);
@@ -239,6 +253,9 @@ public class SettingsRoundTripTest
         when(role.getName()).thenReturn("ロール");
         when(role.getGuild()).thenReturn(guild);
         when(role.getColors().getPrimary()).thenReturn(null);
+        Role everyone = mock(Role.class);
+        when(everyone.getIdLong()).thenReturn(Long.parseLong(GUILD_ID));
+        when(guild.getPublicRole()).thenReturn(everyone);
         when(guild.getRoles()).thenReturn(List.of(role));
         when(guild.getRoleById(ROLE_ID)).thenReturn(role);
         when(guild.getRoleById(Long.parseLong(ROLE_ID))).thenReturn(role);
@@ -254,7 +271,32 @@ public class SettingsRoundTripTest
         when(guild.getTextChannelById(Long.parseLong(CHANNEL_ID))).thenReturn(channel);
         when(guild.getGuildChannelById(CHANNEL_ID)).thenReturn(channel);
         when(guild.getGuildChannelById(Long.parseLong(CHANNEL_ID))).thenReturn(channel);
+        ForumChannel forum = forum(guild);
+        when(guild.getForumChannels()).thenReturn(List.of(forum));
+        when(guild.getForumChannelById(Long.parseLong(FORUM_ID))).thenReturn(forum);
         return guild;
+    }
+    
+    private static ForumChannel forum(Guild guild)
+    {
+        ForumChannel forum = mock(ForumChannel.class);
+        when(forum.getId()).thenReturn(FORUM_ID);
+        when(forum.getIdLong()).thenReturn(Long.parseLong(FORUM_ID));
+        when(forum.getName()).thenReturn("質問");
+        when(forum.getGuild()).thenReturn(guild);
+        List<ForumTag> tags = List.of(tag(OPENED_TAG_ID, "未確認"), tag(ANSWERED_TAG_ID, "対応中"), tag(RESOLVED_TAG_ID, "解決済み"));
+        when(forum.getAvailableTags()).thenReturn(tags);
+        tags.forEach(tag -> when(forum.getAvailableTagById(tag.getIdLong())).thenReturn(tag));
+        return forum;
+    }
+    
+    private static ForumTag tag(String id, String name)
+    {
+        ForumTag tag = mock(ForumTag.class);
+        when(tag.getId()).thenReturn(id);
+        when(tag.getIdLong()).thenReturn(Long.parseLong(id));
+        when(tag.getName()).thenReturn(name);
+        return tag;
     }
     
     private static <M extends Member> M withAllPermissions(M member)

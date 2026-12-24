@@ -31,10 +31,13 @@ import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.entities.Member;
 import net.dv8tion.jda.api.entities.Message;
 import net.dv8tion.jda.api.entities.Role;
+import net.dv8tion.jda.api.entities.channel.ChannelType;
 import net.dv8tion.jda.api.entities.channel.concrete.ThreadChannel;
 import net.dv8tion.jda.api.entities.channel.middleman.GuildMessageChannel;
 import net.dv8tion.jda.api.events.GenericEvent;
 import net.dv8tion.jda.api.events.channel.ChannelCreateEvent;
+import net.dv8tion.jda.api.events.channel.ChannelDeleteEvent;
+import net.dv8tion.jda.api.events.channel.update.ChannelUpdateAppliedTagsEvent;
 import net.dv8tion.jda.api.events.channel.update.ChannelUpdateNameEvent;
 import net.dv8tion.jda.api.events.channel.update.ChannelUpdateSlowmodeEvent;
 import net.dv8tion.jda.api.events.guild.GuildBanEvent;
@@ -106,6 +109,17 @@ public class Listener implements EventListener
         {
             if(renamed.getChannelType().isThread())
                 onThreadRename(renamed.getChannel().asThreadChannel(), renamed.getOldValue());
+        }
+        else if (event instanceof ChannelUpdateAppliedTagsEvent tagged)
+        {
+            vortex.getForumPostHandler().onTagsChanged(tagged.getChannel().asThreadChannel(), tagged.getNewValue());
+        }
+        else if (event instanceof ChannelDeleteEvent deleted)
+        {
+            if(deleted.getChannelType().isThread())
+                vortex.getForumPostHandler().onPostDeleted(deleted.getChannel().getIdLong());
+            else if(deleted.getChannelType() == ChannelType.FORUM)
+                vortex.getForumPostHandler().onForumDeleted(deleted.getChannel().getIdLong());
         }
         else if (event instanceof GuildAuditLogEntryCreateEvent auditLogged)
         {
@@ -215,6 +229,7 @@ public class Listener implements EventListener
         
         vortex.getMessageCache().putMessage(m);
         vortex.getAutoMod().performAutomod(m, false);
+        vortex.getForumPostHandler().onMessage(m);
     }
     
     private void onMessageUpdate(MessageUpdateEvent event)
