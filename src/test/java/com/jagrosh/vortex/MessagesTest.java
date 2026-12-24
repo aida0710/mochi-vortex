@@ -22,6 +22,7 @@ import com.jagrosh.vortex.commands.CommandDescriptions;
 import com.jagrosh.vortex.commands.SlashCommand;
 import com.jagrosh.vortex.commands.moderation.UserActionCommand;
 import com.jagrosh.vortex.custommessage.CustomMessageEvent;
+import com.jagrosh.vortex.forum.ForumButtonStyle;
 import com.jagrosh.vortex.i18n.Language;
 import net.dv8tion.jda.api.interactions.commands.build.SlashCommandData;
 import com.jagrosh.vortex.i18n.Localizer;
@@ -157,11 +158,15 @@ public class MessagesTest
                 keys.add("action." + command.data().getName() + ".verb");
                 keys.add("action." + command.data().getName() + ".past");
             }
+        for(ForumButtonStyle style: ForumButtonStyle.values())
+            keys.add("forum.listing.style." + style.key);
         String source = mainSource();
         addKeysFound(keys, source, "requireRange\\(\"(\\w+)\"", "settingName.");
         addKeysFound(keys, source, "new InvalidSettingException\\(\"(\\w+)\"", "settingError.");
         addKeysFound(keys, source, "setStrikes\\(event, [\\w:]+, \"(\\w+)\"\\)", "automod.offense.");
         addKeysFound(keys, source, "(?:\\.text|appendReason|new MessageRef)\\(\\s*\"([\\w.]+[\\w])\"[,)]", "");
+        // 断る理由や自動の変更の説明は、条件で選んでから text に渡すので、上の形では見つからない
+        addKeysFound(keys, source, "\"(forum\\.[\\w.]*\\w)\"", "");
         assertTrue("keys found in the source: " + keys.size(), keys.size() > 250);
         for(Language language: Language.values())
         {

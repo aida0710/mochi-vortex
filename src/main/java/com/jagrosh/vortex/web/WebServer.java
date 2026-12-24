@@ -22,6 +22,7 @@ import com.jagrosh.vortex.config.InvalidSettingException;
 import com.jagrosh.vortex.i18n.Language;
 import com.jagrosh.vortex.i18n.Localizer;
 import com.jagrosh.vortex.web.CustomMessageApi.CustomMessagesConfig;
+import com.jagrosh.vortex.web.ForumSupportApi.ForumSupportConfig;
 import com.jagrosh.vortex.web.GuildConfigApi.GeneralConfig;
 import com.jagrosh.vortex.web.GuildConfigApi.IgnoreConfig;
 import com.jagrosh.vortex.web.GuildConfigApi.PunishmentConfig;
@@ -126,6 +127,9 @@ public class WebServer
             javalin.routes.put("/api/guilds/{guildId}/custom-messages", context -> 
                     save(context, guild -> api.customMessages().write(guild, guild.getMemberById(user(context).id()), 
                             context.bodyAsClass(CustomMessagesConfig.class))));
+            javalin.routes.put("/api/guilds/{guildId}/forum-supports", context -> 
+                    save(context, guild -> api.forumSupports().write(guild, guild.getMemberById(user(context).id()), 
+                            Arrays.asList(context.bodyAsClass(ForumSupportConfig[].class)))));
             javalin.routes.put("/api/guilds/{guildId}/new-member-restrictions", context -> 
                     save(context, guild -> api.writeNewMemberRestrictions(guild, context.bodyAsClass(MinutesByRestriction.class))));
             javalin.routes.put("/api/guilds/{guildId}/punishments", context -> 

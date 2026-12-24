@@ -2,6 +2,7 @@ import type {
   AutomodConfig,
   CustomMessagesConfig,
   FilterDefinition,
+  ForumSupport,
   GeneralConfig,
   GuildConfig,
   GuildSummary,
@@ -114,6 +115,10 @@ export function saveSpamRules(guildId: string, spamRules: SpamRules): Promise<Gu
 
 export function saveCustomMessages(guildId: string, customMessages: CustomMessagesConfig): Promise<GuildConfig> {
   return put(`/api/guilds/${guildId}/custom-messages`, customMessages);
+}
+
+export function saveForumSupports(guildId: string, forumSupports: ForumSupport[]): Promise<GuildConfig> {
+  return put(`/api/guilds/${guildId}/forum-supports`, forumSupports);
 }
 
 export function saveNewMemberRestrictions(guildId: string, restrictions: NewMemberRestrictions): Promise<GuildConfig> {

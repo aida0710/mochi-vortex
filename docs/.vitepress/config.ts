@@ -26,6 +26,7 @@ export default defineConfig({
           { text: 'コマンド一覧', link: '/commands' },
           { text: 'ストライクと処罰、AutoMod', link: '/automod' },
           { text: 'ログ', link: '/logs' },
+          { text: 'フォーラム管理', link: '/forums' },
           { text: 'Webの設定画面', link: '/web' },
         ],
       },

@@ -15,6 +15,7 @@
  */
 package com.jagrosh.vortex.automod;
 
+import com.jagrosh.vortex.utils.KeyedExecutor;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.IntStream;
@@ -37,7 +38,8 @@ public class RedirectInspectorTest
     {
         resolver = mock(RedirectResolver.class);
         when(resolver.findRedirects(anyString())).thenAnswer(call -> List.of(call.getArgument(0) + "/moved"));
-        inspector = new RedirectInspector(resolver, new PerGuildExecutor(Runnable::run));
+        inspector = new RedirectInspector(resolver, 
+                new KeyedExecutor(Runnable::run, RedirectInspector.MAX_RUNNING_PER_GUILD, RedirectInspector.MAX_WAITING_PER_GUILD));
     }
     
     @Test

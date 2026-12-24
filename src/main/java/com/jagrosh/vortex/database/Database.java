@@ -43,6 +43,9 @@ public class Database extends DatabaseConnector
     public final GuildToggleManager toggles; // 有効・無効を切り替えるだけの機能
     public final VerificationRecordManager verificationRecords; // 認証の記録（サブアカウントの判定用）
     public final CustomMessageManager customMessages; // イベントごとに送るメッセージの登録
+    public final ForumStatusManager forumStatuses; // フォーラムのステータスに使うタグ（forumSupports の一部）
+    public final ForumSupportManager forumSupports; // フォーラムの対応管理の設定
+    public final ForumPostManager forumPosts; // 対応を管理しているフォーラムの投稿の状態
     public final SpamRuleManager spamRules; // 追加の検査（絵文字の数など）の設定
     
     public Database(String host, String user, String pass) throws Exception
@@ -64,6 +67,9 @@ public class Database extends DatabaseConnector
         filters = new FilterManager(this);
         spamRules = new SpamRuleManager(this);
         customMessages = new CustomMessageManager(this);
+        forumStatuses = new ForumStatusManager(this);
+        forumSupports = new ForumSupportManager(this, forumStatuses);
+        forumPosts = new ForumPostManager(this);
         lockdowns = new LockdownManager(this);
         protection = new ProtectionManager(this, selections);
         toggles = new GuildToggleManager(this);
