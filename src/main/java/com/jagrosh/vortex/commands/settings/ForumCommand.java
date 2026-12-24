@@ -105,7 +105,7 @@ public class ForumCommand extends AdminCommand
                         .addOptions(forumOption(), 
                                 tagOption(OPENED_OPTION, "Status when a post is made (\"none\" to leave it unchanged)", false),
                                 tagOption(REPLIED_OPTION, "Status when staff reply (\"none\" to leave it unchanged)", false),
-                                tagOption(RESOLVED_OPTION, "Status when the post is resolved (\"none\" to remove the Resolved button)", false),
+                                tagOption(RESOLVED_OPTION, "Status that means a post is resolved (\"none\" to use no status)", false),
                                 new OptionData(OptionType.INTEGER, INACTIVE_DAYS_OPTION, "Days without messages before a post is resolved (0 to turn off)", false)
                                         .setRequiredRange(0, ForumFlow.MAX_INACTIVE_DAYS),
                                 new OptionData(OptionType.BOOLEAN, REOPEN_OPTION, "Go back to the replied status when the poster writes after it was resolved", false)))

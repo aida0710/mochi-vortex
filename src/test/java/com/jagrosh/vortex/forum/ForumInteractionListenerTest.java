@@ -72,21 +72,6 @@ public class ForumInteractionListenerTest
     }
     
     @Test
-    public void posterAndStaffCanMarkThePostAsResolved()
-    {
-        press(discord.poster, ForumButtonId.RESOLVE);
-        assertChangedTo(new StatusChange(RESOLVED, "<@" + POSTER_ID + ">", null));
-        press(discord.staff, ForumButtonId.RESOLVE);
-        assertChangedTo(new StatusChange(RESOLVED, "<@" + STAFF_ID + ">", null));
-    }
-    
-    @Test
-    public void otherUsersCannotMarkThePostAsResolved()
-    {
-        assertRefused(press(discord.member(1L, List.of()), ForumButtonId.RESOLVE), "投稿者と対応するロール");
-    }
-    
-    @Test
     public void statusThatRequiresAReasonOpensTheInput()
     {
         ButtonInteractionEvent event = press(discord.staff, ForumButtonId.ofStatus(ACCEPTED));

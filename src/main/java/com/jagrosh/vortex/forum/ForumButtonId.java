@@ -24,8 +24,6 @@ public final class ForumButtonId
     public final static String PREFIX = "forum-post:";
     /** 投稿者への質問の回答ボタンと、回答の入力画面。ステータスの変更とは別に受け取るので、PREFIX では始めない */
     public final static String ANSWER = "forum-answer";
-    /** 「解決した」ボタン */
-    public final static String RESOLVE = PREFIX + "resolve";
     private final static String STATUS_PREFIX = PREFIX + "status:";
     private final static String REASON_PREFIX = PREFIX + "reason:";
     
