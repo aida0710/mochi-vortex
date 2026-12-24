@@ -15,6 +15,7 @@
  */
 package com.jagrosh.vortex.automod;
 
+import com.jagrosh.vortex.utils.KeyedExecutor;
 import java.net.InetSocketAddress;
 import java.util.List;
 import java.util.concurrent.Executors;
@@ -32,12 +33,16 @@ class RedirectInspector
     private final static int LINK_WINDOW_SECONDS = 60;
     // 1人がLINK_WINDOW_SECONDSの間に検査させられるリンクの数。普通の投稿なら、1通に多くても10個ほど
     static final int MAX_LINKS_PER_SENDER = 30;
+    // 1つのサーバーで同時に調べるメッセージの数
+    static final int MAX_RUNNING_PER_GUILD = 4;
+    // 1つのサーバーで順番待ちにできるメッセージの数。超えた分は調べない
+    static final int MAX_WAITING_PER_GUILD = 100;
     
     private final RedirectResolver resolver;
-    private final PerGuildExecutor executor;
+    private final KeyedExecutor executor;
     private final RateWindow recentLinks = new RateWindow(TimeUnit.SECONDS.toMillis(LINK_WINDOW_SECONDS));
     
-    RedirectInspector(RedirectResolver resolver, PerGuildExecutor executor)
+    RedirectInspector(RedirectResolver resolver, KeyedExecutor executor)
     {
         this.resolver = resolver;
         this.executor = executor;
@@ -49,7 +54,8 @@ class RedirectInspector
      */
     static RedirectInspector through(String proxy)
     {
-        PerGuildExecutor executor = new PerGuildExecutor(Executors.newCachedThreadPool(task -> new Thread(task, "redirect-inspector")));
+        KeyedExecutor executor = new KeyedExecutor(Executors.newCachedThreadPool(task -> new Thread(task, "redirect-inspector")), 
+                MAX_RUNNING_PER_GUILD, MAX_WAITING_PER_GUILD);
         return new RedirectInspector(new RedirectResolver(parseProxy(proxy)), executor);
     }
     
