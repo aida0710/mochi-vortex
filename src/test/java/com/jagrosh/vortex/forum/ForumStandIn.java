@@ -20,6 +20,7 @@ import com.jagrosh.vortex.database.Database;
 import com.jagrosh.vortex.i18n.Language;
 import com.jagrosh.vortex.i18n.Localizer;
 import com.jagrosh.vortex.i18n.Messages;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 import net.dv8tion.jda.api.JDA;
@@ -40,43 +41,44 @@ import static org.mockito.Mockito.*;
 /**
  * フォーラムと通知先のチャンネルが1つずつあるサーバーの代役。データベースは本物を使う。
  */
-final class ForumStandIn implements AutoCloseable
+public final class ForumStandIn implements AutoCloseable
 {
-    final static long GUILD_ID = 100000000000000001L;
-    final static long NOTIFY_CHANNEL_ID = 200000000000000001L;
-    final static long STAFF_ROLE_ID = 300000000000000001L;
-    final static long POSTER_ID = 400000000000000001L;
-    final static long STAFF_ID = 400000000000000002L;
-    final static long FORUM_ID = 600000000000000001L;
+    public final static long GUILD_ID = 100000000000000001L;
+    public final static long NOTIFY_CHANNEL_ID = 200000000000000001L;
+    public final static long STAFF_ROLE_ID = 300000000000000001L;
+    public final static long POSTER_ID = 400000000000000001L;
+    public final static long STAFF_ID = 400000000000000002L;
+    public final static long FORUM_ID = 600000000000000001L;
     // フォーラムのタグ。VERSION だけは、ステータスとして使わない
-    final static long OPENED = 700000000000000001L;
-    final static long ANSWERED = 700000000000000002L;
-    final static long RESOLVED = 700000000000000003L;
-    final static long ACCEPTED = 700000000000000004L;
-    final static long VERSION = 700000000000000005L;
-    final static int INACTIVE_DAYS = 3;
+    public final static long OPENED = 700000000000000001L;
+    public final static long ANSWERED = 700000000000000002L;
+    public final static long RESOLVED = 700000000000000003L;
+    public final static long ACCEPTED = 700000000000000004L;
+    public final static long VERSION = 700000000000000005L;
+    public final static int INACTIVE_DAYS = 3;
     
-    final static ForumFlow FLOW = new ForumFlow(OPENED, ANSWERED, RESOLVED, INACTIVE_DAYS, true);
-    final static ForumSupport SUPPORT = new ForumSupport(FORUM_ID, true, List.of(STAFF_ROLE_ID), NOTIFY_CHANNEL_ID, List.of(
+    public final static ForumFlow FLOW = new ForumFlow(OPENED, ANSWERED, RESOLVED, INACTIVE_DAYS, true);
+    public final static ForumSupport SUPPORT = new ForumSupport(FORUM_ID, true, List.of(STAFF_ROLE_ID), NOTIFY_CHANNEL_ID, List.of(
             new ForumStatus(OPENED, ForumButtonStyle.SECONDARY, false, false), 
             new ForumStatus(ANSWERED, ForumButtonStyle.PRIMARY, false, false), 
             new ForumStatus(ACCEPTED, ForumButtonStyle.DANGER, true, true), 
             new ForumStatus(RESOLVED, ForumButtonStyle.SUCCESS, false, false)), FLOW);
     
-    final Database database;
-    final ForumSupportService service;
-    final Vortex vortex = mock(Vortex.class);
-    final Guild guild = mock(Guild.class);
-    final ForumChannel forum = mock(ForumChannel.class);
-    final TextChannel notifyChannel = mock(TextChannel.class, RETURNS_DEEP_STUBS);
-    final SelfMember bot = mock(SelfMember.class);
-    final Member poster;
-    final Member staff;
+    public final Database database;
+    public final ForumSupportService service;
+    public final Vortex vortex = mock(Vortex.class);
+    public final Guild guild = mock(Guild.class);
+    public final ForumChannel forum = mock(ForumChannel.class);
+    public final TextChannel notifyChannel = mock(TextChannel.class, RETURNS_DEEP_STUBS);
+    public final SelfMember bot = mock(SelfMember.class);
+    private final List<ForumTag> tags = new ArrayList<>();
+    public final Member poster;
+    public final Member staff;
     
     /**
      * @param databaseName メモリー上のデータベースの名前。並行して動くテストと重ならないようにする
      */
-    ForumStandIn(String databaseName) throws Exception
+    public ForumStandIn(String databaseName) throws Exception
     {
         database = new Database("mem:" + databaseName, "sa", "");
         service = new ForumSupportService(database.forumSupports);
@@ -130,18 +132,21 @@ final class ForumStandIn implements AutoCloseable
         when(vortex.localizer(any())).thenReturn(new Localizer(new Messages(), Language.JAPANESE));
     }
     
-    void addTag(long id, String name)
+    public void addTag(long id, String name)
     {
         ForumTag tag = mock(ForumTag.class);
         when(tag.getIdLong()).thenReturn(id);
         when(tag.getName()).thenReturn(name);
         when(forum.getAvailableTagById(id)).thenReturn(tag);
+        when(forum.getAvailableTagsByName(name, true)).thenReturn(List.of(tag));
+        tags.add(tag);
+        when(forum.getAvailableTags()).thenReturn(List.copyOf(tags));
     }
     
     /**
      * @return 全部のチャンネルを見られるメンバー
      */
-    Member member(long id, List<Role> roles)
+    public Member member(long id, List<Role> roles)
     {
         Member member = mock(Member.class);
         when(member.getIdLong()).thenReturn(id);

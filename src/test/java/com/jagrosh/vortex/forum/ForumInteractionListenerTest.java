@@ -19,6 +19,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 import net.dv8tion.jda.api.entities.Member;
+import net.dv8tion.jda.api.events.interaction.ModalInteractionEvent;
 import net.dv8tion.jda.api.events.interaction.component.ButtonInteractionEvent;
 import net.dv8tion.jda.api.modals.Modal;
 import org.junit.After;
@@ -91,6 +92,19 @@ public class ForumInteractionListenerTest
         ButtonInteractionEvent event = press(discord.staff, ForumButtonId.ofStatus(ACCEPTED));
         verify(event).replyModal(any(Modal.class));
         verify(handler, never()).changeStatusByButton(anyLong(), any(), any());
+    }
+    
+    @Test
+    public void enteredReasonIsPassedWithTheStatus()
+    {
+        ModalInteractionEvent event = mock(ModalInteractionEvent.class, RETURNS_DEEP_STUBS);
+        when(event.getModalId()).thenReturn(ForumButtonId.ofReason(ACCEPTED));
+        when(event.getChannelIdLong()).thenReturn(POST_ID);
+        when(event.getGuild()).thenReturn(discord.guild);
+        when(event.getMember()).thenReturn(discord.staff);
+        when(event.getValue("reason").getAsString()).thenReturn("次の版で対応します");
+        listener.onEvent(event);
+        assertChangedTo(new StatusChange(ACCEPTED, "<@" + STAFF_ID + ">", "次の版で対応します"));
     }
     
     @Test

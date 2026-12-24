@@ -80,6 +80,8 @@ public class Vortex
     private final static String CONFIG_FILE = "application.conf";
     // 定期処理に使うスレッド数
     private final static int THREADPOOL_SIZE = 16;
+    // フォーラムの投稿の処理に使うスレッド数。Discordの応答を待つので、投稿が集中しても定期処理が遅れないように分ける
+    private final static int FORUM_THREADPOOL_SIZE = 8;
     // 期限切れの一時BANを解除する間隔
     private final static int UNBAN_CHECK_MINUTES = 2;
     // 期限切れの一時ミュート・一時スローモードを解除する間隔
@@ -126,7 +128,8 @@ public class Vortex
         customMessageDispatcher = new CustomMessageDispatcher(this, config);
         customMessageService = new CustomMessageService(database.customMessages, database.toggles);
         forumSupportService = new ForumSupportService(database.forumSupports);
-        forumPostHandler = new ForumPostHandler(this, new ForumPostClient(), Clock.systemUTC(), threadpool);
+        forumPostHandler = new ForumPostHandler(this, new ForumPostClient(), Clock.systemUTC(), 
+                Executors.newFixedThreadPool(FORUM_THREADPOOL_SIZE, task -> new Thread(task, "forum-posts")));
         messages = new MessageCache();
         automod = new AutoMod(this, config);
         strikehandler = new StrikeHandler(this);
