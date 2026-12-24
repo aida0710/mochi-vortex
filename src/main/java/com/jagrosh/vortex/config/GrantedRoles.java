@@ -34,11 +34,25 @@ public class GrantedRoles
     
     public static void requireGrantable(Guild guild, Role role)
     {
+        String refusal = refusalOf(guild, role);
+        if(refusal != null)
+            throw new InvalidSettingException(refusal, role.getName());
+    }
+    
+    public static boolean isGrantable(Guild guild, Role role)
+    {
+        return refusalOf(guild, role) == null;
+    }
+    
+    /**
+     * @return 付与できない理由（{@link InvalidSettingException} のキー）。付与できるならnull
+     */
+    private static String refusalOf(Guild guild, Role role)
+    {
         if(role.isPublicRole() || role.isManaged())
-            throw new InvalidSettingException("grantedRoleNotAssignable", role.getName());
+            return "grantedRoleNotAssignable";
         if(!guild.getSelfMember().canInteract(role))
-            throw new InvalidSettingException("grantedRoleAboveBot", role.getName());
-        if(FORBIDDEN_PERMISSIONS.stream().anyMatch(role::hasPermission))
-            throw new InvalidSettingException("grantedRoleTooPowerful", role.getName());
+            return "grantedRoleAboveBot";
+        return FORBIDDEN_PERMISSIONS.stream().anyMatch(role::hasPermission) ? "grantedRoleTooPowerful" : null;
     }
 }

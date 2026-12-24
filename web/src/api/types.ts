@@ -6,7 +6,13 @@ export type GuildSummary = { id: string; name: string; iconUrl: string | null; m
 
 export type ChannelOption = { id: string; name: string; type: string; canHoldLog: boolean };
 
-export type RoleOption = { id: string; name: string; color: string | null };
+export type RoleOption = {
+  id: string;
+  name: string;
+  color: string | null;
+  /** レベルが上がった人などに、Botが自動で付与するロールとして選べるならtrue */
+  grantable: boolean;
+};
 
 export type GeneralConfig = {
   moderatorRoleIds: string[];
