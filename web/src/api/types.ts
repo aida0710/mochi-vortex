@@ -146,7 +146,7 @@ export const BUTTON_STYLES = ['primary', 'success', 'secondary', 'danger'] as co
 export type ButtonStyle = (typeof BUTTON_STYLES)[number];
 
 /** ステータスとして使うタグと、投稿に付ける操作ボタン。ボタンの文字にはタグの名前を使う */
-export type ForumStatus = { tagId: string; buttonStyle: ButtonStyle; requiresReason: boolean; notifies: boolean };
+export type ForumStatus = { tagId: string; buttonStyle: ButtonStyle; requiresReason: boolean; notifies: boolean; closes: boolean };
 
 /** 投稿者への質問。options が空なら、文字の入力で回答してもらう。tagIds は、選択肢から、回答に選ばれたときに投稿に付けるタグの ID への対応 */
 export type ForumQuestion = { label: string; options: string[]; tagIds: Record<string, string> };

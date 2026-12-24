@@ -89,7 +89,7 @@ public class ForumSupportServiceTest
     public void valuesThatDoNotExistAreRefused()
     {
         assertRefused("forumMissing", ForumSupport.unset(UNKNOWN_ID));
-        assertRefused("forumTagMissing", SUPPORT.withStatuses(List.of(new ForumStatus(UNKNOWN_ID, ForumButtonStyle.PRIMARY, false, false))));
+        assertRefused("forumTagMissing", SUPPORT.withStatuses(List.of(new ForumStatus(UNKNOWN_ID, ForumButtonStyle.PRIMARY, false, false, false))));
         assertRefused("forumStatusDuplicate", SUPPORT.withStatuses(List.of(SUPPORT.statuses().get(0), SUPPORT.statuses().get(0))));
         assertRefused("forumFlowStatus", SUPPORT.withFlow(new ForumFlow(VERSION, ANSWERED, RESOLVED, INACTIVE_DAYS, true)));
         assertRefused("forumInactiveDays", SUPPORT.withFlow(new ForumFlow(OPENED, ANSWERED, RESOLVED, ForumFlow.MAX_INACTIVE_DAYS + 1, true)));

@@ -64,10 +64,10 @@ public final class ForumStandIn implements AutoCloseable
     public final static ForumFlow FLOW = new ForumFlow(OPENED, ANSWERED, RESOLVED, INACTIVE_DAYS, true);
     public final static ForumSupport SUPPORT = new ForumSupport(FORUM_ID, true, List.of(STAFF_ROLE_ID), 
             new ForumNotifications(NOTIFY_CHANNEL_ID, DIGEST_HOUR), List.of(
-            new ForumStatus(OPENED, ForumButtonStyle.SECONDARY, false, false), 
-            new ForumStatus(ANSWERED, ForumButtonStyle.PRIMARY, false, false), 
-            new ForumStatus(ACCEPTED, ForumButtonStyle.DANGER, true, true), 
-            new ForumStatus(RESOLVED, ForumButtonStyle.SUCCESS, false, false)), FLOW, ForumQuestionnaire.NONE);
+            new ForumStatus(OPENED, ForumButtonStyle.SECONDARY, false, false, false), 
+            new ForumStatus(ANSWERED, ForumButtonStyle.PRIMARY, false, false, false), 
+            new ForumStatus(ACCEPTED, ForumButtonStyle.DANGER, true, true, false), 
+            new ForumStatus(RESOLVED, ForumButtonStyle.SUCCESS, false, false, false)), FLOW, ForumQuestionnaire.NONE);
     
     public final static String SOFTWARE = "サーバーソフト";
     public final static String SERVER_VERSION = "サーバーバージョン";

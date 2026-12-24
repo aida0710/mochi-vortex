@@ -63,27 +63,14 @@ public class ForumInteractionListener implements EventListener
             refuse(event, "forum.notManaged");
             return;
         }
-        boolean isResolveButton = event.getComponentId().equals(ForumButtonId.RESOLVE);
-        long statusTagId = isResolveButton ? managed.support().flow().resolvedTagId() : ForumButtonId.tagId(event.getComponentId());
-        String refusal = isResolveButton ? refusalOfResolve(event.getMember(), managed) : refusalOfStatus(event.getMember(), managed, statusTagId);
+        long statusTagId = ForumButtonId.tagId(event.getComponentId());
+        String refusal = refusalOfStatus(event.getMember(), managed, statusTagId);
         if(refusal != null)
             refuse(event, refusal);
-        // 「解決した」は投稿者も押すので、理由は求めない
-        else if(!isResolveButton && managed.support().status(statusTagId).requiresReason())
+        else if(managed.support().status(statusTagId).requiresReason())
             event.replyModal(reasonModal(managed.forum(), statusTagId, vortex.localizer(event.getGuild()))).queue();
         else
             changeStatus(event, new StatusChange(statusTagId, event.getMember().getAsMention(), null));
-    }
-    
-    /**
-     * @return 「解決した」を断る理由の文のキー。断らないならnull
-     */
-    private static String refusalOfResolve(Member member, ManagedPost managed)
-    {
-        boolean isPoster = member.getIdLong() == managed.post().posterId();
-        if(!isPoster && !managed.support().isStaff(member))
-            return "forum.resolveNotAllowed";
-        return refusalOfChange(managed, managed.support().flow().resolvedTagId());
     }
     
     /**
@@ -91,11 +78,8 @@ public class ForumInteractionListener implements EventListener
      */
     private static String refusalOfStatus(Member member, ManagedPost managed, long statusTagId)
     {
-        return managed.support().isStaff(member) ? refusalOfChange(managed, statusTagId) : "forum.staffOnly";
-    }
-    
-    private static String refusalOfChange(ManagedPost managed, long statusTagId)
-    {
+        if(!managed.support().isStaff(member))
+            return "forum.staffOnly";
         // ボタンを付けたあとに、設定やタグが変えられた
         if(managed.support().status(statusTagId) == null)
             return "forum.statusRemoved";

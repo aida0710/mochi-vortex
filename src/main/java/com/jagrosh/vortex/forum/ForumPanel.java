@@ -16,7 +16,6 @@
 package com.jagrosh.vortex.forum;
 
 import com.jagrosh.vortex.i18n.Localizer;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -54,35 +53,26 @@ public class ForumPanel
      */
     public MessageCreateData panel(StatusChange change)
     {
-        boolean canResolve = support.flow().resolvedTagId() != ForumSupport.NO_STATUS;
         EmbedBuilder embed = new EmbedBuilder()
                 .setTitle(t.text("forum.panel.title"))
-                .setDescription(t.text(canResolve ? "forum.panel.descriptionWithResolve" : "forum.panel.description"));
+                .setDescription(t.text("forum.panel.description"));
         addChange(embed, change);
         return new MessageCreateBuilder()
                 .setEmbeds(embed.build())
-                .setComponents(buttonRows(change.statusTagId(), canResolve))
+                .setComponents(buttonRows(change.statusTagId()))
                 .build();
     }
     
     /**
      * @param statusTagId いまのステータス。このステータスのボタンは押せないようにする
      */
-    private List<ActionRow> buttonRows(long statusTagId, boolean canResolve)
+    private List<ActionRow> buttonRows(long statusTagId)
     {
         List<Button> statusButtons = support.statuses().stream()
                 .map(status -> Button.of(status.buttonStyle().buttonStyle, ForumButtonId.ofStatus(status.tagId()), tagName(status.tagId()))
                         .withDisabled(status.tagId() == statusTagId))
                 .collect(Collectors.toList());
-        List<ActionRow> rows = new ArrayList<>(ActionRow.partitionOf(statusButtons));
-        if(canResolve)
-            rows.add(ActionRow.of(resolveButton().withDisabled(support.flow().isResolved(statusTagId))));
-        return rows;
-    }
-    
-    private Button resolveButton()
-    {
-        return Button.success(ForumButtonId.RESOLVE, t.text("forum.button.resolve"));
+        return ActionRow.partitionOf(statusButtons);
     }
     
     /**
@@ -95,7 +85,6 @@ public class ForumPanel
                 .setContent(t.text("forum.question", "<@" + posterId + ">", support.flow().inactiveDays(), resolvedName))
                 .setAllowedMentions(Set.of())
                 .mentionUsers(posterId)
-                .setComponents(ActionRow.of(resolveButton()))
                 .build();
     }
     

@@ -201,7 +201,8 @@ public class ForumSupportManager extends DataManager
                 .put("tagId", status.tagId())
                 .put("buttonStyle", status.buttonStyle().key)
                 .put("requiresReason", status.requiresReason())
-                .put("notifies", status.notifies())));
+                .put("notifies", status.notifies())
+                .put("closes", status.closes())));
         return json;
     }
 }

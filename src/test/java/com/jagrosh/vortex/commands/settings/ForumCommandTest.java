@@ -59,10 +59,10 @@ public class ForumCommandTest
         setUpForum();
         assertEquals(new ForumSupport(FORUM_ID, true, List.of(STAFF_ROLE_ID), 
                 new ForumNotifications(NOTIFY_CHANNEL_ID, DIGEST_HOUR), List.of(
-                new ForumStatus(OPENED, ForumButtonStyle.SECONDARY, false, false), 
-                new ForumStatus(ANSWERED, ForumButtonStyle.PRIMARY, false, false), 
-                new ForumStatus(RESOLVED, ForumButtonStyle.SUCCESS, false, false), 
-                new ForumStatus(ACCEPTED, ForumButtonStyle.DANGER, true, true)), 
+                new ForumStatus(OPENED, ForumButtonStyle.SECONDARY, false, false, false), 
+                new ForumStatus(ANSWERED, ForumButtonStyle.PRIMARY, false, false, false), 
+                new ForumStatus(RESOLVED, ForumButtonStyle.SUCCESS, false, false, false), 
+                new ForumStatus(ACCEPTED, ForumButtonStyle.DANGER, true, true, false)), 
                 new ForumFlow(OPENED, ANSWERED, RESOLVED, INACTIVE_DAYS, true), ForumQuestionnaire.NONE), saved());
     }
     
@@ -71,7 +71,7 @@ public class ForumCommandTest
     {
         setUpForum();
         run("status", Map.of("tag", "採用", "notify", false));
-        assertEquals(new ForumStatus(ACCEPTED, ForumButtonStyle.DANGER, true, false), saved().status(ACCEPTED));
+        assertEquals(new ForumStatus(ACCEPTED, ForumButtonStyle.DANGER, true, false, false), saved().status(ACCEPTED));
         assertEquals(4, saved().statuses().size());
     }
     

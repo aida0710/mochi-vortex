@@ -51,7 +51,7 @@ public class ForumSupportApi
     /**
      * @param buttonStyle ボタンの色の名前（ForumButtonStyle の key）
      */
-    public record ForumStatusConfig(String tagId, String buttonStyle, boolean requiresReason, boolean notifies) {}
+    public record ForumStatusConfig(String tagId, String buttonStyle, boolean requiresReason, boolean notifies, boolean closes) {}
     
     /**
      * @param options 選択肢。空なら、文字の入力で回答してもらう
@@ -102,7 +102,7 @@ public class ForumSupportApi
                 EntityIds.format(notifications.channelId(), ForumNotifications.NO_CHANNEL), 
                 notifications.sendsDigest() ? notifications.digestHour() : null, 
                 support.statuses().stream().map(status -> new ForumStatusConfig(Long.toUnsignedString(status.tagId()), status.buttonStyle().key, 
-                        status.requiresReason(), status.notifies())).collect(Collectors.toList()), 
+                        status.requiresReason(), status.notifies(), status.closes())).collect(Collectors.toList()), 
                 EntityIds.format(flow.openedTagId(), ForumSupport.NO_STATUS), EntityIds.format(flow.staffRepliedTagId(), ForumSupport.NO_STATUS), 
                 EntityIds.format(flow.resolvedTagId(), ForumSupport.NO_STATUS), flow.inactiveDays(), flow.reopens(), 
                 support.questionnaire().title(), 
@@ -148,6 +148,6 @@ public class ForumSupportApi
         ForumButtonStyle style = ForumButtonStyle.ofKey(status.buttonStyle());
         if(style == null)
             throw new InvalidSettingException("unknownButtonStyle", status.buttonStyle());
-        return new ForumStatus(EntityIds.require(status.tagId()), style, status.requiresReason(), status.notifies());
+        return new ForumStatus(EntityIds.require(status.tagId()), style, status.requiresReason(), status.notifies(), status.closes());
     }
 }

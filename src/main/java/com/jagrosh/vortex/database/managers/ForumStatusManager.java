@@ -39,6 +39,7 @@ public class ForumStatusManager extends DataManager
     public final static SQLColumn<Integer> BUTTON_STYLE = new IntegerColumn("BUTTON_STYLE", false, ForumButtonStyle.SECONDARY.id());
     public final static SQLColumn<Boolean> REQUIRES_REASON = new BooleanColumn("REQUIRES_REASON", false, false);
     public final static SQLColumn<Boolean> NOTIFIES = new BooleanColumn("NOTIFIES", false, false);
+    public final static SQLColumn<Boolean> CLOSES = new BooleanColumn("CLOSES", false, false);
     
     public ForumStatusManager(DatabaseConnector connector)
     {
@@ -58,7 +59,7 @@ public class ForumStatusManager extends DataManager
             TreeMap<Integer, ForumStatus> byIndex = new TreeMap<>();
             while(rs.next())
                 byIndex.put(LIST_INDEX.getValue(rs), new ForumStatus(TAG_ID.getValue(rs), ForumButtonStyle.ofId(BUTTON_STYLE.getValue(rs)), 
-                        REQUIRES_REASON.getValue(rs), NOTIFIES.getValue(rs)));
+                        REQUIRES_REASON.getValue(rs), NOTIFIES.getValue(rs), CLOSES.getValue(rs)));
             return List.copyOf(byIndex.values());
         }, List.of());
     }
@@ -79,6 +80,7 @@ public class ForumStatusManager extends DataManager
                 BUTTON_STYLE.updateValue(rs, status.buttonStyle().id());
                 REQUIRES_REASON.updateValue(rs, status.requiresReason());
                 NOTIFIES.updateValue(rs, status.notifies());
+                CLOSES.updateValue(rs, status.closes());
                 rs.insertRow();
             }
         });
