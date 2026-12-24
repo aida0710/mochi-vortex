@@ -59,10 +59,11 @@ public class LevelsCommandTest
         run("formula", Map.of("square", 5, "linear", 50));
         run("notify", Map.of("channel", NOTIFY_CHANNEL_ID));
         run("addrole", Map.of("level", 5, "role", REWARD_ROLE_ID));
+        run("previousroles", Map.of("remove", true));
         run("exclude", Map.of("channel", CHAT_CHANNEL_ID));
         run("on", Map.of());
         assertEquals(new LevelSettings(true, 30, new LevelFormula(5, 50), new LevelUpNotification(NOTIFY_CHANNEL_ID, LevelUpNotification.STANDARD_MESSAGE), 
-                List.of(new LevelReward(5, REWARD_ROLE_ID)), List.of(CHAT_CHANNEL_ID)), discord.saved());
+                List.of(new LevelReward(5, REWARD_ROLE_ID)), true, List.of(CHAT_CHANNEL_ID)), discord.saved());
     }
     
     @Test

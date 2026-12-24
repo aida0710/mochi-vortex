@@ -62,6 +62,7 @@ public class LevelsCommand extends AdminCommand implements ModalCommand
     private final static String CHANNEL_OPTION = "channel";
     private final static String LEVEL_OPTION = "level";
     private final static String ROLE_OPTION = "role";
+    private final static String REMOVE_OPTION = "remove";
     private final static String TEMPLATE_INPUT = "template";
     private final static String MESSAGE_MODAL_ID = NAME + MODAL_ID_SEPARATOR + MESSAGE;
     // メッセージを送れるチャンネルと、投稿（スレッド）を持つチャンネル
@@ -95,6 +96,8 @@ public class LevelsCommand extends AdminCommand implements ModalCommand
                                 new OptionData(OptionType.ROLE, ROLE_OPTION, "Role to give", true)),
                 new SubcommandData("removerole", "Stops giving a role for a level (members who have it keep it)")
                         .addOptions(new OptionData(OptionType.ROLE, ROLE_OPTION, "Role to remove", true)),
+                new SubcommandData("previousroles", "Sets whether roles for lower levels are removed when a higher level gives a role")
+                        .addOption(OptionType.BOOLEAN, REMOVE_OPTION, "True to remove them, False to keep them", true),
                 new SubcommandData("exclude", "Stops counting the messages of a channel and its threads")
                         .addOptions(chatChannel("Channel to exclude")),
                 new SubcommandData("include", "Counts the messages of an excluded channel again")
@@ -163,6 +166,7 @@ public class LevelsCommand extends AdminCommand implements ModalCommand
             case "addrole" -> current.withRewards(withReward(current.rewards(), 
                     new LevelReward(event.getOption(LEVEL_OPTION, OptionMapping::getAsInt), chosenRoleId(event))));
             case "removerole" -> current.withRewards(withoutRole(current.rewards(), chosenRoleId(event)));
+            case "previousroles" -> current.withRemovesPreviousRewards(event.getOption(REMOVE_OPTION, OptionMapping::getAsBoolean));
             case "exclude" -> current.withExcludedChannels(withChannel(current.excludedChannelIds(), chosenChannelId(event)));
             case "include" -> current.withExcludedChannels(withoutChannel(current.excludedChannelIds(), chosenChannelId(event)));
             default -> throw new IllegalArgumentException("Unknown subcommand: " + event.getSubcommandName());

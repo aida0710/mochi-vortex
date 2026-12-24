@@ -59,6 +59,8 @@ class LevelSettingsListing
                 .addField(t.text("level.listing.formula"), formulaLines(settings.formula()), false)
                 .addField(t.text("level.listing.rewards"), settings.rewards().isEmpty() ? none 
                         : settings.rewards().stream().map(this::rewardLine).collect(Collectors.joining("\n")), false)
+                .addField(t.text("level.listing.previousRewards"), 
+                        t.text(settings.removesPreviousRewards() ? "level.listing.previousRewardsRemoved" : "level.listing.previousRewardsKept"), false)
                 .build();
     }
     

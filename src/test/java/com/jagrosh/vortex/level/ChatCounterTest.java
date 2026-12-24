@@ -35,8 +35,9 @@ import static org.mockito.Mockito.*;
 public class ChatCounterTest
 {
     private final static OffsetDateTime START = OffsetDateTime.parse("2026-01-01T00:00:00Z");
-    // 2件ごとにレベルが1つ上がる
-    private final static LevelSettings SETTINGS = LevelSettings.UNSET.withEnabled(true).withFormula(new LevelFormula(0, 2));
+    private final static int CHATS_PER_LEVEL = 2;
+    private final static LevelSettings SETTINGS = LevelSettings.UNSET.withEnabled(true).withFormula(new LevelFormula(0, CHATS_PER_LEVEL));
+    private final static List<LevelReward> TWO_REWARDS = List.of(new LevelReward(1, REWARD_ROLE_ID), new LevelReward(2, HIGHER_REWARD_ROLE_ID));
     
     private LevelStandIn discord;
     private ChatCounter counter;
@@ -117,9 +118,48 @@ public class ChatCounterTest
         discord.save(SETTINGS.withRewards(List.of(new LevelReward(1, REWARD_ROLE_ID))));
         chat(2);
         verify(discord.guild).addRoleToMember(discord.member, discord.rewardRole);
-        when(discord.member.getRoles()).thenReturn(List.of(discord.rewardRole));
         chat(3);
         verify(discord.guild).addRoleToMember(any(), any());
+    }
+    
+    @Test
+    public void previousRolesAreKeptUnlessTheSettingIsOn()
+    {
+        discord.save(SETTINGS.withRewards(TWO_REWARDS));
+        chatForLevels(2);
+        assertEquals(List.of(discord.rewardRole, discord.higherRewardRole), discord.memberRoles);
+        discord.save(SETTINGS.withRewards(TWO_REWARDS).withRemovesPreviousRewards(true));
+        chat(10);
+        assertEquals(List.of(discord.higherRewardRole), discord.memberRoles);
+    }
+    
+    @Test
+    public void previousRoleIsReplacedWhenTheNextOneIsGiven()
+    {
+        discord.save(SETTINGS.withRewards(TWO_REWARDS).withRemovesPreviousRewards(true));
+        chatForLevels(1);
+        assertEquals(List.of(discord.rewardRole), discord.memberRoles);
+        chatForLevels(1);
+        assertEquals(List.of(discord.higherRewardRole), discord.memberRoles);
+    }
+    
+    @Test
+    public void previousRoleIsKeptWhenTheNextOneCannotBeGiven()
+    {
+        discord.save(SETTINGS.withRewards(TWO_REWARDS).withRemovesPreviousRewards(true));
+        chatForLevels(1);
+        discord.acceptsNewRoles = false;
+        chatForLevels(1);
+        discord.acceptsNewRoles = true;
+        when(discord.bot.canInteract(discord.higherRewardRole)).thenReturn(false);
+        chat(10);
+        assertEquals(List.of(discord.rewardRole), discord.memberRoles);
+    }
+    
+    private void chatForLevels(int levels)
+    {
+        for(int count = 0; count < levels * CHATS_PER_LEVEL; count++)
+            chat(count);
     }
     
     private void chat(int secondsAfterStart)

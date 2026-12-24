@@ -203,6 +203,8 @@ export const en: Catalog = {
     giveRolesHint: 'Given to members who reach the level. Members who already reached it get the role the next time they chat.',
     role: 'Role',
     addRole: 'Add a role',
+    removePreviousRoles: 'Remove previous roles',
+    removePreviousRolesHint: 'When a higher level gives a role, the roles for lower levels are removed. If this is off, all the roles are kept.',
     grantableRolesHint: 'Roles with management or moderation permissions, and roles above Mochi Vortex, cannot be chosen.',
     noGrantableRoles:
       'There are no roles that can be given. In Discord, open Server Settings > Roles, create a role without management or moderation permissions, place it below "Mochi Vortex", and reload this page.',

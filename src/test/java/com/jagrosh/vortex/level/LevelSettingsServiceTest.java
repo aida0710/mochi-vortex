@@ -32,7 +32,7 @@ public class LevelSettingsServiceTest
 {
     private final static long UNKNOWN_ID = 999L;
     private final static LevelSettings SETTINGS = new LevelSettings(true, 30, new LevelFormula(5, 50), 
-            new LevelUpNotification(NOTIFY_CHANNEL_ID, "{display_name}: {level}"), List.of(new LevelReward(5, REWARD_ROLE_ID)), List.of(CHAT_CHANNEL_ID));
+            new LevelUpNotification(NOTIFY_CHANNEL_ID, "{display_name}: {level}"), List.of(new LevelReward(5, REWARD_ROLE_ID)), true, List.of(CHAT_CHANNEL_ID));
     
     private LevelStandIn discord;
     

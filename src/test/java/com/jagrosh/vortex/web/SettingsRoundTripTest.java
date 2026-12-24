@@ -110,7 +110,7 @@ public class SettingsRoundTripTest
                                 "openedTagId": "%4$s", "staffRepliedTagId": "%5$s", "resolvedTagId": "%6$s", "inactiveDays": 3, "reopens": true,
                                 "questionnaireTitle": "質問者のサーバー環境", "questions": [{"label": "サーバーソフト", "options": ["Paper", "Fabric"]}, {"label": "サーバーバージョン", "options": []}]}],
              "levels": {"enabled": true, "cooldownSeconds": 30, "squareCoefficient": 5, "linearCoefficient": 50, "notifyChannelId": "%1$s",
-                        "message": "{mention} {level}", "rewards": [{"level": 5, "roleId": "%2$s"}], "excludedChannelIds": ["%1$s"]},
+                        "message": "{mention} {level}", "rewards": [{"level": 5, "roleId": "%2$s"}], "removesPreviousRewards": true, "excludedChannelIds": ["%1$s"]},
              "newMemberRestrictions": {"messages": 10, "links": 60, "attachments": 0, "mentions": 1440},
              "filters": [{"name": "暴言", "strikes": 2, "content": "ばか* \\"a b\\""}],
              "ignores": {"roleIds": ["%2$s"], "channelIds": ["%1$s"]},

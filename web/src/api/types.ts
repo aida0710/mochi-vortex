@@ -187,6 +187,8 @@ export type Levels = {
   /** 通知の文面。空にして保存すると、標準の文面に戻る */
   message: string;
   rewards: LevelReward[];
+  /** 上のレベルのロールを付与したら、それより下のレベルのロールを外すならtrue */
+  removesPreviousRewards: boolean;
   excludedChannelIds: string[];
 };
 
