@@ -44,7 +44,7 @@ public class LevelApi
      * @param message         通知の文面。空にして保存すると、標準の文面に戻る
      */
     public record LevelsConfig(boolean enabled, int cooldownSeconds, int squareCoefficient, int linearCoefficient, 
-            String notifyChannelId, String message, List<LevelRewardConfig> rewards, List<String> excludedChannelIds) {}
+            String notifyChannelId, String message, List<LevelRewardConfig> rewards, boolean removesPreviousRewards, List<String> excludedChannelIds) {}
     
     /**
      * @return 通知の文面で使える変数の名前
@@ -62,6 +62,7 @@ public class LevelApi
                 settings.formula().squareCoefficient(), settings.formula().linearCoefficient(), 
                 EntityIds.format(notification.channelId(), LevelUpNotification.NO_CHANNEL), notification.template(vortex.localizer(guild)).text(), 
                 settings.rewards().stream().map(reward -> new LevelRewardConfig(reward.level(), Long.toUnsignedString(reward.roleId()))).collect(Collectors.toList()), 
+                settings.removesPreviousRewards(), 
                 settings.excludedChannelIds().stream().map(Long::toUnsignedString).collect(Collectors.toList()));
     }
     
@@ -72,6 +73,7 @@ public class LevelApi
                 new LevelFormula(config.squareCoefficient(), config.linearCoefficient()), 
                 LevelUpNotification.ofInput(notifyChannelId, config.message(), vortex.localizer(guild)), 
                 config.rewards().stream().map(reward -> new LevelReward(reward.level(), EntityIds.require(reward.roleId()))).collect(Collectors.toList()), 
+                config.removesPreviousRewards(), 
                 config.excludedChannelIds().stream().map(EntityIds::require).collect(Collectors.toList())));
     }
 }

@@ -29,7 +29,7 @@ public class ChatCounter
 {
     private final Vortex vortex;
     private final ChatCooldown cooldown = new ChatCooldown();
-    private final LevelRewardGranter rewardGranter = new LevelRewardGranter();
+    private final LevelRewardUpdater rewardUpdater = new LevelRewardUpdater();
     private final LevelUpNotifier notifier;
     
     public ChatCounter(Vortex vortex)
@@ -55,7 +55,7 @@ public class ChatCounter
         if(exp == MemberExpManager.NOT_SAVED)
             return;
         int level = settings.formula().levelOf(exp);
-        rewardGranter.grantMissing(member, level, settings.rewards());
+        rewardUpdater.update(member, level, settings);
         if(level > settings.formula().levelOf(exp - 1))
             notifier.notify(member, new MemberLevel(level, exp), settings.notification());
     }

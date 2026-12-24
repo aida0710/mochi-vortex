@@ -51,6 +51,7 @@ public class LevelSettingsManager extends DataManager
     public final static SQLColumn<Integer> LINEAR_COEFFICIENT = new IntegerColumn("LINEAR_COEFFICIENT", false, LevelFormula.DEFAULT.linearCoefficient());
     public final static SQLColumn<Long> NOTIFY_CHANNEL_ID = new LongColumn("NOTIFY_CHANNEL_ID", false, LevelUpNotification.NO_CHANNEL);
     public final static SQLColumn<String> MESSAGE = new StringColumn("MESSAGE", false, LevelUpNotification.STANDARD_MESSAGE, MessageTemplate.MAX_LENGTH);
+    public final static SQLColumn<Boolean> REMOVES_PREVIOUS_REWARDS = new BooleanColumn("REMOVES_PREVIOUS_REWARDS", false, false);
     
     private final LevelRewardManager rewards;
     private final GuildSelectionManager selections;
@@ -79,7 +80,7 @@ public class LevelSettingsManager extends DataManager
             return new LevelSettings(ENABLED.getValue(rs), COOLDOWN_SECONDS.getValue(rs), 
                     new LevelFormula(SQUARE_COEFFICIENT.getValue(rs), LINEAR_COEFFICIENT.getValue(rs)), 
                     new LevelUpNotification(NOTIFY_CHANNEL_ID.getValue(rs), MESSAGE.getValue(rs)), rewards.getRewards(guild.getIdLong()), 
-                    List.copyOf(selections.getIds(guild, GuildSelection.LEVEL_EXCLUDED_CHANNELS)));
+                    REMOVES_PREVIOUS_REWARDS.getValue(rs), List.copyOf(selections.getIds(guild, GuildSelection.LEVEL_EXCLUDED_CHANNELS)));
         });
         if(settings == null)
             return LevelSettings.UNSET;
@@ -106,6 +107,7 @@ public class LevelSettingsManager extends DataManager
             LINEAR_COEFFICIENT.updateValue(rs, settings.formula().linearCoefficient());
             NOTIFY_CHANNEL_ID.updateValue(rs, settings.notification().channelId());
             MESSAGE.updateValue(rs, settings.notification().message());
+            REMOVES_PREVIOUS_REWARDS.updateValue(rs, settings.removesPreviousRewards());
             if(exists)
                 rs.updateRow();
             else
@@ -145,6 +147,7 @@ public class LevelSettingsManager extends DataManager
                 .put("linearCoefficient", settings.formula().linearCoefficient())
                 .put("notifyChannelId", settings.notification().channelId())
                 .put("message", settings.notification().message())
-                .put("rewards", rewardsJson);
+                .put("rewards", rewardsJson)
+                .put("removesPreviousRewards", settings.removesPreviousRewards());
     }
 }

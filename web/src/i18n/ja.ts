@@ -203,6 +203,8 @@ export const ja = {
     giveRolesHint: '設定したレベルに達したメンバーに付与します。すでに達しているメンバーには、次にチャットしたときに付与します。',
     role: 'ロール',
     addRole: 'ロールを追加',
+    removePreviousRoles: '前のロールを外す',
+    removePreviousRolesHint: '上のレベルのロールを付与したときに、それより下のレベルのロールを外します。無効の場合は、付与したロールがすべて残ります。',
     grantableRolesHint: '管理やモデレーションの権限を持つロールと、Mochi Vortexより上にあるロールは選択できません。',
     noGrantableRoles:
       '付与できるロールがありません。Discordの「サーバー設定」の「ロール」で、管理やモデレーションの権限を持たないロールを作成し、「Mochi Vortex」より下に配置してから、このページを再読み込みしてください。',

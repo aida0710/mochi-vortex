@@ -3,6 +3,7 @@ import { useI18n } from '../../i18n/I18nContext';
 import { Card } from '../../ui/Card';
 import { NotifyChannelSelect } from '../../ui/NotifyChannelSelect';
 import { NumberField } from '../../ui/NumberField';
+import { SettingRow } from '../../ui/SettingRow';
 import { VariableSelect } from '../../ui/VariableSelect';
 import { MAX_TEMPLATE_LENGTH, useTemplateInput } from '../../ui/useTemplateInput';
 import { LevelFormulaFields } from './LevelFormulaFields';
@@ -77,6 +78,16 @@ export function LevelFlowCard({ levels, onChange }: LevelSectionProps) {
           </div>
           <div className="setting-hint">{l.giveRolesHint}</div>
           <LevelRewardTable levels={levels} onChange={onChange} />
+          {levels.rewards.length > 0 && (
+            <SettingRow
+              label={l.removePreviousRoles}
+              hint={l.removePreviousRolesHint}
+              toggle={{
+                checked: levels.removesPreviousRewards,
+                onChange: (removesPreviousRewards) => onChange({ ...levels, removesPreviousRewards }),
+              }}
+            />
+          )}
         </li>
       </ol>
     </Card>
