@@ -1443,3 +1443,76 @@ select.status-select {
     width: auto;
   }
 }
+
+/* ---- チャンネルのエクスポートの一覧 */
+/* 折り返すのは、長くなるチャンネル名の列だけ */
+.export-table td,
+.export-table th {
+  white-space: nowrap;
+}
+
+.export-table td:first-child {
+  white-space: normal;
+}
+
+.export-table .export-actions {
+  text-align: right;
+}
+
+.export-actions .button + .button {
+  margin-left: 8px;
+}
+
+@media (max-width: 900px) {
+  /* 幅の狭い画面では、エクスポート1件を1つのまとまりにして、項目を「見出し: 値」の形で縦に並べる */
+  .export-table,
+  .export-table tbody {
+    display: block;
+  }
+
+  .export-table thead {
+    display: none;
+  }
+
+  .export-table tr {
+    display: block;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .export-table tr:first-child {
+    padding-top: 0;
+  }
+
+  .export-table tr:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+  }
+
+  .export-table td {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 3px 0;
+    border-bottom: none;
+    text-align: right;
+    white-space: normal;
+  }
+
+  .export-table td::before {
+    content: attr(data-label);
+    color: var(--muted-foreground);
+    font-size: 13px;
+    text-align: left;
+    white-space: nowrap;
+  }
+
+  .export-table .export-actions {
+    display: block;
+    padding-top: 8px;
+  }
+
+  .export-table .export-actions::before {
+    content: none;
+  }
+}
