@@ -104,7 +104,7 @@ Discordで`/`を入力すると一覧が出ます。引数の説明は[コマン
 - 設定: `/settings` `/language` `/modlog` `/custommessage` `/forum` `/levels` `/timezone` `/modrole` `/muterole` `/punishment` `/setup`
 - AutoMod: `/automod` `/filter` `/ignore` `/invitewhitelist`
 - 荒らし対策: `/joingate` `/honeypot` `/nukealert` `/botgate` `/verification`
-- ツール: `/audit` `/lookup` `/backup` `/dehoist` `/export` `/inviteprune` `/reload`
+- ツール: `/audit` `/lookup` `/backup` `/channelexport` `/dehoist` `/export` `/inviteprune` `/reload`
 - 情報: `/about` `/ping` `/serverinfo` `/userinfo` `/roleinfo` `/rank` `/leaderboard`
 
 設定のコマンドは、「サーバー管理」の権限を持つメンバーが使用できます。モデレーションのコマンドは、対応する権限（`/ban`の場合は「メンバーをBAN」）または`/modrole`で設定したモデレーターロールを持つメンバーが使用できます。モデレーターロールのメンバーにコマンドを表示するには、サーバー設定の「連携サービス」で、そのロールにコマンドを許可してください。

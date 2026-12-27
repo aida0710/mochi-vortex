@@ -28,6 +28,7 @@ export default defineConfig({
           { text: 'ログ', link: '/logs' },
           { text: 'フォーラム管理', link: '/forums' },
           { text: 'レベル', link: '/levels' },
+          { text: 'チャンネルのエクスポート', link: '/channel-export' },
           { text: 'Webの設定画面', link: '/web' },
         ],
       },

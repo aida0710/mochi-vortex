@@ -80,7 +80,7 @@ docker compose up -d
 docker compose logs -f
 ```
 
-ログに`Registered 49 slash commands`のような行が出力されれば、起動は完了です。データベース、ログ、アバターの画像は、Dockerのボリューム（`vortex-data`、`vortex-logs`、`vortex-avatars`）に保存されます。
+ログに`Registered 49 slash commands`のような行が出力されれば、起動は完了です。データベース、ログ、アバターの画像、[チャンネルのエクスポート](channel-export.md)は、Dockerのボリューム（`vortex-data`、`vortex-logs`、`vortex-avatars`、`vortex-exports`）に保存されます。
 
 ### サーバーへのデプロイ
 
@@ -135,6 +135,10 @@ bot-token = "Botのトークン"
 | `web.discord-client-id` | `DISCORD_APPLICATION_ID` | なし | Application ID |
 | `web.discord-client-secret` | `DISCORD_CLIENT_SECRET` | なし | Developer Portalの「OAuth2」ページのClient Secret |
 | `web.trusted-proxies` | `VORTEX_WEB_TRUSTED_PROXIES` | `0`（`compose.yaml`では`1`） | 前段のリバースプロキシの段数。[認証ページ](web.md)でIPアドレスの取得に使用 |
+| `channel-export.enabled` | `VORTEX_CHANNEL_EXPORT_ENABLED` | `false` | [チャンネルのエクスポート](channel-export.md)の有効・無効。Webの設定画面も有効にする必要がある |
+| `channel-export.max-archive-megabytes` | `VORTEX_CHANNEL_EXPORT_MAX_ARCHIVE_MEGABYTES` | `1024` | 1回のエクスポートの容量の上限（MB） |
+| `channel-export.max-stored-megabytes` | `VORTEX_CHANNEL_EXPORT_MAX_STORED_MEGABYTES` | `10240` | 全サーバーの保存済みのエクスポートの合計の上限（MB）。超えている間は、新しいエクスポートを受け付けない |
+| `channel-export.retention-days` | `VORTEX_CHANNEL_EXPORT_RETENTION_DAYS` | `7` | エクスポートの保存期間（日） |
 
 すべての設定項目は、[`reference.conf`](https://github.com/aida0710/mochi-vortex/blob/master/src/main/resources/reference.conf)を参照してください。
 
@@ -188,3 +192,5 @@ docker compose start
 サーバーごとの設定は、`/export`でJSONファイルとしてエクスポートできます。
 
 `/backup`で作成したサーバー構成のバックアップは、同じボリュームの`data/backups/`に保存されます。認証記録のハッシュに使用する鍵は`data/verification.key`です。鍵を失うと、既存の認証記録と照合できなくなります。
+
+チャンネルのエクスポートは、別のボリューム（`vortex-exports`）に保存されます。保存期間を過ぎると削除されるため、バックアップの対象にする必要はありません。
