@@ -26,8 +26,10 @@ import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -54,7 +56,8 @@ public class DiscordMediaSaver implements MediaSaver
     private final ArchiveBudget budget;
     // 取得済みのファイルの保存先。同じアバターや画像を、メッセージのたびに取得しない
     private final Map<String,String> savedPathsByLocation = new HashMap<>();
-    private int unsavedCount;
+    // 保存できなかったファイルの場所。同じアバターを、メッセージのたびに取得し直さない（容量を使い切ったあとに、取得を繰り返さないため）
+    private final Set<String> unsavedLocations = new HashSet<>();
     
     /**
      * @param archiveRoot アーカイブにするディレクトリ
@@ -70,7 +73,7 @@ public class DiscordMediaSaver implements MediaSaver
      */
     public int unsavedCount()
     {
-        return unsavedCount;
+        return unsavedLocations.size();
     }
 
     @Override
@@ -78,14 +81,14 @@ public class DiscordMediaSaver implements MediaSaver
     {
         URI location = discordCdnLocation(file.url());
         if(location == null)
-            return unsaved(file);
+            return unsaved(file, file.url());
         // 添付ファイルのURLの ? 以降は、取得のたびに変わる署名なので、同じファイルかどうかの判定には使わない
         String locationKey = location.getHost() + location.getPath();
         String savedPath = savedPathsByLocation.get(locationKey);
         if(savedPath != null)
             return new ArchivedFile(file.url(), savedPath);
-        if(file.expectedBytes() > budget.remainingBytes())
-            return unsaved(file);
+        if(unsavedLocations.contains(locationKey) || file.expectedBytes() > budget.remainingBytes())
+            return unsaved(file, locationKey);
         String path = file.directory() + "/" + shortHash(locationKey) + "-" + ArchiveFileNames.sanitize(file.fileName());
         try
         {
@@ -94,15 +97,18 @@ public class DiscordMediaSaver implements MediaSaver
         catch(IOException failure)
         {
             LOG.debug("Could not save " + locationKey + ": " + failure);
-            return unsaved(file);
+            return unsaved(file, locationKey);
         }
         savedPathsByLocation.put(locationKey, path);
         return new ArchivedFile(file.url(), path);
     }
     
-    private ArchivedFile unsaved(RemoteFile file)
+    /**
+     * @param locationKey 同じファイルを見分ける名前
+     */
+    private ArchivedFile unsaved(RemoteFile file, String locationKey)
     {
-        unsavedCount++;
+        unsavedLocations.add(locationKey);
         return new ArchivedFile(file.url(), null);
     }
     

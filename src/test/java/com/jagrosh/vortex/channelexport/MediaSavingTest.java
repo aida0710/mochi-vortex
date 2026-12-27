@@ -49,6 +49,8 @@ public class MediaSavingTest
         // 大きさが残りの量を超えると分かっているファイルは、取得を始めない
         assertFalse(media.save(new RemoteFile("https://cdn.discordapp.com/attachments/1/2/big.zip", RemoteFile.ATTACHMENT_DIRECTORY, "big.zip", 1001)).isSaved());
         
+        // 同じファイルは、何度出てきても1個と数える
+        assertFalse(media.save(RemoteFile.named("https://example.com/a.png", RemoteFile.ATTACHMENT_DIRECTORY)).isSaved());
         assertEquals(2, media.unsavedCount());
         assertFalse(Files.exists(archiveRoot.resolve(RemoteFile.ATTACHMENT_DIRECTORY)));
     }
@@ -62,6 +64,7 @@ public class MediaSavingTest
         assertEquals("_", ArchiveFileNames.sanitize(".."));
         assertEquals("page.html.txt", ArchiveFileNames.sanitize("page.html"));
         assertEquals("image.SVG.txt", ArchiveFileNames.sanitize("image.SVG"));
+        assertEquals("archive.mht.txt", ArchiveFileNames.sanitize("archive.mht"));
         assertEquals("photo.png", ArchiveFileNames.sanitize("photo.png"));
         assertEquals("__.png", ArchiveFileNames.sanitize("写真.png"));
     }

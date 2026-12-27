@@ -39,6 +39,7 @@ import java.nio.file.Path;
 import net.dv8tion.jda.api.Permission;
 import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.entities.Member;
+import net.dv8tion.jda.api.entities.channel.concrete.TextChannel;
 import net.dv8tion.jda.api.sharding.ShardManager;
 import org.junit.After;
 import org.junit.Before;
@@ -63,6 +64,7 @@ public class ChannelExportRoutesTest
     private final SessionStore sessions = new SessionStore();
     private Javalin server;
     private ChannelExportStore store;
+    private Guild guild;
     private ChannelExport completed;
     private String requesterSession;
     private String otherManagerSession;
@@ -81,7 +83,7 @@ public class ChannelExportRoutesTest
         // エクスポートは無効のBot（新しいエクスポートは受け付けないが、作成済みのものは開ける）
         WebConfig config = new WebConfig(true, 0, "http://localhost", "client-id", "client-secret", "no-web-files", 0);
         Vortex vortex = mock(Vortex.class);
-        Guild guild = guildWithManagers(REQUESTER_ID, OTHER_MANAGER_ID);
+        guild = guildWithManagers(REQUESTER_ID, OTHER_MANAGER_ID);
         ShardManager shards = mock(ShardManager.class);
         when(shards.getGuildById(GUILD_ID)).thenReturn(guild);
         when(vortex.getShardManager()).thenReturn(shards);
@@ -164,14 +166,15 @@ public class ChannelExportRoutesTest
     @Test
     public void aNewExportIsRefusedWhileExportsAreNotEnabled() throws Exception
     {
+        when(guild.getGuildChannelById(CHANNEL_ID)).thenReturn(mock(TextChannel.class));
         HttpRequest request = HttpRequest.newBuilder(URI.create("http://localhost:" + server.port() + "/api/guilds/" + GUILD_ID + "/channel-exports"))
                 .header("Cookie", "vortex_session=" + requesterSession)
                 .header("X-Vortex-Request", "1")
                 .header("Content-Type", "application/json")
                 .POST(BodyPublishers.ofString("{\"channelId\": \"" + CHANNEL_ID + "\", \"includesThreads\": false}")).build();
         HttpResponse<String> refused = client.send(request, BodyHandlers.ofString());
-        // 指定されたチャンネルは、このサーバーに無い
         assertEquals(refused.body(), UNPROCESSABLE, refused.statusCode());
+        assertTrue(refused.body(), refused.body().contains("チャンネルのエクスポートが有効になっていません"));
         assertFalse(mapper.readTree(send("GET", "", requesterSession, true).body()).get("enabled").asBoolean());
     }
     

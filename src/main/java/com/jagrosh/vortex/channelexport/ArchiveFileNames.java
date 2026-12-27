@@ -26,7 +26,7 @@ public class ArchiveFileNames
     // 長い名前は、ZIPを展開する環境によっては扱えない
     private final static int MAX_NAME_LENGTH = 80;
     // ブラウザで開くとスクリプトが動く形式。アーカイブは手元のファイルとして開くので、テキストとして表示される名前に変える
-    private final static Set<String> SCRIPTABLE_EXTENSIONS = Set.of("html", "htm", "xhtml", "shtml", "mhtml", "svg", "svgz", "xml", "js", "mjs", "hta");
+    private final static Set<String> SCRIPTABLE_EXTENSIONS = Set.of("html", "htm", "xhtml", "xht", "shtml", "mhtml", "mht", "svg", "svgz", "xml", "js", "mjs", "hta");
     private final static String TEXT_SUFFIX = ".txt";
     private final static String FALLBACK_NAME = "file";
     
