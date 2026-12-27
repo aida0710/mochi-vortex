@@ -21,6 +21,7 @@ import com.jagrosh.vortex.config.GuildConfigService.FilterDefinition;
 import com.jagrosh.vortex.config.InvalidSettingException;
 import com.jagrosh.vortex.i18n.Language;
 import com.jagrosh.vortex.i18n.Localizer;
+import com.jagrosh.vortex.web.ChannelExportApi.ExportRequest;
 import com.jagrosh.vortex.web.CustomMessageApi.CustomMessagesConfig;
 import com.jagrosh.vortex.web.ForumSupportApi.ForumSupportConfig;
 import com.jagrosh.vortex.web.GuildConfigApi.GeneralConfig;
@@ -38,10 +39,13 @@ import io.javalin.http.SameSite;
 import io.javalin.http.UnauthorizedResponse;
 import io.javalin.http.staticfiles.Location;
 import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import net.dv8tion.jda.api.entities.Guild;
+import net.dv8tion.jda.api.entities.Member;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -67,6 +71,7 @@ public class WebServer
     private final SessionStore sessions;
     private final DiscordOAuth oauth;
     private final GuildConfigApi api;
+    private final ChannelExportApi channelExports;
     private final VerificationRoutes verification;
     
     public WebServer(Vortex vortex, WebConfig config)
@@ -82,6 +87,7 @@ public class WebServer
         this.sessions = sessions;
         this.oauth = new DiscordOAuth(config);
         this.api = new GuildConfigApi(vortex);
+        this.channelExports = new ChannelExportApi(vortex.getChannelExportService());
         this.verification = new VerificationRoutes(vortex, config, oauth, sessions::randomToken);
     }
     
@@ -144,6 +150,11 @@ public class WebServer
                     save(context, guild -> api.writeIgnores(guild, context.bodyAsClass(IgnoreConfig.class))));
             javalin.routes.put("/api/guilds/{guildId}/invite-whitelist", context -> 
                     save(context, guild -> api.writeInviteWhitelist(guild, Arrays.asList(context.bodyAsClass(String[].class)))));
+            
+            javalin.routes.get("/api/guilds/{guildId}/channel-exports", context -> context.json(channelExports.read(member(context))));
+            javalin.routes.post("/api/guilds/{guildId}/channel-exports", this::requestChannelExport);
+            javalin.routes.delete("/api/guilds/{guildId}/channel-exports/{exportId}", this::deleteChannelExport);
+            javalin.routes.get("/api/guilds/{guildId}/channel-exports/{exportId}/download", this::downloadChannelExport);
             
             javalin.routes.exception(InvalidSettingException.class, (invalid, context) -> 
                     context.status(422).json(Map.of("error", invalid.describe(pageLanguage(context)))));
@@ -268,6 +279,50 @@ public class WebServer
         if(guild == null)
             throw new NotFoundResponse("Server not found.");
         return guild;
+    }
+    
+    /**
+     * @return パスのサーバーでの、ログイン中の利用者。「サーバー管理」の権限を持つことは、guild で確かめてある
+     */
+    private Member member(Context context)
+    {
+        return guild(context).getMemberById(user(context).id());
+    }
+    
+    // ---- チャンネルのエクスポート
+    
+    private void requestChannelExport(Context context)
+    {
+        Member requester = member(context);
+        ExportRequest request = context.bodyAsClass(ExportRequest.class);
+        channelExports.request(requester, request);
+        LOG.info("A channel export of " + request.channelId() + " in " + requester.getGuild().getId() + " was requested on the web by " + requester.getId());
+        context.json(channelExports.read(requester));
+    }
+    
+    private void deleteChannelExport(Context context)
+    {
+        Member member = member(context);
+        if(!channelExports.delete(member, context.pathParam("exportId")))
+            throw new NotFoundResponse("Export not found.");
+        context.json(channelExports.read(member));
+    }
+    
+    private void downloadChannelExport(Context context) throws IOException
+    {
+        ChannelExportApi.Download download = channelExports.download(member(context), context.pathParam("exportId"));
+        if(download == null)
+            throw new NotFoundResponse("Export not found.");
+        // ブラウザに表示させず、必ずファイルとして保存させる（中身は投稿者が書いた文字列を含むHTMLで、このサイトのページとして開かせない）
+        context.header("Content-Disposition", download.contentDisposition());
+        context.header("Cache-Control", "private, no-store");
+        // 手前のリバースプロキシ（nginx）に、大きい応答を一時ファイルへ溜めさせない
+        context.header("X-Accel-Buffering", "no");
+        // 大きさを知らせて、ブラウザが残りの時間を表示できるようにする
+        context.header("Content-Length", Long.toString(Files.size(download.file())));
+        context.contentType("application/zip");
+        // 途中からの取得（Range）には対応せず、常に全体を返す。ファイルは、送信を終えたJavalinが閉じる
+        context.result(Files.newInputStream(download.file()));
     }
     
     /**

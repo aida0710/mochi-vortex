@@ -2,7 +2,7 @@
 #
 #   配置・更新:   docker compose up -d --build
 #   停止:         docker compose down
-#   削除:         docker compose down --volumes --rmi local   （設定・ストライク・控えも消える）
+#   削除:         docker compose down --volumes --rmi local   （設定・ストライク・控え・エクスポートも消える）
 name: mochi-vortex
 
 services:
@@ -25,6 +25,7 @@ services:
       - data:/app/data
       - logs:/app/logs
       - avatars:/app/avatars
+      - exports:/app/exports
     networks:
       - default
       - link-proxy
@@ -57,3 +58,4 @@ volumes:
   data:
   logs:
   avatars:
+  exports:

@@ -19,6 +19,8 @@ package com.jagrosh.vortex;
 import com.jagrosh.vortex.automod.AutoMod;
 import com.jagrosh.vortex.automod.BotGate;
 import com.jagrosh.vortex.backup.BackupStore;
+import com.jagrosh.vortex.channelexport.ChannelExportConfig;
+import com.jagrosh.vortex.channelexport.ChannelExportService;
 import com.jagrosh.vortex.verification.VerificationHasher;
 import com.jagrosh.vortex.verification.VerificationService;
 import java.nio.file.Path;
@@ -77,6 +79,10 @@ public class Vortex
 {
     // サーバーの構成の控えを置く場所。データベースと同じ data ディレクトリ（Dockerではボリューム）の中
     private final static Path BACKUP_DIRECTORY = Path.of("data", "backups");
+    // チャンネルのエクスポートを置く場所。大きくなるので、データベースの data とは別のディレクトリ（Dockerでは別のボリューム）にする
+    private final static Path CHANNEL_EXPORT_DIRECTORY = Path.of("exports");
+    // 保存期間を過ぎたエクスポートを消す間隔
+    private final static int CHANNEL_EXPORT_CLEANUP_HOURS = 1;
     // 認証の記録のハッシュに使う鍵。データベースのファイルとは別に置く
     private final static Path VERIFICATION_KEY_FILE = Path.of("data", "verification.key");
     // 期限の過ぎた認証の記録を消す間隔
@@ -112,6 +118,7 @@ public class Vortex
     private final NukeWatcher nukeWatcher;
     private final BotGate botGate;
     private final BackupStore backupStore;
+    private final ChannelExportService channelExportService;
     private final VerificationService verification;
     private final WebConfig webConfig;
     private final ModerationService moderation;
@@ -151,6 +158,7 @@ public class Vortex
         backupStore = new BackupStore(BACKUP_DIRECTORY);
         verification = new VerificationService(this, VerificationHasher.withKeyFile(VERIFICATION_KEY_FILE));
         webConfig = WebConfig.from(config);
+        channelExportService = new ChannelExportService(this, ChannelExportConfig.from(config), CHANNEL_EXPORT_DIRECTORY);
         moderation = new ModerationService(this);
         guildConfig = new GuildConfigService(this);
         shards = DefaultShardManagerBuilder.create(config.getString("bot-token"), Constants.INTENTS)
@@ -171,6 +179,7 @@ public class Vortex
             new WebServer(this, webConfig).start();
         
         threadpool.scheduleWithFixedDelay(verification::deleteExpiredRecords, 0, VERIFICATION_CLEANUP_HOURS, TimeUnit.HOURS);
+        threadpool.scheduleWithFixedDelay(channelExportService::deleteExpired, 0, CHANNEL_EXPORT_CLEANUP_HOURS, TimeUnit.HOURS);
         threadpool.scheduleWithFixedDelay(() -> database.tempbans.checkUnbans(shards), 0, UNBAN_CHECK_MINUTES, TimeUnit.MINUTES);
         threadpool.scheduleWithFixedDelay(() -> database.tempmutes.checkUnmutes(shards, database.settings), 0, UNMUTE_CHECK_SECONDS, TimeUnit.SECONDS);
         threadpool.scheduleWithFixedDelay(() -> database.tempslowmodes.checkSlowmode(shards), 0, UNMUTE_CHECK_SECONDS, TimeUnit.SECONDS);
@@ -215,6 +224,7 @@ public class Vortex
         commands.add(new AuditCommand(vortex));
         commands.add(new LookupCommand(vortex));
         commands.add(new BackupCommand(vortex));
+        commands.add(new ChannelExportCommand(vortex));
         commands.addAll(ToolCommands.all(vortex));
         commands.addAll(InfoCommands.all(vortex));
         commands.add(new RankCommand(vortex));
@@ -304,6 +314,11 @@ public class Vortex
     public BackupStore getBackupStore()
     {
         return backupStore;
+    }
+    
+    public ChannelExportService getChannelExportService()
+    {
+        return channelExportService;
     }
     
     public VerificationService getVerificationService()
