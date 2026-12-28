@@ -16,6 +16,7 @@
 package com.jagrosh.vortex;
 
 import com.jagrosh.vortex.automod.JoinGate;
+import com.jagrosh.vortex.channelexport.ChannelExport;
 import com.jagrosh.vortex.automod.NewMemberRestriction;
 import com.jagrosh.vortex.automod.SpamRule;
 import com.jagrosh.vortex.commands.CommandDescriptions;
@@ -160,6 +161,8 @@ public class MessagesTest
             }
         for(ForumButtonStyle style: ForumButtonStyle.values())
             keys.add("forum.listing.style." + style.key);
+        for(ChannelExport.Status status: ChannelExport.Status.values())
+            keys.add("channelexport.status." + status.name());
         String source = mainSource();
         addKeysFound(keys, source, "requireRange\\(\"(\\w+)\"", "settingName.");
         addKeysFound(keys, source, "new InvalidSettingException\\(\"(\\w+)\"", "settingError.");

@@ -36,6 +36,6 @@ COPY images images
 COPY --from=web /web/dist web/dist
 # ドキュメントのサイト。設定画面と同じHTTPサーバーが /docs/ で配る
 COPY --from=docs /docs/.vitepress/dist web/dist/docs
-# データベース（data/）、ログ（logs/）、アバターの控え（avatars/）が作業ディレクトリに作られる
-VOLUME ["/app/data", "/app/logs", "/app/avatars"]
+# データベース（data/）、ログ（logs/）、アバターの控え（avatars/）、チャンネルのエクスポート（exports/）が作業ディレクトリに作られる
+VOLUME ["/app/data", "/app/logs", "/app/avatars", "/app/exports"]
 ENTRYPOINT ["java", "-jar", "vortex.jar"]

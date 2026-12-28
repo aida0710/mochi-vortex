@@ -3,6 +3,7 @@ import { GuildLayout } from './pages/GuildLayout';
 import { GuildListPage } from './pages/GuildListPage';
 import { LoginPage } from './pages/LoginPage';
 import { AutomodPage } from './pages/settings/AutomodPage';
+import { ChannelExportsPage } from './pages/settings/ChannelExportsPage';
 import { SpamRulesPage } from './pages/settings/SpamRulesPage';
 import { CustomMessagesPage } from './pages/settings/CustomMessagesPage';
 import { NewMembersPage } from './pages/settings/NewMembersPage';
@@ -53,6 +54,7 @@ function SettingsApp() {
         <Route index element={<OverviewPage />} />
         <Route path="general" element={<GeneralPage />} />
         <Route path="custom-messages" element={<CustomMessagesPage />} />
+        <Route path="channel-exports" element={<ChannelExportsPage />} />
         <Route path="punishments" element={<PunishmentsPage />} />
         <Route path="automod" element={<AutomodPage />} />
         <Route path="spam-rules" element={<SpamRulesPage />} />

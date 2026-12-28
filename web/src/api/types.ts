@@ -218,3 +218,37 @@ export type GuildConfig = {
   newMemberRestrictions: NewMemberRestrictions;
   recommended: RecommendedConfig;
 };
+
+export type ChannelExportStatus = 'QUEUED' | 'RUNNING' | 'COMPLETED' | 'FAILED';
+
+export type ChannelExport = {
+  id: string;
+  channelId: string;
+  channelName: string;
+  includesThreads: boolean;
+  status: ChannelExportStatus;
+  requesterName: string;
+  createdEpochSeconds: number;
+  /** 自動で削除される時刻 */
+  expiresEpochSeconds: number;
+  channelsDone: number;
+  /** 書き出すチャンネルの数。まだ調べていなければ 0 */
+  channelsTotal: number;
+  messageCount: number;
+  sizeBytes: number;
+  /** 上限を超えた、または取得に失敗したために保存しなかったファイルの数 */
+  unsavedFiles: number;
+};
+
+export type ChannelExports = {
+  /** このBotでエクスポートを使えるなら true */
+  enabled: boolean;
+  retentionDays: number;
+  maxArchiveMegabytes: number;
+  /** 1つのサーバーで保存しておけるエクスポートの数 */
+  maxExports: number;
+  /** ログイン中の利用者が開けるエクスポート */
+  exports: ChannelExport[];
+};
+
+export type ChannelExportRequest = { channelId: string; includesThreads: boolean };

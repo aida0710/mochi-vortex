@@ -1,5 +1,7 @@
 import type {
   AutomodConfig,
+  ChannelExportRequest,
+  ChannelExports,
   CustomMessagesConfig,
   FilterDefinition,
   ForumSupport,
@@ -144,4 +146,28 @@ export function saveIgnores(guildId: string, ignores: IgnoreConfig): Promise<Gui
 
 export function saveInviteWhitelist(guildId: string, guildIds: string[]): Promise<GuildConfig> {
   return put(`/api/guilds/${guildId}/invite-whitelist`, guildIds);
+}
+
+// エクスポートを変える関数は、変えたあとの一覧を返す
+
+export function fetchChannelExports(guildId: string): Promise<ChannelExports> {
+  return request<ChannelExports>(`/api/guilds/${guildId}/channel-exports`);
+}
+
+export function requestChannelExport(guildId: string, exportRequest: ChannelExportRequest): Promise<ChannelExports> {
+  return request<ChannelExports>(`/api/guilds/${guildId}/channel-exports`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...CSRF_HEADER },
+    body: JSON.stringify(exportRequest),
+  });
+}
+
+/** エクスポートを削除する。完了していないエクスポートは中止する */
+export function deleteChannelExport(guildId: string, exportId: string): Promise<ChannelExports> {
+  return request<ChannelExports>(`/api/guilds/${guildId}/channel-exports/${exportId}`, { method: 'DELETE', headers: CSRF_HEADER });
+}
+
+/** @returns 完了したエクスポートのZIPファイルのURL。ブラウザがそのままダウンロードする */
+export function channelExportDownloadUrl(guildId: string, exportId: string): string {
+  return `/api/guilds/${guildId}/channel-exports/${exportId}/download`;
 }

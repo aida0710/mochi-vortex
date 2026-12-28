@@ -16,6 +16,8 @@ services:
       VORTEX_WEB_TRUSTED_PROXIES: ${VORTEX_WEB_TRUSTED_PROXIES:-1}
       # AutoModがリンクの転送先を調べるときに通るプロキシ
       VORTEX_LINK_PROXY: link-proxy:3128
+      # チャンネルのエクスポート（使うときだけ .env に書く。Webの設定画面も有効にする）
+      VORTEX_CHANNEL_EXPORT_ENABLED: ${VORTEX_CHANNEL_EXPORT_ENABLED:-false}
     ports:
       # 既定では外に直接開けない。HTTPSを終端するリバースプロキシから中継する。
       # 別のマシンのリバースプロキシから中継するときは、VORTEX_BIND に、このマシンの内部のネットワークのアドレスを書く
@@ -24,6 +26,7 @@ services:
       - vortex-data:/app/data
       - vortex-logs:/app/logs
       - vortex-avatars:/app/avatars
+      - vortex-exports:/app/exports
     networks:
       - default
       - link-proxy
@@ -55,3 +58,4 @@ volumes:
   vortex-data:
   vortex-logs:
   vortex-avatars:
+  vortex-exports:
